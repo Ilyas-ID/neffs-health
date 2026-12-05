@@ -1,9 +1,15 @@
 # Screen review, round 1 (build 778dfe4, 5 Dec 2026)
 
-Eight reviewers walked the app on four simulators in light and dark mode; each finding was then checked against the code by a separate agent.
-The run was stopped after six areas. Settings and onboarding, and the stress and widgets pass, are still to run. Eighteen Coach and AI findings have no verdict yet.
+Reviewers walked every area of the app on simulators in light and dark mode and at large text sizes; each finding was then checked against the code by a separate agent, who confirmed or rejected it and wrote the root cause and fix.
+Areas reviewed: Today, Progress, Log food, AI and guidance, Meals, Train, Settings and onboarding. The stress and widgets pass is still to run.
 
-Status key: **fixed** is filled in as fixes land. Wave 1 is blockers and majors; wave 2 is minor and polish.
+## Status
+
+- **Blockers** (progress#1, meals#1, train#1) and the green destructive actions (train#8, progress#7, log-food#13): fixed on main, each blocker guarded by a UI test in `UITests/NavigationRegressionTests.swift`.
+- **Wave 1**, every other confirmed major in the first six areas, fixed in six batches, each reviewed by a second agent and merged on 5 Dec 2026: ai-and-guidance#1, ai-and-guidance#2, ai-and-guidance#3, ai-and-guidance#4, ai-and-guidance#6, ai-and-guidance#7, ai-and-guidance#8, log-food#1, log-food#2, log-food#3, log-food#4, log-food#5, log-food#6, log-food#7, log-food#8, log-food#9, log-food#10, log-food#11, log-food#12, log-food#16, meals#2, meals#3, meals#4, meals#5, meals#6, meals#7, meals#8, meals#9, meals#10, meals#11, meals#12, progress#2, progress#4, progress#5, progress#6, progress#8, today#1, today#2, today#3, today#4, today#5, today#6, today#7, today#9, today#10, train#2, train#3, train#4, train#5, train#6, train#7, train#10, train#11, train#12, train#13, train#14.
+  Choices made while merging: finished workouts open as a read-only summary and are edited in place; the floating + on Today became a toolbar Add menu; `SeedImporter.seedVersion` went to 3 so existing installs pick up the corrected UK portion sizes.
+- **Wave 2**, the confirmed minor and polish findings (199 in seven batches, plus 27 in Settings and onboarding): in progress.
+- Rejected findings are listed with their verdict and are not being changed.
 
 ## today (39 findings)
 
@@ -149,34 +155,34 @@ Status key: **fixed** is filled in as fixes land. Wave 1 is blockers and majors;
 | ai-and-guidance#9 | confirmed | minor | Lift status is undifferentiated grey text and inconsistent with the exercise page | CoachExerciseCard.swift, CoachView.swift |
 | ai-and-guidance#10 | confirmed | minor | Coach no-key prompt is a bare line and button, unlike the meal capture set-up card | MealCaptureSheet.swift, CoachRequestSheet.swift, CoachWeeklyAI.swift, DescribeWorkoutSheet.swift |
 | ai-and-guidance#11 | confirmed | minor | 'Add your key' stacks a third sheet; capture pushes the same screen instead | CoachRequestSheet.swift |
-| ai-and-guidance#12 | unverified | minor | Request sheet title goes white on a light scroll edge and repeats the parent sheet's title | CoachRequestSheet.swift, DescribeWorkoutSheet.swift |
+| ai-and-guidance#12 | confirmed | minor | Request sheet title goes white on a light scroll edge and repeats the parent sheet's title | CoachRequestSheet.swift, DescribeWorkoutSheet.swift |
 | ai-and-guidance#13 | confirmed | minor | Cancel or swipe-down discards a typed workout and photo without asking | DescribeWorkoutSheet.swift |
 | ai-and-guidance#14 | confirmed | minor | Coach answers are not kept: the reply disappears when you leave the Coach screen | CoachEvidence.swift, CoachWeeklyAI.swift, SettingsView.swift, CoachFeatureTests.swift |
-| ai-and-guidance#15 | unverified | minor | Reply is inserted below the fold with no scroll or announcement | CoachWeeklyAI.swift, CoachView.swift |
+| ai-and-guidance#15 | confirmed | polish | Reply is inserted below the fold with no scroll or announcement | CoachWeeklyAI.swift, CoachView.swift |
 | ai-and-guidance#16 | confirmed | minor | Ask field renders as a pure black box in dark mode | CoachWeeklyAI.swift |
 | ai-and-guidance#19 | confirmed | minor | Notes card silently shows only the first four notes | CoachView.swift |
 | ai-and-guidance#20 | confirmed | minor | Note icons overflow their fixed 24 pt column at accessibility text sizes | CoachView.swift |
 | ai-and-guidance#21 | confirmed | minor | Coach summary card truncates the note to one line and shows unlabelled mini bars | CoachView.swift |
 | ai-and-guidance#22 | confirmed | minor | Daily insight body is truncated to four lines, even at accessibility sizes | DailyInsightCard.swift |
-| ai-and-guidance#23 | unverified | minor | Numbers split from their units across lines | Coach.swift, guidance.json |
-| ai-and-guidance#24 | unverified | minor | Exercise chart x-axis label truncated to '9…' | ExerciseDetailView.swift |
-| ai-and-guidance#28 | unverified | minor | Insight copy hard-codes the protein target; only {water} is templated | GuidanceStore.swift, guidance.json |
-| ai-and-guidance#29 | unverified | minor | Guidance entries filed under the wrong topics | guidance.json, GuidanceStore.swift |
-| ai-and-guidance#30 | unverified | minor | Guidance content accuracy and tone slips | guidance.json |
-| ai-and-guidance#31 | unverified | minor | Evidence library has inconsistent names and title styles | SettingsView.swift, GuidanceLibraryView.swift |
-| ai-and-guidance#33 | unverified | minor | Settings 'AI features' row gives no status | SettingsView.swift |
-| ai-and-guidance#34 | unverified | minor | AI features (no key) has no introduction and an unexplained disabled 'Test connection' | AISettingsView.swift, AISettingsView.swift |
-| ai-and-guidance#36 | unverified | minor | Capture no-key sheet is full height, and the + menu gives no hint the AI items need a key | TodayView.swift, MealCaptureSheet.swift |
-| ai-and-guidance#37 | unverified | minor | 'Log manually instead' leads to a log sheet whose 'Snap a meal' tile loops back to set-up | LogFoodSheet.swift, MealCaptureSheet.swift |
+| ai-and-guidance#23 | confirmed | minor | Numbers split from their units across lines | Coach.swift, guidance.json |
+| ai-and-guidance#24 | confirmed | minor | Exercise chart x-axis label truncated to '9…' | ExerciseDetailView.swift |
+| ai-and-guidance#28 | confirmed | minor | Insight copy hard-codes the protein target; only {water} is templated | GuidanceStore.swift, guidance.json |
+| ai-and-guidance#29 | confirmed | minor | Guidance entries filed under the wrong topics | guidance.json, GuidanceStore.swift |
+| ai-and-guidance#30 | confirmed | minor | Guidance content accuracy and tone slips | guidance.json |
+| ai-and-guidance#31 | confirmed | polish | Evidence library has inconsistent names and title styles | SettingsView.swift, GuidanceLibraryView.swift |
+| ai-and-guidance#33 | rejected | polish | Settings 'AI features' row gives no status | SettingsView.swift |
+| ai-and-guidance#34 | rejected | polish | AI features (no key) has no introduction and an unexplained disabled 'Test connection' | AISettingsView.swift, AISettingsView.swift |
+| ai-and-guidance#36 | rejected | polish | Capture no-key sheet is full height, and the + menu gives no hint the AI items need a key | TodayView.swift, MealCaptureSheet.swift |
+| ai-and-guidance#37 | rejected | polish | 'Log manually instead' leads to a log sheet whose 'Snap a meal' tile loops back to set-up | LogFoodSheet.swift, MealCaptureSheet.swift |
 | ai-and-guidance#17 | confirmed | polish | Ask button is a lone, misaligned text button | CoachWeeklyAI.swift |
 | ai-and-guidance#18 | confirmed | polish | Training question sheet does not show the question being sent | CoachRequestSheet.swift, CoachWeeklyAI.swift |
 | ai-and-guidance#25 | rejected | polish | Brand colour used for non-interactive data bars and icons | CoachView.swift, CoachView.swift, CoachView.swift |
-| ai-and-guidance#26 | unverified | polish | Exercise names keep their capitals mid-sentence in Coach notes | Coach.swift |
-| ai-and-guidance#27 | unverified | polish | Straight apostrophes in Coach copy and guidance content | CoachWeeklyAI.swift, CoachEvidence.swift, guidance.json |
-| ai-and-guidance#32 | unverified | polish | Grade legend card repeats at the top of both library tabs | GuidanceLibraryView.swift, GuidanceLibraryView.swift |
-| ai-and-guidance#35 | unverified | polish | Advanced section collapses on provider change; model field has no visible label | AISettingsView.swift, AISettingsView.swift |
-| ai-and-guidance#38 | unverified | polish | Logger '…' is a menu with a single item, plus a stray inset separator | WorkoutSessionView.swift |
-| ai-and-guidance#39 | unverified | polish | Describe input has no field affordance, and the disabled primary button is low-contrast in dark mode | DescribeWorkoutSheet.swift, DescribeWorkoutSheet.swift |
+| ai-and-guidance#26 | confirmed | minor | Exercise names keep their capitals mid-sentence in Coach notes | Coach.swift |
+| ai-and-guidance#27 | confirmed | polish | Straight apostrophes in Coach copy and guidance content | CoachWeeklyAI.swift, CoachEvidence.swift, guidance.json |
+| ai-and-guidance#32 | confirmed | polish | Grade legend card repeats at the top of both library tabs | GuidanceLibraryView.swift, GuidanceLibraryView.swift |
+| ai-and-guidance#35 | confirmed | polish | Advanced section collapses on provider change; model field has no visible label | AISettingsView.swift, AISettingsView.swift |
+| ai-and-guidance#38 | confirmed | polish | Logger '…' is a menu with a single item, plus a stray inset separator | WorkoutSessionView.swift |
+| ai-and-guidance#39 | rejected | polish | Describe input has no field affordance, and the disabled primary button is low-contrast in dark mode | DescribeWorkoutSheet.swift, DescribeWorkoutSheet.swift |
 
 ## meals (47 findings)
 
@@ -279,3 +285,37 @@ Status key: **fixed** is filled in as fixes land. Wave 1 is blockers and majors;
 | train#43 | confirmed | polish | 'Rest timer' menu item has no icon, unlike its siblings | WorkoutSessionView.swift |
 | train#44 | confirmed | polish | 'Delete session?' copy mentions logged sets for check-ins that have none | TrainView.swift |
 
+## settings-onboarding (30 findings)
+
+| id | verdict | severity | title | files |
+|---|---|---|---|---|
+| settings-onboarding#1 | confirmed | minor | Export everything shares a file written when Settings opened, so edits made since are missing | ExportBuilder.swift, SettingsTests.swift, SettingsView.swift |
+| settings-onboarding#2 | confirmed | major | Height and birth year in Settings accept impossible values, and recalculation uses them | OnboardingPages.swift, OnboardingView.swift, SettingsTests.swift, SettingsView.swift, TargetCalculator.swift, TargetField.swift |
+| settings-onboarding#3 | confirmed | minor | Onboarding About you silently drops invalid values, shows only one error, and keeps Continue enabled | OnboardingPages.swift, OnboardingView.swift, SettingsTests.swift, TargetCalculator.swift |
+| settings-onboarding#4 | confirmed | minor | Settings lets macros contradict the calorie target with no warning | SettingsTests.swift, SettingsView.swift, TargetLimits.swift |
+| settings-onboarding#5 | confirmed | minor | Onboarding energy stepper changes calories without moving carbs, so the targets stop adding up | OnboardingPages.swift, SettingsTests.swift, TargetCalculator.swift |
+| settings-onboarding#6 | confirmed | minor | Settings shows two different 'suggested' calorie targets for the same goal | ReviewFixesTests.swift, SettingsView.swift, TargetField.swift, TargetLimits.swift |
+| settings-onboarding#7 | confirmed | minor | The clamp notice appears in the section footer, often off screen, and vanishes after a few seconds | SettingsView.swift, TargetField.swift |
+| settings-onboarding#8 | confirmed | minor | Onboarding and Settings use different target limits and labels, and onboarding saves values Settings would reject | OnboardingPages.swift, OnboardingView.swift, SettingsTests.swift, TargetLimits.swift |
+| settings-onboarding#9 | confirmed | minor | Changing the Today layout half-restyles the Appearance screen | AppRouter.swift, AppearanceSettingsView.swift, SettingsView.swift, Theme.swift |
+| settings-onboarding#10 | confirmed | minor | After choosing a custom typeface, Settings mixes it with San Francisco | NeffsHealthApp.swift, RootView.swift |
+| settings-onboarding#11 | confirmed | minor | Theme summaries describe the light palette even in dark mode | AppearanceSettingsView.swift, Theme.swift |
+| settings-onboarding#12 | confirmed | minor | Training day reminder can be on with no days selected, so it never fires | SettingsView.swift |
+| settings-onboarding#13 | confirmed | minor | "Delete all my data" leaves the AI API key in the Keychain, and the copy doesn't say so | SettingsView.swift |
+| settings-onboarding#14 | confirmed | minor | Theme swatches truncate and hyphenate at accessibility text sizes | AppearanceSettingsView.swift |
+| settings-onboarding#15 | confirmed | minor | Coach empty state says 'Nothing needs attention this week' with no data, and gives no next step | CoachView.swift |
+| settings-onboarding#16 | confirmed | minor | Today empty state says 'No food logged yet.' without a next step, and the floating + covers the Lunch row's + | TodayView.swift |
+| settings-onboarding#17 | confirmed | polish | Reminder toggles stay enabled when notifications are denied and silently flip back | SettingsView.swift |
+| settings-onboarding#18 | confirmed | minor | Training days picker shows every day name in the accent colour | SettingsView.swift |
+| settings-onboarding#19 | confirmed | polish | Two reminder rows are both labelled just 'Time' | SettingsView.swift |
+| settings-onboarding#20 | confirmed | polish | Numbers and units wrap onto separate lines at large text sizes | EnergyFigures.swift, ReviewFixesTests.swift, SettingsView.swift, TargetLimits.swift, Typography.swift |
+| settings-onboarding#21 | confirmed | polish | Water target shows '2.5 L' as plain text, while other targets show their unit in secondary grey | SettingsView.swift, TargetField.swift, Typography.swift |
+| settings-onboarding#22 | confirmed | polish | AI features › Advanced: the model field has no visible label and its hint is a separate row | AISettingsView.swift |
+| settings-onboarding#23 | confirmed | polish | Onboarding Targets says 'Tap the arrows' but the controls are − and + steppers | OnboardingPages.swift |
+| settings-onboarding#24 | confirmed | polish | The empty option for Sex has a different name in each place | OnboardingPages.swift, SettingsView.swift |
+| settings-onboarding#25 | confirmed | polish | Onboarding writes reminder times as '8:00', while Settings shows '08:00' | OnboardingPages.swift |
+| settings-onboarding#26 | confirmed | minor | Onboarding content cuts off abruptly above the bottom button | OnboardingView.swift |
+| settings-onboarding#27 | confirmed | polish | Onboarding copy uses Oxford commas, unlike the rest of the app | OnboardingPages.swift, TargetCalculator.swift |
+| settings-onboarding#28 | confirmed | polish | The 'Set target' button is greyed out with no reason given | SettingsView.swift |
+| settings-onboarding#29 | rejected | polish | 'Stone & pounds' uses an ampersand where the app's copy writes 'and' | BodyModels.swift |
+| settings-onboarding#30 | confirmed | polish | The Settings row says 'Evidence library' but the screen it opens is titled 'Evidence' | GuidanceLibraryView.swift |
