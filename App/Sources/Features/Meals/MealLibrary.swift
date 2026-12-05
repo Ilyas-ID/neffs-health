@@ -87,17 +87,26 @@ enum MealLibrary {
     }
 
     /// The meals to show: never archived ones, narrowed by the filter and the search text, with
-    /// favourites first and then in the order of the day.
-    static func meals(from all: [Meal], filter: MealFilter = .all, query: String = "") -> [Meal] {
-        all.filter { meal in
+    /// favourites first and then in the order of the day. When `pinned` is given it decides which
+    /// meals lead instead of the live favourite flag, so a screen can keep its order steady while the
+    /// user favourites from it.
+    static func meals(from all: [Meal], filter: MealFilter = .all, query: String = "",
+                      pinned: Set<PersistentIdentifier>? = nil) -> [Meal] {
+        let leads: (Meal) -> Bool = { pinned?.contains($0.persistentModelID) ?? $0.isFavourite }
+        return all.filter { meal in
             !meal.isArchived && filter.includes(meal)
                 && matches(haystack: searchText(for: meal), query: query)
         }
-        .sorted(by: precedes)
+        .sorted { order($0, $1, leads: leads) }
     }
 
     static func precedes(_ lhs: Meal, _ rhs: Meal) -> Bool {
-        if lhs.isFavourite != rhs.isFavourite { return lhs.isFavourite }
+        order(lhs, rhs, leads: \.isFavourite)
+    }
+
+    private static func order(_ lhs: Meal, _ rhs: Meal, leads: (Meal) -> Bool) -> Bool {
+        let l = leads(lhs), r = leads(rhs)
+        if l != r { return l }
         let left = slotOrder(lhs.primarySlot), right = slotOrder(rhs.primarySlot)
         if left != right { return left < right }
         return lhs.name.localizedStandardCompare(rhs.name) == .orderedAscending
@@ -202,6 +211,12 @@ nonisolated extension MealSlot {
 }
 
 nonisolated extension Date {
+    /// "Today", "Tomorrow", then the weekday alone: one line per day in a plan menu.
+    var planMenuTitle: String {
+        let phrase = planPhrase
+        return phrase.prefix(1).uppercased() + phrase.dropFirst()
+    }
+
     /// "Today", "Tomorrow", "Yesterday", or "Thursday 10 December".
     var planTitle: String {
         let calendar = Calendar.current

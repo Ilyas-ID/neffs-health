@@ -17,6 +17,7 @@ struct FoodPickerView: View {
 
 private struct FoodPickerContent: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.modelContext) private var context
 
     var ownsStack: Bool
     var onPick: (Food, Double) -> Void
@@ -25,6 +26,8 @@ private struct FoodPickerContent: View {
     @State private var query = ""
     @State private var chosen: Food?
     @State private var creating = false
+    /// An online product whose nutrition was incomplete, opened as a draft to check before it is used.
+    @State private var productDraft: FoodDraft?
 
     private var trimmedQuery: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
 
@@ -66,6 +69,12 @@ private struct FoodPickerContent: View {
                 dismiss()
             }
         }
+        .navigationDestination(item: $productDraft) { draft in
+            FoodEditorView(food: nil, draft: draft, onSaved: { food in
+                productDraft = nil
+                chosen = food
+            })
+        }
         .navigationDestination(isPresented: $creating) {
             FoodEditorView(food: nil, draft: FoodDraft(name: trimmedQuery), onSaved: { food in
                 creating = false
@@ -101,13 +110,26 @@ private struct FoodPickerContent: View {
         let ranked = FoodSearch.rank(query: trimmedQuery, in: candidates).prefix(40)
         let bySlug = Dictionary(foods.map { ($0.slug, $0) }, uniquingKeysWith: { first, _ in first })
         let matches = ranked.compactMap { bySlug[$0.id] }
-        if matches.isEmpty {
-            ContentUnavailableView.search(text: trimmedQuery)
-        } else {
+        if !matches.isEmpty {
             VStack(alignment: .leading, spacing: Space.s) {
                 ForEach(matches) { row($0) }
             }
             .card(padding: Space.m)
+        }
+        // A food missing from the local list can still come from Open Food Facts.
+        if matches.count < 5, trimmedQuery.count >= 2 {
+            IngredientOnlineSearch(query: trimmedQuery, onOpen: openOnline)
+                .id(trimmedQuery)
+        } else if matches.isEmpty {
+            ContentUnavailableView.search(text: trimmedQuery)
+        }
+    }
+
+    private func openOnline(_ product: FoodProduct) {
+        if product.isComplete {
+            chosen = context.libraryFood(for: product)
+        } else {
+            productDraft = FoodDraft(product: product)
         }
     }
 

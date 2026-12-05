@@ -207,6 +207,8 @@ struct FoodLogEditor: View {
     // MARK: Changes
 
     private func addItem(_ food: Food, grams: Double) {
+        // An online food is unsaved until an entry uses it.
+        if food.modelContext == nil { context.insert(food) }
         let item = FoodLogItem(name: food.name, grams: grams, nutrition: food.nutrition(forGrams: grams),
                                food: food, order: (log.items.map(\.order).max() ?? -1) + 1)
         context.insert(item)

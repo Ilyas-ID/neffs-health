@@ -35,12 +35,15 @@ enum MealEditorRequest: Identifiable {
     case edit(Meal)
     /// Start from a bundled meal and save the result as a separate custom meal.
     case customise(Meal)
+    /// Start from any meal and save the result as a new custom meal, named as its copy.
+    case duplicate(Meal)
 
     var id: String {
         switch self {
         case .new: "new"
         case .edit(let meal): "edit-\(meal.slug)"
         case .customise(let meal): "customise-\(meal.slug)"
+        case .duplicate(let meal): "duplicate-\(meal.slug)"
         }
     }
 }
@@ -98,11 +101,10 @@ struct MealCard: View {
                 .clipShape(.rect(cornerRadius: Radius.tile, style: .continuous))
                 .overlay(alignment: .topTrailing) {
                     if meal.isFavourite {
-                        Image(systemName: "heart.fill")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(.brand)
-                            .frame(width: 28, height: 28)
-                            .background(.surface, in: .circle)
+                        // Decorative (the card already reads "Favourite" to VoiceOver), so it stops growing
+                        // at the first accessibility size rather than covering the photograph.
+                        FavouriteBadge()
+                            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                             .padding(Space.xs)
                             .transition(.scale.combined(with: .opacity))
                     }
@@ -121,6 +123,20 @@ struct MealCard: View {
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
         .accessibilityValue(meal.isFavourite ? "Favourite" : "")
+    }
+}
+
+/// The heart on a favourite meal's card. Its circle scales with the glyph, so the heart always sits
+/// inside it; a `@ScaledMetric` here reads the same capped type size as the glyph.
+private struct FavouriteBadge: View {
+    @ScaledMetric(relativeTo: .caption) private var diameter: CGFloat = 28
+
+    var body: some View {
+        Image(systemName: "heart.fill")
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(.brand)
+            .frame(width: diameter, height: diameter)
+            .background(.surface, in: .circle)
     }
 }
 

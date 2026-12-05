@@ -9,6 +9,7 @@ struct MealDetailView: View {
     @Environment(\.mealDetailStyle) private var style
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var colorScheme
 
     var meal: Meal
     var day: Date
@@ -16,7 +17,7 @@ struct MealDetailView: View {
     /// The plan this page was opened from, if any. See `openPlan`.
     var plan: PlannedMeal?
 
-    /// Set after "Customise" or "Duplicate": the screen carries on with the new copy.
+    /// Set when the editor saves a new meal (Customise or Duplicate): the screen carries on with it.
     @State private var replacement: Meal?
     @State private var servings: Double
     @State private var logSlot: MealSlot
@@ -24,6 +25,8 @@ struct MealDetailView: View {
     @State private var editor: MealEditorRequest?
     @State private var isChoosingDate = false
     @State private var isConfirmingDelete = false
+    /// Planned meals the delete would take off the plan, counted when Delete is tapped.
+    @State private var plansToClear = 0
     @State private var plannedTick = 0
     @State private var showsPlanned = false
     @State private var wasDeleted = false
@@ -52,6 +55,10 @@ struct MealDetailView: View {
         return plan
     }
     private var nutrition: Nutrition { shown.nutrition.scaled(by: servings) }
+    /// While a sheet is up, the photograph under the status bar is dimmed almost to black in dark
+    /// appearance, so the bar's automatic style (taken from the photo) would be dark on dark. Light
+    /// appearance keeps the automatic style, which stays readable over the lighter dim.
+    private var sheetStatusBarScheme: ColorScheme? { colorScheme == .dark ? .dark : nil }
     /// The day "Plan" offers first: the day this was opened for, unless that has passed.
     private var planDay: Date { max(day.dayStart, Date.now.dayStart) }
 
@@ -90,6 +97,7 @@ struct MealDetailView: View {
         // The action bar takes the place of the tab bar while a meal is open.
         .toolbarVisibility(.hidden, for: .tabBar)
         .toolbar { toolbar }
+        .statusBarScheme(editor != nil || isChoosingDate ? sheetStatusBarScheme : nil)
         .sheet(item: $editor) { request in
             MealEditorView(request: request) { saved in
                 guard saved !== shown else { return }
@@ -98,10 +106,12 @@ struct MealDetailView: View {
                 withAnimation(.smooth) { replacement = saved }
             }
             .tint(.brand)
+            .statusBarScheme(sheetStatusBarScheme)
         }
         .sheet(isPresented: $isChoosingDate) {
             LogDatePicker(day: $logDay)
                 .tint(.brand)
+                .statusBarScheme(sheetStatusBarScheme)
         }
         .sensoryFeedback(.selection, trigger: servings)
         .sensoryFeedback(.impact(weight: .light), trigger: plannedTick)
@@ -436,17 +446,13 @@ struct MealDetailView: View {
                     .frame(width: 54, height: 54)
                     .contentShape(.rect)
             }
+            // The menu opens upward from the bottom bar; keep meals and days in reading order instead of
+            // letting iOS reverse them.
+            .menuOrder(.fixed)
             .accessibilityLabel("Change meal or day")
         }
         .foregroundStyle(.onBrand)
         .background(.brand, in: .capsule)
-    }
-
-    /// "Today", "Tomorrow", then the weekday alone: within a week it is enough, and it keeps the menu
-    /// to one line per day.
-    private func dayTitle(_ date: Date) -> String {
-        let phrase = date.planPhrase
-        return phrase.prefix(1).uppercased() + phrase.dropFirst()
     }
 
     private var planMenu: some View {
@@ -458,7 +464,7 @@ struct MealDetailView: View {
             }
             Section("Another day") {
                 ForEach((0..<7).map { Date.now.dayStart.addingDays($0) }, id: \.self) { date in
-                    Menu(dayTitle(date)) {
+                    Menu(date.planMenuTitle) {
                         ForEach(MealSlot.allCases) { slot in
                             Button(slot.title, systemImage: slot.symbol) { plan(on: date, slot: slot) }
                         }
@@ -476,6 +482,8 @@ struct MealDetailView: View {
                 .background(.sunken, in: .capsule)
                 .contentShape(.capsule)
         }
+        // Days must read in calendar order, Today first, even though the menu opens upward.
+        .menuOrder(.fixed)
         .accessibilityLabel("Plan")
         .accessibilityHint("Adds this meal to a day’s plan")
     }
@@ -523,10 +531,15 @@ struct MealDetailView: View {
                 } else {
                     Button("Customise", systemImage: "slider.horizontal.3") { editor = .customise(shown) }
                 }
-                Button("Duplicate", systemImage: "plus.square.on.square", action: duplicate)
+                // Through the editor, so the copy is named and confirmed before it exists.
+                Button("Duplicate", systemImage: "plus.square.on.square") { editor = .duplicate(shown) }
                 if shown.isCustom {
                     Section {
-                        Button("Delete", systemImage: "trash", role: .destructive) { isConfirmingDelete = true }.tint(.destructive)
+                        Button("Delete", systemImage: "trash", role: .destructive) {
+                            plansToClear = context.uneatenPlanCount(of: shown)
+                            isConfirmingDelete = true
+                        }
+                        .tint(.destructive)
                     }
                 }
             }
@@ -534,15 +547,19 @@ struct MealDetailView: View {
             .confirmationDialog("Delete this meal?", isPresented: $isConfirmingDelete, titleVisibility: .visible) {
                 Button("Delete meal", role: .destructive, action: delete)
             } message: {
-                Text("It leaves your library. Anything you have already logged stays in your history.")
+                Text(deleteMessage)
             }
         }
     }
 
-    private func duplicate() {
-        let copy = context.customCopy(of: shown, named: "\(shown.name) copy")
-        Haptics.tap()
-        withAnimation(.smooth) { replacement = copy }
+    /// Says everything the delete removes: the library entry and any plans not yet eaten.
+    private var deleteMessage: String {
+        let plans = switch plansToClear {
+        case 0: ""
+        case 1: " and comes off 1 planned meal"
+        default: " and comes off \(plansToClear) planned meals"
+        }
+        return "It leaves your library\(plans). Anything you have already logged stays in your history."
     }
 
     private func delete() {
@@ -579,10 +596,18 @@ private struct PlanLabelStyle: LabelStyle {
 private struct LogDatePicker: View {
     @Environment(\.dismiss) private var dismiss
     @Binding var day: Date
+    /// The day being chosen. It only reaches the log button on Done, so Cancel and a swipe down leave
+    /// the earlier choice as it was.
+    @State private var draft: Date
+
+    init(day: Binding<Date>) {
+        _day = day
+        _draft = State(initialValue: day.wrappedValue)
+    }
 
     var body: some View {
         NavigationStack {
-            DatePicker("Day", selection: $day, in: ...Date.now, displayedComponents: .date)
+            DatePicker("Day", selection: $draft, in: ...Date.now, displayedComponents: .date)
                 .datePickerStyle(.graphical)
                 .padding(.horizontal, Space.s)
                 .frame(maxHeight: .infinity, alignment: .top)
@@ -590,14 +615,30 @@ private struct LogDatePicker: View {
                 .navigationTitle("Log for another day")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Cancel") { dismiss() }
+                    }
                     ToolbarItem(placement: .confirmationAction) {
-                        Button("Done") { dismiss() }
+                        Button("Done") {
+                            day = draft.dayStart
+                            dismiss()
+                        }
                     }
                 }
         }
         .presentationDetents([.medium, .large])
-        .onChange(of: day) { _, newValue in
-            if newValue != newValue.dayStart { day = newValue.dayStart }
+    }
+}
+
+private extension View {
+    /// Pins the status bar to a colour scheme, or leaves it automatic for nil. The status bar placement
+    /// exists from iOS 27; iOS 26 keeps the system behaviour.
+    @ViewBuilder
+    func statusBarScheme(_ scheme: ColorScheme?) -> some View {
+        if #available(iOS 27, *) {
+            toolbarColorScheme(scheme, for: .statusBar)
+        } else {
+            self
         }
     }
 }
