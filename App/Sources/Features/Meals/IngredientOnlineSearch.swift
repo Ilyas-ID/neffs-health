@@ -111,7 +111,7 @@ struct IngredientOnlineSearch: View {
         } label: {
             HStack(spacing: Space.xs) {
                 LogRowLabel(
-                    thumb: FoodTile(category: .other),
+                    thumb: FoodTile(symbol: FoodCategory.tileSymbol(name: product.name, category: product.category)),
                     title: product.name,
                     caption: [product.brand, "per 100 g"].filter { !$0.isEmpty }.joined(separator: " · "),
                     nutrition: product.isComplete ? product.per100g : nil,

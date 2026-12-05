@@ -209,8 +209,10 @@ nonisolated enum ProductText {
     }
 
     private static func restoringBrand(in text: String, brand: String) -> String {
+        // Whole words only: the brand "Ola" must not reach into "chocolate".
+        let pattern = "\\b" + NSRegularExpression.escapedPattern(for: brand) + "\\b"
         guard !brand.isEmpty,
-              let range = text.range(of: brand, options: [.caseInsensitive, .diacriticInsensitive]) else { return text }
+              let range = text.range(of: pattern, options: [.regularExpression, .caseInsensitive, .diacriticInsensitive]) else { return text }
         return text.replacingCharacters(in: range, with: brand)
     }
 }

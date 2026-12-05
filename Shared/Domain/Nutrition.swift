@@ -220,3 +220,42 @@ nonisolated extension Date {
 
     var isToday: Bool { Calendar.current.isDateInToday(self) }
 }
+
+nonisolated extension FoodCategory {
+    /// One food's tile symbol: a specific glyph when its name says what it is (fish, soup, crisps),
+    /// otherwise the category's. Whole words only, so "Cod" matches and "Coddled" does not.
+    static func tileSymbol(name: String, category: FoodCategory) -> String {
+        let words = name.lowercased().folding(options: .diacriticInsensitive, locale: nil)
+            .split { !$0.isLetter }.map(String.init)
+        // Plurals ("Prawns", "Sardines") match their singular.
+        let stems = Set(words + words.filter { $0.hasSuffix("s") }.map { String($0.dropLast()) })
+        switch category {
+        case .protein, .other:
+            if !stems.isDisjoint(with: seafood) || stems.contains(where: { $0.contains("fish") }) { return "fish" }
+        case .sauce:
+            if !stems.isDisjoint(with: soups) { return "cup.and.heat.waves" }
+        case .snack:
+            if !stems.isDisjoint(with: savourySnacks) { return "popcorn" }
+        default:
+            break
+        }
+        return category.symbol
+    }
+
+    private static let seafood: Set<String> = [
+        "anchovies", "anchovy", "bass", "bloater", "bream", "calamari", "carp", "caviar", "caviare", "clam",
+        "cockle", "cod", "coley", "crab", "crayfish", "dab", "dory", "eel", "flounder", "haddock", "hake",
+        "halibut", "herring", "hilsa", "hoki", "kipper", "langoustine", "ling", "lobster", "mackerel",
+        "mullet", "mussel", "octopus", "oyster", "pangasius", "pilchard", "plaice", "pollock", "pomfret",
+        "prawn", "roe", "rohu", "salmon", "sardine", "scallop", "scampi", "seafood", "shrimp", "skate",
+        "snapper", "sole", "sprat", "squid", "sushi", "taramasalata", "tilapia", "trout", "tuna", "turbot",
+        "whelk", "whitebait", "whiting", "winkle",
+    ]
+    private static let soups: Set<String> = ["soup", "broth", "gazpacho", "chowder", "bisque", "consomme"]
+    private static let savourySnacks: Set<String> = ["crisps", "popcorn", "pretzel", "tortilla"]
+}
+
+extension Food {
+    /// The tile symbol for this food: its name when that says more than the category does.
+    var tileSymbol: String { FoodCategory.tileSymbol(name: name, category: category) }
+}

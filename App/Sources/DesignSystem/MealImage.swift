@@ -55,11 +55,11 @@ enum Haptics {
 
 extension FoodLog {
     /// Stands in for a missing photo. A meal shows the same symbol it has in the library, a single food
-    /// its category, and anything typed in (quick add, estimates, mixes) a pencil. The slot is never used:
+    /// its tile (name-aware, as in the log sheet), and anything typed in (quick add, estimates, mixes) a pencil. The slot is never used:
     /// the card header or timeline caption around the row already says it.
     var placeholderSymbol: String {
         if source == .meal { return meal?.primarySlot.symbol ?? "fork.knife" }
-        if items.count == 1, let food = sortedItems.first?.food { return food.category.symbol }
+        if items.count == 1, let food = sortedItems.first?.food { return food.tileSymbol }
         return "pencil.line"
     }
 }

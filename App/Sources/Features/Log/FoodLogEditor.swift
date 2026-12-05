@@ -28,9 +28,12 @@ struct FoodLogEditor: View {
         _day = State(initialValue: log.day)
         _note = State(initialValue: log.note)
         _kcal = State(initialValue: log.kcal.rounded())
-        _protein = State(initialValue: log.protein)
-        _carbs = State(initialValue: log.carbs)
-        _fat = State(initialValue: log.fat)
+        // The fields show one decimal and write that back on appear; starting from the shown value keeps
+        // opening the editor from rewriting the log or counting as an edit.
+        func shown(_ v: Double) -> Double { AmountField.parse(AmountField.string(v, 1)) ?? 0 }
+        _protein = State(initialValue: shown(log.protein))
+        _carbs = State(initialValue: shown(log.carbs))
+        _fat = State(initialValue: shown(log.fat))
         _original = State(initialValue: FoodLogSnapshot(log))
     }
 
@@ -389,7 +392,7 @@ private struct ItemRow: View {
 
 /// The entry as it was when the editor opened. Edits save as they happen, so Cancel needs this to put
 /// everything back, including items that were added or swiped away.
-private struct FoodLogSnapshot: Equatable {
+struct FoodLogSnapshot: Equatable {
     struct Item: Equatable {
         let id: PersistentIdentifier
         let name: String

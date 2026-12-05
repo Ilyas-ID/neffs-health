@@ -147,8 +147,11 @@ nonisolated enum FoodSearch {
             return Scored(candidate: candidate, tier: tier, boost: boost(for: candidate, now: now),
                           plainness: words(candidate.qualifier).count)
         }
+        // A single everyday word ("chicken") wants plain foods before dishes, even dishes the user logs often.
+        let generic = words(query).count == 1
         return scored.sorted { a, b in
             if a.tier != b.tier { return a.tier > b.tier }
+            if generic, a.candidate.kind != b.candidate.kind { return a.candidate.kind == .food }
             if a.boost != b.boost { return a.boost > b.boost }
             // Among equal matches the curated everyday foods come before the bulk composition tables...
             if a.candidate.isCurated != b.candidate.isCurated { return a.candidate.isCurated }
@@ -326,7 +329,12 @@ nonisolated struct FoodDraft: Hashable, Sendable {
     /// A food needs some energy, or it would quietly log as 0 kcal.
     var hasEnergy: Bool { savedPer100g.kcal > 0 }
 
-    var canSave: Bool { !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && hasEnergy }
+    var canSave: Bool { canSave(typedEnergy: false) }
+
+    /// A typed 0 for energy is an answer (black coffee, diet drinks), so it saves even with no macros.
+    func canSave(typedEnergy: Bool) -> Bool {
+        !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && (hasEnergy || typedEnergy)
+    }
 
     /// The portion typed into the add row, when it has both a label and a positive weight. Save keeps
     /// it as well as the + button, so a portion typed without tapping + is not lost.

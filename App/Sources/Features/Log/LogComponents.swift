@@ -3,40 +3,6 @@ import UIKit
 
 // MARK: - Food helpers
 
-nonisolated extension FoodCategory {
-    /// One food's tile symbol: a specific glyph when its name says what it is (fish, soup, crisps),
-    /// otherwise the category's. Whole words only, so "Cod" matches and "Coddled" does not.
-    static func tileSymbol(name: String, category: FoodCategory) -> String {
-        let words = name.lowercased().folding(options: .diacriticInsensitive, locale: nil)
-            .split { !$0.isLetter }.map(String.init)
-        // Plurals ("Prawns", "Sardines") match their singular.
-        let stems = Set(words + words.filter { $0.hasSuffix("s") }.map { String($0.dropLast()) })
-        switch category {
-        case .protein, .other:
-            if !stems.isDisjoint(with: seafood) || stems.contains(where: { $0.contains("fish") }) { return "fish" }
-        case .sauce:
-            if !stems.isDisjoint(with: soups) { return "cup.and.heat.waves" }
-        case .snack:
-            if !stems.isDisjoint(with: savourySnacks) { return "popcorn" }
-        default:
-            break
-        }
-        return category.symbol
-    }
-
-    private static let seafood: Set<String> = [
-        "anchovies", "anchovy", "bass", "bloater", "bream", "calamari", "carp", "caviar", "caviare", "clam",
-        "cockle", "cod", "coley", "crab", "crayfish", "dab", "dory", "eel", "flounder", "haddock", "hake",
-        "halibut", "herring", "hilsa", "hoki", "kipper", "langoustine", "ling", "lobster", "mackerel",
-        "mullet", "mussel", "octopus", "oyster", "pangasius", "pilchard", "plaice", "pollock", "pomfret",
-        "prawn", "roe", "rohu", "salmon", "sardine", "scallop", "scampi", "seafood", "shrimp", "skate",
-        "snapper", "sole", "sprat", "squid", "sushi", "taramasalata", "tilapia", "trout", "tuna", "turbot",
-        "whelk", "whitebait", "whiting", "winkle",
-    ]
-    private static let soups: Set<String> = ["soup", "broth", "gazpacho", "chowder", "bisque", "consomme"]
-    private static let savourySnacks: Set<String> = ["crisps", "popcorn", "pretzel", "tortilla"]
-}
-
 /// Joins list-caption fragments with a middle dot. Non-breaking spaces on both sides of the dot mean a
 /// wrapped caption breaks inside a fragment, never leaving a "·" at the end or start of a line.
 nonisolated enum LogCaption {
@@ -90,11 +56,11 @@ extension Food {
         return LogCaption.grams(100)
     }
 
-    /// "Brand · qualifier" for list captions.
-    var captionText: String { LogCaption.join([brand, detail]) }
+    /// Caption under a row whose title is already `fullName` (which carries the detail): the brand only.
+    var rowCaption: String { brand }
 
-    /// The tile symbol for this food: its name when that says more than the category does.
-    var tileSymbol: String { FoodCategory.tileSymbol(name: name, category: category) }
+    /// "Brand · qualifier" for captions under a title that is just `name`.
+    var captionText: String { LogCaption.join([brand, detail]) }
 }
 
 // MARK: - Thumbnails
@@ -267,8 +233,8 @@ struct AmountField: View {
             .keyboardType(.decimalPad)
             .onAppear { text = Self.string(value, maxFractionDigits) }
             .onChange(of: text) { old, new in
+                if !Self.accepts(new, max: maxValue) { text = old; return }
                 let parsed = Self.parse(new)
-                if let maxValue, let parsed, !(0...maxValue).contains(parsed) { text = old; return }
                 if parsed != value { value = parsed }
             }
             .onChange(of: value) { _, new in
@@ -276,6 +242,14 @@ struct AmountField: View {
                 if (Self.parse(text) ?? 0) != (new ?? 0) { text = Self.string(new, maxFractionDigits) }
             }
             .numberPadBehaviour()
+    }
+
+    /// Whether typed text may stay in the field: anything that is not a number past `max` (or below 0).
+    nonisolated static func accepts(_ text: String, max: Double?) -> Bool {
+        guard let max else { return true }
+        let cleaned = text.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: ".")
+        guard !cleaned.isEmpty, let number = Double(cleaned), number.isFinite else { return true }
+        return (0...max).contains(number)
     }
 
     static func parse(_ text: String) -> Double? {

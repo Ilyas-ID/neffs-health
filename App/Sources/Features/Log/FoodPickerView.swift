@@ -153,7 +153,7 @@ private struct FoodPickerContent: View {
                 LogRowLabel(
                     thumb: FoodTile(food: food),
                     title: food.fullName,
-                    caption: food.captionText,
+                    caption: food.rowCaption,
                     nutrition: nil
                 )
                 VStack(alignment: .trailing, spacing: 1) {
@@ -324,6 +324,13 @@ private struct FoodForm: View {
             start.portions = food.portions
             start.needsHalalCertified = food.needsHalalCertified
         }
+        // The number fields show values rounded to two decimals and write that back on appear. Start from
+        // the rounded values so an untouched form does not count as edited.
+        func shown(_ v: Double) -> Double { AmountField.parse(AmountField.string(v, 2)) ?? 0 }
+        let raw = start.per100g
+        start.per100g = Nutrition(kcal: shown(raw.kcal), protein: shown(raw.protein), carbs: shown(raw.carbs),
+                                  fat: shown(raw.fat), fibre: shown(raw.fibre), sugars: shown(raw.sugars),
+                                  satFat: shown(raw.satFat), salt: shown(raw.salt))
         _draft = State(initialValue: start)
         _original = State(initialValue: start)
         let n = start.per100g
@@ -351,6 +358,9 @@ private struct FoodForm: View {
             || !portionLabel.trimmingCharacters(in: .whitespaces).isEmpty
             || portionGrams != nil
     }
+
+    /// Saving needs energy, from the label or the macros, or an explicit 0.
+    private var canSave: Bool { current.canSave(typedEnergy: kcal != nil) }
 
     var body: some View {
         let live = current
@@ -389,7 +399,7 @@ private struct FoodForm: View {
                           systemImage: "exclamationmark.circle")
                         .foregroundStyle(.inkSecondary)
                 } else if !live.hasEnergy {
-                    Text("Add the energy from the label, or the protein, carbs and fat, to save this food.")
+                    Text("Add the energy from the label, or the protein, carbs and fat, to save this food. Type 0 if it has none.")
                         .foregroundStyle(.inkSecondary)
                 } else if live.per100g.kcal <= 0 {
                     Text("Energy is worked out from the macros: about \(Format.kcal(live.savedPer100g.kcal)) kcal.")
@@ -456,22 +466,26 @@ private struct FoodForm: View {
             if showsCancel {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { if hasChanges { isConfirmingDiscard = true } else { dismiss() } }
+                        .confirmationDialog("Discard your changes?", isPresented: $isConfirmingDiscard, titleVisibility: .visible) {
+                            Button("Discard changes", role: .destructive) { dismiss() }
+                            Button("Keep editing", role: .cancel) {}
+                        }
                 }
             } else if hasChanges {
                 // Pushed inside another stack: the system Back would pop without asking, so while there is
                 // unsaved work it is swapped for one that asks.
                 ToolbarItem(placement: .topBarLeading) {
                     Button("Back", systemImage: "chevron.backward") { isConfirmingDiscard = true }
+                        .confirmationDialog("Discard your changes?", isPresented: $isConfirmingDiscard, titleVisibility: .visible) {
+                            Button("Discard changes", role: .destructive) { dismiss() }
+                            Button("Keep editing", role: .cancel) {}
+                        }
                 }
             }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Save") { save() }
-                    .disabled(!live.canSave)
+                    .disabled(!canSave)
             }
-        }
-        .confirmationDialog("Discard your changes?", isPresented: $isConfirmingDiscard, titleVisibility: .visible) {
-            Button("Discard changes", role: .destructive) { dismiss() }
-            Button("Keep editing", role: .cancel) {}
         }
         // A clean form keeps the native Back button and swipe-back; unsaved work replaces Back with the
         // asking button above, which also turns off the edge swipe.
@@ -530,7 +544,7 @@ private struct FoodForm: View {
         // A portion typed but not added with + is still what the user meant to keep.
         if let pending = pendingPortion { values.portions.append(pending) }
         let name = values.name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard values.canSave else { return }
+        guard canSave else { return }
         let saved: Food
         if let food {
             saved = food

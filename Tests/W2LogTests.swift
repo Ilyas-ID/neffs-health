@@ -81,6 +81,7 @@ import UIKit
         #expect(ProductText.name("UHT WHOLE MILK", brand: "") == "UHT whole milk")
         #expect(ProductText.name("Twix glacé", brand: "") == "Twix glacé")
         #expect(ProductText.name("Oat Drink Whole", brand: "") == "Oat Drink Whole")
+        #expect(ProductText.name("CHOCOLATE ICE CREAM", brand: "Ola") == "Chocolate ice cream")
         #expect(ProductText.name("oat drink", brand: "Oatly") == "Oat drink")
         #expect(ProductText.name("KTC", brand: "") == "KTC")
     }
@@ -131,6 +132,25 @@ struct W2RankingTests {
         #expect(top.contains { $0.name == "Chicken breast" }, "\(top.map(\.name))")
         // The hand-checked foods lead; none of the first four is a composite dish from the UK tables.
         #expect(FoodSearch.rank(query: "chicken", in: candidates).prefix(4).allSatisfy { $0.isCurated })
+    }
+
+    @Test func chickenPutsAPlainBreastFirstEvenWithFrequentlyLoggedMeals() throws {
+        var candidates = try importedCandidates()
+        let meals = try container.mainContext.fetch(FetchDescriptor<Meal>())
+        candidates += meals.map {
+            SearchCandidate(id: "meal:" + $0.slug, kind: .meal, name: $0.name, lastUsed: .now, useCount: 10)
+        }
+        #expect(meals.contains { $0.name.lowercased().contains("chicken") })
+        let top = FoodSearch.rank(query: "chicken", in: candidates).prefix(3)
+        #expect(top.contains { $0.name == "Chicken breast" }, "\(top.map(\.name))")
+        #expect(top.allSatisfy { $0.kind == .food })
+    }
+
+    @Test func rowCaptionNeverRepeatsTheDetailShownInTheTitle() {
+        let food = Food(slug: "x", name: "Chicken thigh", detail: "skinless, raw", brand: "Tesco", category: .protein,
+                        per100g: Nutrition(kcal: 120, protein: 20, carbs: 0, fat: 4))
+        #expect(!food.rowCaption.contains("skinless"))
+        #expect(food.rowCaption == "Tesco")
     }
 
     @Test func readyFoodsOutrankIngredientsAndDetailOnlyMatches() throws {
@@ -203,6 +223,9 @@ struct W2RankingTests {
         #expect(quick.placeholderSymbol == "pencil.line")
         #expect(quick.placeholderSymbol != MealSlot.lunch.symbol)
         #expect(logged.placeholderSymbol == FoodCategory.fruit.symbol)
+        let salmon = Food(name: "Salmon fillet", category: .protein, per100g: Nutrition(kcal: 200))
+        context.insert(salmon)
+        #expect(context.log(food: salmon, grams: 120, slot: .dinner).placeholderSymbol == "fish")
         let blank = context.quickAdd(title: "", nutrition: Nutrition(kcal: 50), slot: .snack)
         #expect(RecentLogs.amountDescription(of: blank) == blank.title)
         #expect(RecentLogs.amountDescription(of: logged) == "110 g")
@@ -246,11 +269,84 @@ struct W2RankingTests {
         #expect(context.foodLogs(on: .now).isEmpty)
     }
 
-    @Test func aFailedEstimateLeavesNoPlanLinkedToIt() {
+    @Test func undoingAnUnplannedLogUnlinksItsPlan() throws {
         let context = container.mainContext
-        let entry = context.quickAdd(title: "Estimate", nutrition: Nutrition(kcal: 300), slot: .lunch)
-        context.deleteLog(entry)
+        let meal = Meal(name: "Dal", slots: [.dinner])
+        context.insert(meal)
+        let plan = context.plan(meal: meal, slot: .dinner, day: .now)
+        let session = LogSession()
+        let entry = context.quickAdd(title: "Dal", nutrition: Nutrition(kcal: 300), slot: .dinner)
+        plan.log = entry
+        session.record(entry, message: "Logged Dal")
+        session.undoLast(in: context)
+        #expect(plan.log == nil)
+        #expect(plan.isOpen(given: []))
         #expect(context.foodLogs(on: .now).isEmpty)
+    }
+
+    @Test func deletingALogUnlinksThePlanThatPointedAtIt() {
+        let context = container.mainContext
+        let meal = Meal(name: "Dal", slots: [.dinner])
+        context.insert(meal)
+        let plan = context.plan(meal: meal, slot: .dinner, day: .now)
+        let entry = context.quickAdd(title: "Estimate", nutrition: Nutrition(kcal: 300), slot: .dinner)
+        plan.log = entry
+        context.deleteLog(entry)
+        #expect(plan.log == nil)
+        #expect(context.foodLogs(on: .now).isEmpty)
+    }
+
+    @Test func restoringASnapshotPutsTheEntryBackExactly() throws {
+        let context = container.mainContext
+        let rice = Food(name: "Rice", category: .grain, per100g: Nutrition(kcal: 130, carbs: 28))
+        let dal = Food(name: "Dal", category: .protein, per100g: Nutrition(kcal: 100, protein: 8))
+        let egg = Food(name: "Egg", category: .protein, per100g: Nutrition(kcal: 150, protein: 12))
+        [rice, dal, egg].forEach(context.insert)
+        let log = context.log(food: rice, grams: 100, slot: .lunch)
+        let dalItem = FoodLogItem(name: "Dal", grams: 200, nutrition: dal.nutrition(forGrams: 200), food: dal, order: 1)
+        context.insert(dalItem)
+        dalItem.log = log
+        log.recalculateFromItems()
+        log.title = "Rice and dal"
+        log.note = "original note"
+        let day = log.day
+        let nutrition = log.nutrition
+        let snapshot = FoodLogSnapshot(log)
+
+        log.title = "Changed"; log.slot = .dinner; log.day = Date.now.addingDays(-3); log.note = "changed"
+        log.sortedItems[0].setGrams(300)
+        let extra = FoodLogItem(name: "Egg", grams: 50, nutrition: egg.nutrition(forGrams: 50), food: egg, order: 2)
+        context.insert(extra)
+        extra.log = log
+        let removed = log.sortedItems[1]
+        context.delete(removed)
+        log.items.removeAll { $0.persistentModelID == removed.persistentModelID }
+        log.recalculateFromItems()
+
+        snapshot.restore(log, in: context)
+        #expect(log.title == "Rice and dal")
+        #expect(log.slot == .lunch)
+        #expect(log.day == day)
+        #expect(log.note == "original note")
+        #expect(log.nutrition == nutrition)
+        #expect(log.sortedItems.map(\.name) == ["Rice", "Dal"])
+        #expect(log.sortedItems.map(\.grams) == [100, 200])
+    }
+
+    @Test func foodsWithNoEnergyCanSaveOnlyWhenZeroWasTyped() {
+        let draft = FoodDraft(name: "Black coffee")
+        #expect(!draft.canSave)
+        #expect(draft.canSave(typedEnergy: true))
+        #expect(!FoodDraft(name: "  ").canSave(typedEnergy: true))
+    }
+
+    @Test func amountsStopAtTheEditorsCeiling() {
+        #expect(AmountField.accepts("5000", max: FoodAmountView.maxGrams))
+        #expect(!AmountField.accepts("5001", max: FoodAmountView.maxGrams))
+        #expect(!AmountField.accepts("5000.5", max: FoodAmountView.maxGrams))
+        #expect(AmountField.accepts("12.", max: FoodAmountView.maxGrams))
+        #expect(AmountField.accepts("", max: FoodAmountView.maxGrams))
+        #expect(min(FoodAmountView.maxGrams, FoodAmountView.stepped(4998, by: 1)) == 5000)
     }
 
     @Test func logDayPhraseReadsInASentence() {
@@ -261,10 +357,6 @@ struct W2RankingTests {
         #expect(older.logDayPhrase == "your log for " + older.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)))
     }
 
-    @Test func amountsStopAtTheEditorsCeiling() {
-        #expect(min(FoodAmountView.maxGrams, FoodAmountView.stepped(4998, by: 1)) == 5000)
-        #expect(FoodAmountView.maxGrams == 5000)
-    }
 }
 
 @Suite struct W2KindOrderTests {

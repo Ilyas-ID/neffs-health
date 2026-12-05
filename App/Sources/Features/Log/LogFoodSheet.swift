@@ -290,6 +290,8 @@ struct LogFoodSheet: View {
         .card(padding: Space.m)
     }
 
+    @ScaledMetric(relativeTo: .title3) private var actionIconWidth = 32.0
+
     /// A full-width tappable row: brand symbol, a title that wraps for long names and large type, and a chevron.
     private func actionRow(_ title: String, symbol: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
@@ -297,7 +299,7 @@ struct LogFoodSheet: View {
                 Image(systemName: symbol)
                     .font(.title3)
                     .foregroundStyle(.brand)
-                    .frame(width: 32)
+                    .frame(width: actionIconWidth)
                 Text(title)
                     .font(.body.weight(.medium))
                     .foregroundStyle(.ink)
@@ -466,7 +468,7 @@ struct LogFoodSheet: View {
                 LogRowLabel(
                     thumb: FoodTile(food: food),
                     title: food.fullName,
-                    caption: food.captionText,
+                    caption: food.rowCaption,
                     amount: food.defaultAmountLabel,
                     nutrition: food.nutrition(forGrams: food.defaultGrams)
                 )
