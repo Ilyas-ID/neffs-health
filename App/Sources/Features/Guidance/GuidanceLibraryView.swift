@@ -1,11 +1,178 @@
-import SwiftData
 import SwiftUI
 
-/// Placeholder until this feature is built.
+/// The evidence library as a sheet: a NavigationStack with a Done button.
 struct GuidanceLibraryView: View {
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        ContentUnavailableView("Guidance", systemImage: "book", description: Text("Coming soon"))
-            .screenBackground()
+        NavigationStack {
+            GuidanceLibraryContent()
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Done") { dismiss() }
+                    }
+                }
+        }
+    }
+}
+
+/// The library itself, without a navigation stack, so it can also be pushed from Settings.
+struct GuidanceLibraryContent: View {
+    private enum Part: String, CaseIterable, Identifiable {
+        case essentials = "Essentials"
+        case huberman = "Huberman, graded"
+        var id: String { rawValue }
+    }
+
+    @State private var section: Part = .essentials
+    private let guidance = GuidanceStore.shared
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: Space.l) {
+                Picker("Section", selection: $section) {
+                    ForEach(Part.allCases) { Text($0.rawValue).tag($0) }
+                }
+                .pickerStyle(.segmented)
+
+                gradeKey
+
+                switch section {
+                case .essentials: essentials
+                case .huberman: huberman
+                }
+            }
+            .screenPadding()
+            .padding(.top, Space.xs)
+            .padding(.bottom, Space.xl)
+            .animation(.smooth, value: section)
+        }
+        .screenBackground()
+        .navigationTitle("Evidence")
+        .navigationBarTitleDisplayMode(.large)
+    }
+
+    // MARK: - Key
+
+    private var gradeKey: some View {
+        VStack(alignment: .leading, spacing: Space.s) {
+            ForEach(EvidenceGrade.allCases) { grade in
+                HStack(alignment: .firstTextBaseline, spacing: Space.s) {
+                    Image(systemName: grade.symbol)
+                        .foregroundStyle(grade.tint)
+                        .frame(width: 22)
+                        .accessibilityHidden(true)
+                    Text(Self.keyText(for: grade))
+                        .font(.footnote)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .card(padding: Space.m)
+    }
+
+    /// "Well supported. Backed by ..." with the grade name emphasised.
+    private static func keyText(for grade: EvidenceGrade) -> AttributedString {
+        var title = AttributedString("\(grade.title). ")
+        title.inlinePresentationIntent = .stronglyEmphasized
+        title.foregroundColor = Color.ink
+        var detail = AttributedString(grade.explanation)
+        detail.foregroundColor = Color.inkSecondary
+        return title + detail
+    }
+
+    // MARK: - Essentials
+
+    private var essentials: some View {
+        let grouped = Dictionary(grouping: guidance.insights, by: \.topic)
+        let known = Set(GuidanceStore.topicOrder.map(\.id))
+        let order = GuidanceStore.topicOrder.map(\.id) + grouped.keys.filter { !known.contains($0) }.sorted()
+        return VStack(alignment: .leading, spacing: Space.l) {
+            ForEach(order, id: \.self) { topic in
+                if let entries = grouped[topic], !entries.isEmpty {
+                    VStack(alignment: .leading, spacing: Space.s) {
+                        SectionHeader(GuidanceStore.topicTitle(topic))
+                        ForEach(entries) { entry in
+                            EntryCard(title: entry.title, text: entry.body, why: nil, grade: entry.evidence,
+                                      sourceTitle: entry.sourceTitle, sourceURL: entry.sourceURL)
+                        }
+                    }
+                }
+            }
+            if guidance.insights.isEmpty { unavailable }
+        }
+    }
+
+    // MARK: - Huberman
+
+    private var huberman: some View {
+        VStack(alignment: .leading, spacing: Space.s) {
+            Text("These are popular protocols from the Huberman Lab podcast, graded here against independent evidence. Several are personal preferences rather than established science, and the grade says which.")
+                .font(.subheadline)
+                .foregroundStyle(.inkSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.bottom, Space.xxs)
+            ForEach(guidance.huberman) { entry in
+                EntryCard(title: entry.title, text: entry.claim, why: entry.why, grade: entry.verdict,
+                          sourceTitle: entry.sourceTitle, sourceURL: entry.sourceURL)
+            }
+            if guidance.huberman.isEmpty { unavailable }
+        }
+    }
+
+    private var unavailable: some View {
+        ContentUnavailableView("Nothing to show", systemImage: "book",
+                               description: Text("The evidence notes could not be loaded."))
+    }
+}
+
+/// One note: title, text, grade, an optional reason, and a link to the source.
+private struct EntryCard: View {
+    var title: String
+    var text: String
+    var why: String?
+    var grade: EvidenceGrade
+    var sourceTitle: String
+    var sourceURL: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Space.s) {
+            Text(title)
+                .font(.sectionTitle)
+                .foregroundStyle(.ink)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(text)
+                .font(.callout)
+                .foregroundStyle(.ink)
+                .fixedSize(horizontal: false, vertical: true)
+            EvidenceBadge(grade: grade)
+            if let why {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Why this grade")
+                        .font(.label)
+                        .foregroundStyle(.inkSecondary)
+                    Text(why)
+                        .font(.subheadline)
+                        .foregroundStyle(.inkSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            if let url = URL(string: sourceURL) {
+                Rectangle().fill(.hairline).frame(height: 1)
+                Link(destination: url) {
+                    HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
+                        Text(sourceTitle)
+                            .multilineTextAlignment(.leading)
+                        Image(systemName: "arrow.up.right")
+                            .imageScale(.small)
+                    }
+                    .font(.footnote)
+                    .frame(minHeight: 44, alignment: .leading)
+                }
+                .accessibilityLabel("Source: \(sourceTitle)")
+            }
+        }
+        .card()
     }
 }
