@@ -28,10 +28,13 @@ struct GuidanceLibraryContent: View {
     @State private var section: Part = .essentials
     /// The note the library was opened for. It is scrolled to and outlined briefly.
     @State private var highlighted: String?
+    @State private var showsKey = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ScaledMetric(relativeTo: .footnote) private var iconColumn = 22.0
     @Query private var profiles: [Profile]
     private let guidance = GuidanceStore.shared
 
-    private var waterTargetMl: Int { profiles.first?.waterTargetMl ?? Profile().waterTargetMl }
+    private var targets: GuidanceTargets { (profiles.first ?? Profile()).guidanceTargets }
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -72,27 +75,38 @@ struct GuidanceLibraryContent: View {
             .animation(.smooth, value: section)
         }
         .screenBackground()
-        .navigationTitle("Evidence")
-        .navigationBarTitleDisplayMode(.large)
+        .navigationTitle("Evidence library")
+        .navigationBarTitleDisplayMode(.inline)
     }
 
     // MARK: - Key
 
+    /// Folded away at first: the key is reference, and each entry already names its grade in words.
     private var gradeKey: some View {
-        VStack(alignment: .leading, spacing: Space.s) {
-            ForEach(EvidenceGrade.allCases) { grade in
-                HStack(alignment: .firstTextBaseline, spacing: Space.s) {
-                    Image(systemName: grade.symbol)
-                        .foregroundStyle(grade.tint)
-                        .frame(width: 22)
-                        .accessibilityHidden(true)
-                    Text(Self.keyText(for: grade))
-                        .font(.footnote)
-                        .fixedSize(horizontal: false, vertical: true)
+        DisclosureGroup(isExpanded: $showsKey.animation(reduceMotion ? nil : .smooth)) {
+            VStack(alignment: .leading, spacing: Space.s) {
+                ForEach(EvidenceGrade.allCases) { grade in
+                    HStack(alignment: .firstTextBaseline, spacing: Space.s) {
+                        Image(systemName: grade.symbol)
+                            .foregroundStyle(grade.tint)
+                            .frame(width: iconColumn)
+                            .accessibilityHidden(true)
+                        Text(Self.keyText(for: grade))
+                            .font(.footnote)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .accessibilityElement(children: .combine)
                 }
-                .accessibilityElement(children: .combine)
             }
+            .padding(.top, Space.xs)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        } label: {
+            Text("What the grades mean")
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(.ink)
+                .frame(minHeight: 44, alignment: .leading)
         }
+        .accessibilityHint("Shows what each evidence grade means")
         .card(padding: Space.m)
     }
 
@@ -118,7 +132,7 @@ struct GuidanceLibraryContent: View {
                     VStack(alignment: .leading, spacing: Space.s) {
                         SectionHeader(GuidanceStore.topicTitle(topic))
                         ForEach(entries) { entry in
-                            EntryCard(title: entry.title, text: entry.text(waterTargetMl: waterTargetMl), why: nil,
+                            EntryCard(title: entry.heading(targets), text: entry.text(targets), why: nil,
                                       grade: entry.evidence, sourceTitle: entry.sourceTitle,
                                       sourceURL: entry.sourceURL, isHighlighted: highlighted == entry.id)
                                 .id(entry.id)

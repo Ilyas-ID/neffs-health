@@ -195,6 +195,7 @@ import Testing
         defer { defaults.removePersistentDomain(forName: suite) }
         for provider in AIProvider.allCases { defaults.set("custom-model", forKey: provider.modelPreference) }
         defaults.set(Data("review".utf8), forKey: "coach.review.2026-12-01")
+        defaults.set(Data("question".utf8), forKey: "coach.question")
         defaults.set("keep", forKey: "unrelated")
 
         var removed: [AIProvider] = []
@@ -204,6 +205,7 @@ import Testing
         #expect(Set(removed) == Set(AIProvider.allCases))
         for provider in AIProvider.allCases { #expect(defaults.string(forKey: provider.modelPreference) == nil) }
         #expect(defaults.object(forKey: "coach.review.2026-12-01") == nil)
+        #expect(defaults.object(forKey: "coach.question") == nil)
         #expect(defaults.string(forKey: "unrelated") == "keep")
     }
 

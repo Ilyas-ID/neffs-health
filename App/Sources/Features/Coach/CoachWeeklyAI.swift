@@ -36,7 +36,7 @@ struct CoachWeeklyReviewCard: View {
                 }
             } else {
                 Text("A short review of your training, body weight and food logs.").font(.subheadline).foregroundStyle(.inkSecondary)
-                Button("Write this week's review", action: prepare).frame(minHeight: 44)
+                Button("Write this week’s review", action: prepare).frame(minHeight: 44)
             }
             if let error { Text(error).font(.footnote).foregroundStyle(.inkSecondary) }
         }
@@ -46,7 +46,7 @@ struct CoachWeeklyReviewCard: View {
                 .flatMap { try? JSONDecoder().decode(SavedCoachReview.self, from: $0) }
         }
         .sheet(item: $request) { item in
-            CoachRequestSheet(title: "Weekly review", build: {
+            CoachRequestSheet(kind: .review, build: {
                 let built = context.coachDigest(weeks: 8, week: week)
                 digest = built
                 return try CoachPrompts.review(built)
@@ -100,53 +100,86 @@ struct CoachQuestionCard: View {
     @State private var digest: CoachDigest?
     @State private var question = ""
     @State private var request: DigestRequest?
-    @State private var lastQuestion = ""
-    @State private var reply: CoachQuestion?
+    /// The last answer. It is kept in defaults so leaving the Coach screen does not lose a paid reply.
+    @State private var saved: SavedCoachQuestion?
+    @State private var replyArrived = false
     @State private var error: String?
     @FocusState private var focused: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @AccessibilityFocusState private var replyFocused: Bool
+
+    init(week: CoachWeek) {
+        self.week = week
+        // Read here rather than in .task, so the answer is there on the first frame.
+        _saved = State(initialValue: Self.load())
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.s) {
             SectionHeader("Ask about your training")
-            TextField("Ask about your training", text: $question, axis: .vertical)
-                .lineLimit(1...5).textFieldStyle(.roundedBorder).focused($focused)
-            Button("Ask", action: prepare)
-                .frame(minWidth: 44, minHeight: 44)
-                .disabled(isEmpty)
-            if let reply {
+            HStack(alignment: .bottom, spacing: Space.xs) {
+                TextField("Ask about your training", text: $question, axis: .vertical)
+                    .lineLimit(1...5)
+                    .focused($focused)
+                    .foregroundStyle(.ink)
+                    .padding(.horizontal, Space.s)
+                    .padding(.vertical, Space.xs)
+                    .frame(minHeight: 44)
+                    .background(.sunken, in: .rect(cornerRadius: Radius.small, style: .continuous))
+                    .accessibilityLabel("Question about your training")
+                CircleIconButton(symbol: "arrow.up", label: "Ask", isFilled: true, action: prepare)
+                    .disabled(isEmpty)
+                    // CircleIconButton draws its own colours, so it does not dim itself when disabled.
+                    .opacity(isEmpty ? 0.35 : 1)
+                    .animation(reduceMotion ? nil : .snappy(duration: 0.2), value: isEmpty)
+            }
+            if let saved {
                 Divider()
-                Text(lastQuestion).font(.headline)
-                Text(reply.answer).font(.subheadline)
-                ForEach(Array(reply.caveats.enumerated()), id: \.offset) { _, text in
-                    Text(text).font(.footnote).foregroundStyle(.inkSecondary)
+                VStack(alignment: .leading, spacing: Space.s) {
+                    Text(saved.question).font(.headline)
+                    Text(saved.reply.answer).font(.subheadline)
+                    ForEach(Array(saved.reply.caveats.enumerated()), id: \.offset) { _, text in
+                        Text(text).font(.footnote).foregroundStyle(.inkSecondary)
+                    }
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityFocused($replyFocused)
+                ViewThatFits(in: .horizontal) {
+                    HStack { asked(saved.asked); Spacer(); clear }
+                    VStack(alignment: .leading, spacing: Space.xxs) { asked(saved.asked); clear }
                 }
             }
             if let error { Text(error).font(.footnote).foregroundStyle(.inkSecondary) }
         }
         .card()
-        // The Ask row sits under a multi-line field and the keyboard covers it, so the keyboard
-        // carries its own send button.
-        .toolbar {
-            ToolbarItemGroup(placement: .keyboard) {
-                Spacer()
-                Button("Ask", action: prepare).disabled(isEmpty)
-            }
-        }
-        .sheet(item: $request) { item in
-            CoachRequestSheet(title: "Training question", build: {
+        .animation(reduceMotion ? nil : .snappy, value: saved?.asked)
+        .sheet(item: $request, onDismiss: {
+            // Focus moves once the sheet has gone, or the system would take it back when it restores focus.
+            if replyArrived { replyArrived = false; replyFocused = true }
+        }) { item in
+            CoachRequestSheet(kind: .question, summary: item.question, build: {
                 let built = context.coachDigest(weeks: 8, week: week)
                 digest = built
                 return try CoachPrompts.question(item.question ?? "", digest: built)
             }) { data in
                 guard let digest else { throw MealEstimateError.unreadableResponse }
-                reply = try CoachQuestion.accept(data, digest: digest)
-                lastQuestion = item.question ?? ""
+                let reply = try CoachQuestion.accept(data, digest: digest)
+                keep(SavedCoachQuestion(asked: .now, question: item.question ?? "", reply: reply))
                 question = ""
+                replyArrived = true
+                Haptics.tap()
             }
         }
     }
 
     private var isEmpty: Bool { question.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+
+    private var clear: some View { Button("Clear", action: clearSaved).frame(minHeight: 44) }
+
+    private func asked(_ date: Date) -> some View {
+        Text("Asked on \(date.formatted(.dateTime.day().month(.abbreviated).year()))")
+            .font(.footnote).foregroundStyle(.inkSecondary)
+    }
 
     private func prepare() {
         guard !isEmpty else { return }
@@ -154,11 +187,28 @@ struct CoachQuestionCard: View {
         error = nil
         let text = question.trimmingCharacters(in: .whitespacesAndNewlines)
         if CoachQuestion.concernsInjury(text) {
-            reply = CoachQuestion(answer: CoachQuestion.injuryMessage, fact_ids: [], caveats: [])
-            lastQuestion = text
+            keep(SavedCoachQuestion(asked: .now, question: text,
+                                    reply: CoachQuestion(answer: CoachQuestion.injuryMessage, fact_ids: [], caveats: [])))
             question = ""
+            // One run loop later, so the reply exists before VoiceOver is moved to it.
+            Task { replyFocused = true }
             return
         }
         request = DigestRequest(question: text)
+    }
+
+    private static func load() -> SavedCoachQuestion? {
+        AppStore.defaults.data(forKey: SavedCoachQuestion.key)
+            .flatMap { try? JSONDecoder().decode(SavedCoachQuestion.self, from: $0) }
+    }
+
+    private func keep(_ result: SavedCoachQuestion) {
+        if let data = try? JSONEncoder().encode(result) { AppStore.defaults.set(data, forKey: SavedCoachQuestion.key) }
+        saved = result
+    }
+
+    private func clearSaved() {
+        AppStore.defaults.removeObject(forKey: SavedCoachQuestion.key)
+        saved = nil
     }
 }

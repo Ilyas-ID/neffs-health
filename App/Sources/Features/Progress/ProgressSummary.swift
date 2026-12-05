@@ -17,9 +17,10 @@ nonisolated enum ProgressSummary {
     }
 
     static func gainPace(weeklyRate: Double, kg: Double) -> String {
-        let monthlyPercent = weeklyRate * (365.25 / 12 / 7) / kg * 100
-        let relation = monthlyPercent < 0.25 ? "below" : monthlyPercent <= 0.5 ? "within" : "above"
-        return "Your recent rate is \(relation) the range often used for lean gain, about 0.25–0.5% of body weight per month."
+        // Weekly units, to match the "/ week" rate shown above it and the evidence note.
+        let weeklyPercent = weeklyRate / kg * 100
+        let relation = weeklyPercent < 0.1 ? "below" : weeklyPercent <= 0.25 ? "within" : "above"
+        return "Your recent rate is \(relation) the range often used for lean gain, about 0.1–0.25% of body weight a week."
     }
 
     /// Average protein on the days the maintenance estimate counts as well logged: the four weeks up to

@@ -46,6 +46,8 @@ struct DailyInsightCard: View {
         )
     }
 
+    private var targets: GuidanceTargets { (profiles.first ?? Profile()).guidanceTargets }
+
     private var insight: GuidanceInsight? {
         InsightSelector.select(from: GuidanceStore.shared.insights, day: day, signals: signals)
     }
@@ -61,14 +63,14 @@ struct DailyInsightCard: View {
             } label: {
                 VStack(alignment: .leading, spacing: Space.s) {
                     HStack(alignment: .firstTextBaseline, spacing: Space.s) {
-                        Text(insight.title)
+                        Text(insight.heading(targets))
                             .font(.sectionTitle)
                             .foregroundStyle(.ink)
                             .multilineTextAlignment(.leading)
                             .padding(.trailing, Space.m)
                         Spacer(minLength: 0)
                     }
-                    Text(insight.text(waterTargetMl: profiles.first?.waterTargetMl ?? Profile().waterTargetMl))
+                    Text(insight.text(targets))
                         .font(.subheadline)
                         .foregroundStyle(.inkSecondary)
                         .multilineTextAlignment(.leading)

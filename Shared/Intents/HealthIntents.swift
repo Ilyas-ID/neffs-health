@@ -12,7 +12,7 @@ private enum HealthIntentError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .invalidWeight: "Enter a positive body weight in kilograms."
-        case .invalidWater: "Enter a positive amount of water in millilitres that fits in today's total."
+        case .invalidWater: "Enter a positive amount of water in millilitres that fits in today’s total."
         case .recordedSession: "Gym is logged in your workouts. Open Train to edit the session."
         }
     }
@@ -29,7 +29,7 @@ private func finishWrite(in context: ModelContext) throws {
 
 struct ToggleGymCheckInIntent: AppIntent {
     static let title: LocalizedStringResource = "Gym done"
-    static let description = IntentDescription("Log a gym check-in for today, or undo today's check-in.")
+    static let description = IntentDescription("Log a gym check-in for today, or undo today’s check-in.")
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
@@ -68,7 +68,7 @@ struct SetGymCheckInIntent: SetValueIntent {
 
 struct AddWaterIntent: AppIntent {
     static let title: LocalizedStringResource = "Add water"
-    static let description = IntentDescription("Add water to today's log.")
+    static let description = IntentDescription("Add water to today’s log.")
     @Parameter(title: "Millilitres", default: 250) var millilitres: Int
 
     static var parameterSummary: some ParameterSummary {
@@ -91,7 +91,7 @@ struct AddWaterIntent: AppIntent {
 
 struct LogWeightIntent: AppIntent {
     static let title: LocalizedStringResource = "Log weight"
-    static let description = IntentDescription("Record today's weigh-in in kilograms.")
+    static let description = IntentDescription("Record today’s weigh-in in kilograms.")
     @Parameter(title: "Kilograms", requestValueDialog: "What is your weight in kilograms?")
     var kilograms: Double
 

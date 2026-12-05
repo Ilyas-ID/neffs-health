@@ -131,15 +131,15 @@ nonisolated enum Coach {
         /// "62.5 kg × 6–10", "60 kg × 8, 8, 8", "+5 kg × 6–10" or "9, 8, 8 reps".
         var headline: String {
             let repsText = reps.isEmpty ? "\(range.lowerBound)–\(range.upperBound)" : reps.map(String.init).joined(separator: ", ")
-            guard weightKg > 0 else { return "\(repsText) reps" }
-            return "\(Coach.weightText(weightKg, added: usesBodyweight)) × \(repsText)"
+            guard weightKg > 0 else { return "\(repsText)\(Format.unitSpace)reps" }
+            return "\(Coach.weightText(weightKg, added: usesBodyweight))\(Format.unitSpace)× \(repsText)"
         }
 
         /// What was done last time, e.g. "60 kg × 8, 8, 7".
         var lastTime: String {
             let repsText = lastReps.map(String.init).joined(separator: ", ")
-            guard lastWeightKg > 0 else { return "\(repsText) reps" }
-            return "\(Coach.weightText(lastWeightKg, added: usesBodyweight)) × \(repsText)"
+            guard lastWeightKg > 0 else { return "\(repsText)\(Format.unitSpace)reps" }
+            return "\(Coach.weightText(lastWeightKg, added: usesBodyweight))\(Format.unitSpace)× \(repsText)"
         }
 
         /// The "because" shown under every suggestion.
@@ -162,7 +162,7 @@ nonisolated enum Coach {
             case .dropBack:
                 return "The first set has been under \(range.lowerBound) reps two sessions running. Dropping to \(next) lets you build back up in range."
             case .repeatAfterBreak:
-                return "It has been \(daysSinceLast) days since you last did this, so repeating last time's numbers is a sensible start."
+                return "It has been \(daysSinceLast) days since you last did this, so repeating last time’s numbers is a sensible start."
             case .easeBack:
                 return "It has been about \(max(1, daysSinceLast / 7)) weeks since you last did this. Starting a little lighter and building back is the usual approach."
             }
@@ -485,11 +485,11 @@ nonisolated enum Coach {
         let foodIsLogged = week.foodDaysLogged >= rules.minLoggedDays
         if stalled.count + dropped.count >= 2, let rate = week.weightChangePerWeek, rate <= rules.fallingWeightPerWeek {
             notes.append(Note(kind: .energy, tone: .attention, title: "Lifts flat while weight falls",
-                              detail: "Your weight trend is down about \(percentText(-rate)) a week while \(brief((stalled + dropped).map(\.name), shown: 3)) \(stalled.count + dropped.count == 1 ? "has" : "have") not moved. Eating less than you use is one possible reason."))
+                              detail: "Your weight trend is down about \(percentText(-rate)) a week while \(brief(inline((stalled + dropped).map(\.name), startsSentence: false), shown: 3)) \(stalled.count + dropped.count == 1 ? "has" : "have") not moved. Eating less than you use is one possible reason."))
         }
         if foodIsLogged, let protein = week.proteinPerKg, protein < rules.proteinPerKg {
             notes.append(Note(kind: .protein, tone: .attention, title: "Protein is on the low side",
-                              detail: "The last week averaged about \(protein.formatted(.number.precision(.fractionLength(1)))) g per kg of body weight. Research suggests muscle gain levels off at around \(rules.proteinPerKg.formatted(.number.precision(.fractionLength(1)))) g per kg, so there may be room here."))
+                              detail: "The last week averaged about \(protein.formatted(.number.precision(.fractionLength(1))))\(Format.unitSpace)g per kg of body weight. Research suggests muscle gain levels off at around \(rules.proteinPerKg.formatted(.number.precision(.fractionLength(1))))\(Format.unitSpace)g per kg, so there may be room here."))
         }
 
         if !dropped.isEmpty {
@@ -518,7 +518,7 @@ nonisolated enum Coach {
             notes.append(Note(kind: .progress, tone: .positive, title: headline(names, noun: "lift", one: "is moving up", many: "are moving up"),
                               detail: names.count == 1 ? "You set a new best in the last two sessions."
                                   : names.count == 2 ? "New bests on each within the last two sessions."
-                                  : "New bests within the last two sessions on \(brief(names, shown: 3))."))
+                                  : "New bests within the last two sessions on \(brief(inline(names, startsSentence: false), shown: 3))."))
         }
         if week.sessionsPlanned > 0, week.sessionsDone >= week.sessionsPlanned {
             notes.append(Note(kind: .consistency, tone: .positive, title: "Weekly target met",
@@ -566,7 +566,7 @@ nonisolated enum Coach {
     }
 
     static func weightText(_ kg: Double, added: Bool = false) -> String {
-        "\(added ? "+" : "")\(kg.formatted(.number.precision(.fractionLength(0...2)))) kg"
+        "\(added ? "+" : "")\(kg.formatted(.number.precision(.fractionLength(0...2))))\(Format.unitSpace)kg"
     }
 
     static func percentText(_ fraction: Double) -> String {
@@ -585,14 +585,30 @@ nonisolated enum Coach {
     static func headline(_ names: [String], noun: String, one: String, many: String) -> String {
         switch names.count {
         case 1: "\(names[0]) \(one)"
-        case 2: "\(list(names)) \(many)"
+        case 2: "\(list(inline(names, startsSentence: true))) \(many)"
         default: "\(names.count) \(noun)s \(many)"
         }
     }
 
     /// When a title only counts lifts, the detail starts by naming them.
     static func named(_ names: [String], shown: Int) -> String {
-        names.count > 2 ? "\(brief(names, shown: shown)). " : ""
+        names.count > 2 ? "\(brief(inline(names, startsSentence: true), shown: shown)). " : ""
+    }
+
+    /// Names of people and places that keep their capital mid-sentence ("Romanian deadlift").
+    private static let properWords: Set<String> = ["Arnold", "Bulgarian", "Romanian", "Turkish", "Smith", "Zottman", "Pallof", "Jefferson", "Zercher", "Nordic", "Copenhagen", "Larsen"]
+
+    /// An exercise name as it reads inside a sentence: "Barbell row" becomes "barbell row", while proper
+    /// nouns ("Romanian deadlift") and letter prefixes or acronyms ("T-bar row", "EZ-bar curl") keep their capitals.
+    static func inline(_ name: String) -> String {
+        let first = name.prefix { $0.isLetter }
+        guard first.count > 1, !properWords.contains(String(first)), first.dropFirst().allSatisfy(\.isLowercase) else { return name }
+        return name.prefix(1).lowercased() + name.dropFirst()
+    }
+
+    /// Names for running text. If the list opens the sentence, the first name keeps its capital.
+    static func inline(_ names: [String], startsSentence: Bool) -> [String] {
+        names.enumerated().map { startsSentence && $0.offset == 0 ? $0.element : inline($0.element) }
     }
 
     /// "Bench press", "Bench press and squat", "Bench press, squat and row".

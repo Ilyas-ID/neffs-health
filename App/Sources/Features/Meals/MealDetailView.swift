@@ -477,7 +477,7 @@ struct MealDetailView: View {
                 .contentShape(.capsule)
         }
         .accessibilityLabel("Plan")
-        .accessibilityHint("Adds this meal to a day's plan")
+        .accessibilityHint("Adds this meal to a day’s plan")
     }
 
     private func log() {

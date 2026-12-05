@@ -40,7 +40,7 @@
       "id": "slow-gain-keeps-you-lean",
       "topic": "weight",
       "title": "Slow gain keeps you lean",
-      "body": "Aim to gain about 0.5–1% of your body weight a month. Published guidance for newer lifters allows 0.25–0.5% a week, and staying at or below the bottom of that range helps limit fat gain.",
+      "body": "Aim to gain about 0.1–0.25% of your body weight a week. Published guidance for newer lifters allows 0.25–0.5% a week, and staying at the bottom of that range or just under it helps limit fat gain.",
       "evidence": "mixed",
       "sourceTitle": "Iraki et al. 2019, Nutrition recommendations for bodybuilders in the off-season",
       "sourceURL": "https://pubmed.ncbi.nlm.nih.gov/31247944/"
@@ -56,8 +56,8 @@
     },
     {
       "id": "dont-cut-fat-too-low",
-      "topic": "energy",
-      "title": "Don't cut fat too low",
+      "topic": "fats-and-sugars",
+      "title": "Don’t cut fat too low",
       "body": "Aim for at least a fifth of your calories from fat, mostly from oily fish, olive oil, nuts, seeds and eggs. In a small group of studies, low-fat diets were linked with slightly lower testosterone in men.",
       "evidence": "mixed",
       "sourceTitle": "Whittaker and Wu 2021, Low-fat diets and testosterone in men (meta-analysis)",
@@ -65,16 +65,16 @@
     },
     {
       "id": "free-sugars-30g",
-      "topic": "energy",
+      "topic": "fats-and-sugars",
       "title": "Keep free sugars modest",
-      "body": "UK advice is no more than 30 g of free sugars a day. That means sugar added to food and drinks, plus honey, syrups and fruit juice. Sugar in whole fruit and plain milk doesn't count.",
+      "body": "UK advice is no more than 30 g of free sugars a day. That means sugar added to food and drinks, plus honey, syrups and fruit juice. Sugar in whole fruit and plain milk doesn’t count.",
       "evidence": "well-supported",
       "sourceTitle": "NHS, Sugar: the facts",
       "sourceURL": "https://www.nhs.uk/live-well/eat-well/food-types/how-does-sugar-in-our-diet-affect-our-health/"
     },
     {
       "id": "saturated-fat-and-red-meat",
-      "topic": "energy",
+      "topic": "fats-and-sugars",
       "title": "Go easy on saturated fat",
       "body": "The NHS suggests men have no more than 30 g of saturated fat a day, and that red and processed meat stays around 70 g a day. Chicken, fish, eggs, beans and lentils help you reach your protein target within both.",
       "evidence": "well-supported",
@@ -84,8 +84,8 @@
     {
       "id": "protein-daily-target",
       "topic": "protein",
-      "title": "Protein: around 160 g a day",
-      "body": "Research on people who lift finds muscle gain levels off at about 1.6 g of protein per kilo a day, with 2.2 g as a sensible upper target. For you that is roughly 130–180 g, so 160 g is comfortably enough.",
+      "title": "How much protein you need",
+      "body": "Research on people who lift finds muscle gain levels off at about 1.6 g of protein per kilo of body weight a day, with 2.2 g as a sensible upper target. Your target is {protein} a day. To check it, multiply your weight in kilos by 1.6 and by 2.2.",
       "evidence": "well-supported",
       "sourceTitle": "Morton et al. 2018, Protein supplementation and resistance training (meta-analysis)",
       "sourceURL": "https://pubmed.ncbi.nlm.nih.gov/28698222/"
@@ -103,7 +103,7 @@
       "id": "protein-safety",
       "topic": "protein",
       "title": "Is higher protein safe?",
-      "body": "In healthy adults, trials have found no harm to kidney function from higher-protein diets. If you have kidney disease or another medical condition, follow your clinician's advice on protein instead.",
+      "body": "In healthy adults, trials have found no harm to kidney function from higher-protein diets. If you have kidney disease or another medical condition, follow your clinician’s advice on protein instead.",
       "evidence": "well-supported",
       "sourceTitle": "Devries et al. 2018, Kidney function and higher-protein diets in healthy adults (meta-analysis)",
       "sourceURL": "https://pubmed.ncbi.nlm.nih.gov/30383278/"
@@ -139,7 +139,7 @@
       "id": "vitamin-d-in-winter",
       "topic": "micronutrients",
       "title": "Vitamin D in autumn and winter",
-      "body": "UK advice is that everyone should consider a daily 10 microgram vitamin D supplement in autumn and winter. Some people are advised to take it all year round. Don't take more than 100 micrograms a day.",
+      "body": "UK advice is that everyone should consider a daily 10 microgram vitamin D supplement in autumn and winter. Some people are advised to take it all year round. Don’t take more than 100 micrograms a day.",
       "evidence": "well-supported",
       "sourceTitle": "NHS, Vitamin D",
       "sourceURL": "https://www.nhs.uk/conditions/vitamins-and-minerals/vitamin-d/"
@@ -157,23 +157,23 @@
       "id": "iron-food-first",
       "topic": "micronutrients",
       "title": "Iron: food first",
-      "body": "Men need about 8.7 mg of iron a day, which a varied diet with meat, beans, nuts and fortified cereals should cover. There's no need for an iron supplement unless a clinician has advised one.",
+      "body": "Men need about 8.7 mg of iron a day, which a varied diet with meat, beans, nuts and fortified cereals should cover. There’s no need for an iron supplement unless a clinician has advised one.",
       "evidence": "well-supported",
       "sourceTitle": "NHS, Iron",
       "sourceURL": "https://www.nhs.uk/conditions/vitamins-and-minerals/iron/"
     },
     {
       "id": "omega-3-supplements",
-      "topic": "micronutrients",
+      "topic": "supplements",
       "title": "Do you need fish oil?",
-      "body": "If you eat oily fish each week, probably not. UK dietitians don't recommend omega-3 supplements for the general population. If you choose one, look for about 450 mg of EPA and DHA a day, and check whether the capsule contains gelatine.",
+      "body": "If you eat oily fish each week, probably not. UK dietitians don’t recommend omega-3 supplements for the general population. If you choose one, look for about 450 mg of EPA and DHA a day, and check whether the capsule contains gelatine.",
       "evidence": "mixed",
       "sourceTitle": "British Dietetic Association, Omega-3",
       "sourceURL": "https://www.bda.uk.com/resource/omega-3.html"
     },
     {
       "id": "creatine-optional",
-      "topic": "micronutrients",
+      "topic": "supplements",
       "title": "Creatine: optional, well studied",
       "body": "Creatine monohydrate is one of the best-studied supplements. Sports nutrition reviews report better high-intensity performance and a good safety record in healthy people. A usual dose is 3–5 g a day. You can make good progress without it.",
       "evidence": "well-supported",
@@ -184,7 +184,7 @@
       "id": "how-much-to-drink",
       "topic": "hydration",
       "title": "How much to drink",
-      "body": "How much you need depends on your size, how much you train and the weather. Treat your water target, {water} a day, as a starting point, and drink more when you train or it's hot. Tea and coffee count. Pale straw-coloured urine is a good sign you're drinking enough.",
+      "body": "How much you need depends on your size, how much you train and the weather. Treat your water target, {water} a day, as a starting point, and drink more when you train or it’s hot. Tea and coffee count. Pale straw-coloured urine is a good sign you’re drinking enough.",
       "evidence": "well-supported",
       "sourceTitle": "British Dietetic Association, Fluid (water and drinks)",
       "sourceURL": "https://www.bda.uk.com/resource/fluid-water-drinks.html"
@@ -220,7 +220,7 @@
       "id": "short-sleep-and-muscle",
       "topic": "sleep",
       "title": "Short sleep works against muscle",
-      "body": "In a lab study, one night without sleep cut muscle protein synthesis by 18% and lowered testosterone. One bad night won't undo your progress, but regularly short sleep makes building muscle harder.",
+      "body": "In a lab study, one night without sleep cut muscle protein synthesis by 18% and lowered testosterone. One bad night won’t undo your progress, but regularly short sleep makes building muscle harder.",
       "evidence": "mixed",
       "sourceTitle": "Lamon et al. 2021, Acute sleep deprivation and muscle protein synthesis",
       "sourceURL": "https://pubmed.ncbi.nlm.nih.gov/33400856/"
@@ -247,10 +247,10 @@
       "id": "follow-the-trend",
       "topic": "weight",
       "title": "Follow the trend, not the reading",
-      "body": "Your trend line smooths out daily noise: each new weigh-in moves the trend by a tenth of the difference. Judge your progress on how the trend moves over two to four weeks.",
+      "body": "Your trend line smooths out daily noise: each new weigh-in moves the trend by a tenth of the difference. Daily readings swing with weekly rhythms, so judge your progress on how the trend moves over two to four weeks.",
       "evidence": "well-supported",
-      "sourceTitle": "John Walker, The Hacker's Diet: Signal and Noise",
-      "sourceURL": "https://www.fourmilab.ch/hackdiet/e4/signalnoise.html"
+      "sourceTitle": "Orsama et al. 2014, Weight rhythms: weekends and weekdays",
+      "sourceURL": "https://pubmed.ncbi.nlm.nih.gov/24504358/"
     },
     {
       "id": "ten-sets-a-week",
@@ -283,7 +283,7 @@
       "id": "stop-close-to-failure",
       "topic": "training",
       "title": "Finish sets close to failure",
-      "body": "You don't need to grind every set to failure. Research finds no clear advantage to it, though sets should still be hard. Stopping one to three reps short is a good balance.",
+      "body": "You don’t need to grind every set to failure. Research finds no clear advantage to it, though sets should still be hard. Stopping one to three reps short is a good balance.",
       "evidence": "mixed",
       "sourceTitle": "Refalo et al. 2023, Proximity-to-failure and muscle hypertrophy (meta-analysis)",
       "sourceURL": "https://pubmed.ncbi.nlm.nih.gov/36334240/"
@@ -292,7 +292,7 @@
       "id": "rest-between-sets",
       "topic": "training",
       "title": "Rest properly between sets",
-      "body": "Resting more than a minute between sets supports muscle growth, and two minutes or more helps strength on heavy lifts. There's no prize for rushing.",
+      "body": "Resting more than a minute between sets supports muscle growth, and two minutes or more helps strength on heavy lifts. There’s no prize for rushing.",
       "evidence": "mixed",
       "sourceTitle": "Singer et al. 2024, Inter-set rest interval and muscle hypertrophy (meta-analysis)",
       "sourceURL": "https://pubmed.ncbi.nlm.nih.gov/39205815/"
@@ -329,7 +329,7 @@
     {
       "id": "morning-sunlight",
       "title": "Morning sunlight",
-      "claim": "Get outside light within an hour of waking: about 10 minutes on a clear day and longer when it's cloudy.",
+      "claim": "Get outside light within an hour of waking: about 10 minutes on a clear day and longer when it’s cloudy.",
       "verdict": "well-supported",
       "why": "Light is the main signal that sets your body clock, and low daytime light is linked with poorer sleep and mood. The exact minutes are rules of thumb, not tested doses.",
       "sourceTitle": "Burns et al. 2021, Time spent in outdoor light (UK Biobank)",
@@ -419,7 +419,7 @@
     {
       "id": "nsdr-yoga-nidra",
       "title": "NSDR and yoga nidra",
-      "claim": "Use 10 to 30 minute guided 'non-sleep deep rest' sessions to recover and recharge.",
+      "claim": "Use 10 to 30 minute guided ‘non-sleep deep rest’ sessions to recover and recharge.",
       "verdict": "mixed",
       "why": "A small trial found yoga nidra improved sleep in people with insomnia, and reviews report less mild anxiety. Claims about restoring dopamine come from one brain-imaging study. It is free and harmless to try.",
       "sourceTitle": "Pandi-Perumal et al. 2022, The origin and clinical relevance of yoga nidra",
@@ -428,9 +428,9 @@
     {
       "id": "zone-2-and-vo2max",
       "title": "Zone 2 cardio plus hard intervals",
-      "claim": "Do plenty of easy 'zone 2' cardio each week plus some high-intensity work.",
+      "claim": "Do plenty of easy ‘zone 2’ cardio each week plus some high-intensity work.",
       "verdict": "well-supported",
-      "why": "Regular cardio and higher fitness are strongly linked with living longer. However, a 2025 review found no evidence that zone 2 is a uniquely effective intensity, so any cardio you'll keep doing is fine.",
+      "why": "Regular cardio and higher fitness are strongly linked with living longer. However, a 2025 review found no evidence that zone 2 is a uniquely effective intensity, so any cardio you’ll keep doing is fine.",
       "sourceTitle": "Storoschuk et al. 2025, Much ado about zone 2 (narrative review)",
       "sourceURL": "https://pubmed.ncbi.nlm.nih.gov/40560504/"
     },
@@ -448,8 +448,8 @@
       "title": "AG1 greens powder",
       "claim": "Take a daily greens and multivitamin powder as nutritional insurance.",
       "verdict": "preference",
-      "why": "AG1 is a long-standing podcast sponsor. Expert reviews find too little evidence that multivitamins prevent heart disease or cancer in healthy adults, and most people who eat a reasonable diet don't need one.",
-      "sourceTitle": "McGill Office for Science and Society 2024, You probably don't need that green AG1 smoothie",
+      "why": "AG1 is a long-standing podcast sponsor. Expert reviews find too little evidence that multivitamins prevent heart disease or cancer in healthy adults, and most people who eat a reasonable diet don’t need one.",
+      "sourceTitle": "McGill Office for Science and Society 2024, You probably don’t need that green AG1 smoothie",
       "sourceURL": "https://www.mcgill.ca/oss/article/critical-thinking-health-and-nutrition/you-probably-dont-need-green-ag1-smoothie"
     },
     {

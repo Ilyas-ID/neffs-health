@@ -34,7 +34,7 @@ struct GymWeekWidget: Widget {
                 .widgetURL(URL(string: "neffs://train"))
         }
         .configurationDisplayName("Gym week")
-        .description("See your week of training and log today's gym session.")
+        .description("See your week of training and log today’s gym session.")
         .supportedFamilies([.systemSmall])
     }
 }
@@ -60,7 +60,7 @@ struct WaterWidget: Widget {
                 .widgetURL(URL(string: "neffs://today"))
         }
         .configurationDisplayName("Water")
-        .description("See today's water and add a glass.")
+        .description("See today’s water and add a glass.")
         .supportedFamilies([.systemSmall])
     }
 }

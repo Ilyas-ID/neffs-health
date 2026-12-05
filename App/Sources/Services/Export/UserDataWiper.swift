@@ -85,7 +85,8 @@ enum AIDataCleaner {
             do { try removeKey(provider) } catch { removedKeys = false }
             defaults.removeObject(forKey: provider.modelPreference)
         }
-        for key in defaults.dictionaryRepresentation().keys where key.hasPrefix("coach.review.") {
+        // Saved Coach questions and weekly reviews (every "coach." key) are personal data too.
+        for key in defaults.dictionaryRepresentation().keys where key.hasPrefix("coach.") {
             defaults.removeObject(forKey: key)
         }
         return removedKeys
