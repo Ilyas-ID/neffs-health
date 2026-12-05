@@ -161,6 +161,8 @@ final class Workout {
     /// Optional self-rated effort, 1 (easy) to 5 (all out).
     var effort: Int?
     var note: String
+    /// Slug of the routine this session was started from, so "last done" survives renames.
+    var routineSlug: String?
     @Relationship(deleteRule: .cascade, inverse: \WorkoutExercise.workout)
     var exercises: [WorkoutExercise]
 
@@ -181,13 +183,15 @@ final class Workout {
 
     var displayTitle: String { title.isEmpty ? kind.title : title }
     var isDetailed: Bool { !exercises.isEmpty }
-    /// True while a detailed session has been started and not yet finished.
-    var isInProgress: Bool { isDetailed && endedAt == nil }
+    /// True while a session has been started and not yet finished. One-tap check-ins are finished
+    /// as they are created.
+    var isInProgress: Bool { endedAt == nil }
     var sortedExercises: [WorkoutExercise] { exercises.sorted { $0.order < $1.order } }
 
     var minutes: Int? {
         if let durationMinutes { return durationMinutes }
-        guard let endedAt else { return nil }
+        // A one-tap check-in ends the moment it starts and has no duration to show.
+        guard let endedAt, endedAt > startedAt else { return nil }
         return max(1, Int(endedAt.timeIntervalSince(startedAt) / 60))
     }
 

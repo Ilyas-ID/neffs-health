@@ -68,6 +68,7 @@ enum DemoData {
             let sessionsLeft = (trainingDays.count - 1 - session) / routines.count
             let workout = Workout(day: day, kind: .gym, title: routine.name,
                                   startedAt: day.addingTimeInterval(18 * 3600))
+            workout.routineSlug = routine.slug
             context.insert(workout)
             for (index, item) in routine.sortedItems.enumerated() {
                 guard let exercise = item.exercise else { continue }

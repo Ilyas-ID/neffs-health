@@ -171,7 +171,7 @@ struct TrainView: View {
     }
 
     private func routineCard(_ routine: Routine) -> some View {
-        let last = workouts.first { $0.title == routine.name && !$0.awaitsTrainingFinish && $0.isDetailed }
+        let last = workouts.first { ($0.routineSlug == routine.slug || ($0.routineSlug == nil && $0.title == routine.name)) && !$0.awaitsTrainingFinish && $0.isDetailed }
         return Button {
             router.activeWorkout = context.startTrainingRoutine(routine)
         } label: {

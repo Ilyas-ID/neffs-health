@@ -148,6 +148,7 @@ extension ModelContext {
     @discardableResult
     func startWorkout(from routine: Routine? = nil, kind: WorkoutKind = .gym, day: Date = .now) -> Workout {
         let workout = Workout(day: day, kind: kind, title: routine?.name ?? "")
+        workout.routineSlug = routine?.slug
         insert(workout)
         if let routine {
             for item in routine.sortedItems {
