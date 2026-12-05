@@ -6,7 +6,7 @@ Read this with `AGENTS.md` (how every change is made) and `docs/review/round1.md
 
 - `main` has the full app, the round-one screen review fixes (blockers, wave 1 and wave 2) and the verification pass that followed. 401 unit tests and the 3 UI tests pass (last run on 5 Dec 2026).
 - The owner still has to choose a typeface, a colour theme and a Today layout. All of them can be tried in Settings > Appearance and Today's layout menu. Once chosen, make the choices the defaults, then remove the typefaces that were not picked from `App/Resources/Fonts`, from `Typeface` in `Shared/Design/Theme.swift`, from the README and from `docs/licences/`.
-- Health and diabetes features (Phase 2) have not been started; they were deliberately left until last.
+- Phase 2 (health) is in progress on the branch `phase2/health`, designed in `docs/phase2-health.md`. Done there: the five health models in schema version 2 with a lightweight migration (tested against a store saved from build 2, and installed over build 2 data on a simulator), `cloudKitDatabase: .none`, the reference figures and health maths with tests, the routes, the Progress Health section, the Apple Health entitlement and permission text. Being built in parallel on `p2/apple-health`, `p2/entry-sheets`, `p2/health-view`, `p2/today` and `p2/settings-data` (worktrees beside the repo, each with a closed list of files), then merged into `phase2/health`, reviewed, checked on screen and shipped as build 3.
 
 ## Decisions to keep
 
@@ -38,6 +38,7 @@ Done once, on 5 Dec 2026:
 - The App Store Connect app record "Neffs Health" exists (primary language English (UK), bundle ID `health.neffs.app`). It was made on the website, because the API refuses to create apps.
 - Build 1 (version 0.1.0) passed Apple's validation and was uploaded on 5 Dec 2026.
 - Build 2 (version 0.1.0, sets instead of kilogram volume) was uploaded the same evening. It processed (VALID), is in internal testing (IN_BETA_TESTING) and sits in the "Me" group with build 1.
+- HealthKit was enabled on the `health.neffs.app` App ID through the API on 5 Dec 2026 (`asc_provision.py register` now does it), and both profiles were recreated: the app profile carries `com.apple.developer.healthkit`, the widget profile does not. A signed export of build 3 (`--no-upload`) carried the entitlement and the permission text.
 - TestFlight has an internal group, "Me", holding the account holder, with automatic distribution on, so every uploaded build reaches the owner's TestFlight app once it has processed.
 
 To upload a build, with `ASC_KEY_ID` and `ASC_ISSUER_ID` set for a team key in `~/.appstoreconnect/private_keys/`:
@@ -62,4 +63,4 @@ Both targets ship a `PrivacyInfo.xcprivacy`: no tracking, no data collected, and
 2. The owner's typeface, theme and layout choice, then remove the unused fonts.
 3. The open review items listed under Status in `docs/review/round1.md`.
 4. Before external testers or App Review (not needed for internal TestFlight): publish a privacy policy and link it from Settings > About and from App Store Connect (Guideline 5.1.1(i)). It should say that data stays on the phone, that AI requests go to OpenAI or Anthropic with the user's own key only when they tap Send, that barcodes and searches go to Open Food Facts, and that Settings can export or delete everything. The App Store privacy label also needs answering.
-5. Phase 2: health and diabetes.
+5. Phase 2: finish it as described in `docs/phase2-health.md` (build order steps 3 to 6). Before release, check each Apple Health category with a create, edit and delete round trip on a signed simulator build, using the debug counts at the bottom of the Apple Health screen; a category that does not leave exactly one record ships switched off.
