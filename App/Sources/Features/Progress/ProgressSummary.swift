@@ -22,14 +22,45 @@ nonisolated enum ProgressSummary {
         return "Your recent rate is \(relation) the range often used for lean gain, about 0.25–0.5% of body weight per month."
     }
 
+    /// Average protein on the days the maintenance estimate counts as well logged: the four weeks up to
+    /// yesterday, skipping days with less than half the energy target logged. Keeping the same days as
+    /// the energy figure stops the overview quoting two different day counts.
+    static func wellLoggedProtein(foods: [ProgressFood], end: Date, kcalTarget: Double) -> Double? {
+        let first = end.dayStart.addingDays(-28), last = end.dayStart.addingDays(-1)
+        var totals: [Date: Nutrition] = [:]
+        for food in foods where (first...last).contains(food.day.dayStart) {
+            totals[food.day.dayStart, default: .zero] += food.nutrition
+        }
+        let floor = EnergyFigures.wellLoggedFloor(kcalTarget: kcalTarget)
+        let days = totals.values.filter { $0.kcal >= floor }
+        guard !days.isEmpty else { return nil }
+        return days.map(\.protein).reduce(0, +) / Double(days.count)
+    }
+
+    /// The change in trend weight the overview quotes. It is the same 30-day figure the Body screen
+    /// shows, so the two cannot disagree; with under 30 days of history it says how many days it covers.
+    static func overviewWeightChange(trend: [WeightTrend.Point], end: Date) -> (kg: Double, days: Int)? {
+        if let change = change(trend, over: 30) { return (change, 30) }
+        let points = trend.filter { ProgressDates.range(days: 28, ending: end).contains($0.day) }
+        guard let first = points.first, let last = points.last,
+              let span = Calendar.current.dateComponents([.day], from: first.day, to: last.day).day, span >= 7 else { return nil }
+        return (last.trend - first.trend, span)
+    }
+
     static func overview(foods: [ProgressFood], sessions: [TrainingSession], trend: [WeightTrend.Point],
-                         end: Date, unit: WeightUnit, maintenance: Double?) -> String {
+                         end: Date, unit: WeightUnit, energy: EnergyFigures?, kcalTarget: Double = 0) -> String {
         let range = ProgressDates.range(days: 28, ending: end)
         let food = NutritionHistory(foods: foods, range: range, targets: .zero)
         let count = sessions.count { range.contains($0.day.dayStart) && $0.kind.countsAsTraining }
         let points = trend.filter { range.contains($0.day) }
         var clauses: [String] = []
-        if food.days.count >= 2 {
+        if let energy {
+            var text = "averaged \(energy.averageIntakeText)"
+            if let protein = wellLoggedProtein(foods: foods, end: end, kcalTarget: kcalTarget) {
+                text += " and \(Format.grams(protein)) g of protein"
+            }
+            clauses.append(text + " across \(energy.loggedDays) well-logged days")
+        } else if food.days.count >= 2 {
             clauses.append("averaged \(Format.kcal(food.average.kcal)) kcal and \(Format.grams(food.average.protein)) g of protein across \(food.days.count) logged days")
         } else if let only = food.days.first {
             clauses.append("logged \(Format.kcal(only.total.kcal)) kcal and \(Format.grams(only.total.protein)) g of protein on one day")
@@ -42,20 +73,18 @@ nonisolated enum ProgressSummary {
         }
         var sentences: [String] = []
         if !clauses.isEmpty { sentences.append("Over the last four weeks you \(clauses.joined(separator: " and ")).") }
-        if let first = points.first, let last = points.last, first.day.addingDays(7) <= last.day {
-            let delta = last.trend - first.trend
+        if let result = overviewWeightChange(trend: trend, end: end) {
             let weight = WeightScale(unit: unit)
-            if abs(weight.value(kg: delta)) < 0.05 {
-                sentences.append("Your trend weight held steady across your readings.")
+            if abs(weight.value(kg: result.kg)) < 0.05 {
+                sentences.append("Your trend weight held steady over \(result.days) days.")
             } else {
-                let amount = weight.magnitude(delta)
-                sentences.append("Your trend weight \(delta > 0 ? "rose" : "fell") \(amount) across your readings.")
+                sentences.append("Your trend weight \(result.kg > 0 ? "rose" : "fell") \(weight.magnitude(result.kg)) over \(result.days) days.")
             }
         } else if sentences.isEmpty, let point = points.last {
             sentences.append("Your latest weigh-in was \(WeightScale(unit: unit).formatted(point.weight)).")
         }
-        if let maintenance {
-            sentences.append("Your data suggests maintenance of about \(Format.kcal(maintenance)) kcal a day.")
+        if let energy {
+            sentences.append("Your data suggests maintenance of \(energy.maintenanceText) a day.")
         } else if sentences.count < 2 {
             sentences.append("Log a few more days to see your trends together.")
         }

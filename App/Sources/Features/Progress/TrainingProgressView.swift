@@ -33,6 +33,9 @@ struct TrainingProgressView: View {
                                 StrengthRow(name: exercise.name, series: series)
                             }
                             .buttonStyle(.plain)
+                            // The list adds its own disclosure arrow to a link; the row draws the one
+                            // that lines up with the exercise name.
+                            .navigationLinkIndicatorVisibility(.hidden)
                             if series.id != history.strength.last?.id { Divider() }
                         }
                     }
@@ -76,21 +79,27 @@ struct TrainingProgressView: View {
         let high = ProgressAxes.ceiling(max(largest, volume ? 0 : Double(target)), integral: !volume)
         let total = volume ? "\(Format.kcal(weeks.reduce(0) { $0 + $1.volume })) kg" :
             "\(weeks.reduce(0) { $0 + $1.count }) sessions"
-        return Chart {
-            ForEach(weeks) { week in
-                BarMark(x: .value("Week", week.date, unit: .weekOfYear),
-                        y: .value(volume ? "Kilograms" : "Sessions", volume ? week.volume : Double(week.count)))
-                    .foregroundStyle(Color.brand)
+        return VStack(alignment: .leading, spacing: Space.s) {
+            Chart {
+                ForEach(weeks) { week in
+                    BarMark(x: .value("Week", week.date, unit: .weekOfYear),
+                            y: .value(volume ? "Kilograms" : "Sessions", volume ? week.volume : Double(week.count)))
+                        .foregroundStyle(Color.brand)
+                }
+                if !volume, target > 0 {
+                    ProgressTarget(value: Double(target))
+                }
             }
+            .chartXScale(domain: first...last.addingDays(7))
+            .chartYScale(domain: 0...high)
+            .modifier(ProgressAxes(dates: [first, first.addingDays(35), last], levels: [0, high / 2, high],
+                                   unit: volume ? "kg" : nil))
+            .accessibilityLabel(volume ? "Weekly training volume in kilograms" : "Weekly training sessions")
+            .accessibilityValue("\(total) across the last 12 weeks.")
             if !volume, target > 0 {
-                ProgressTarget(value: Double(target), label: "Target · \(target) \(target == 1 ? "session" : "sessions")")
+                TargetKey(label: "Target · \(target) \(target == 1 ? "session" : "sessions") a week")
             }
         }
-        .chartXScale(domain: first...last.addingDays(7))
-        .chartYScale(domain: 0...high)
-        .modifier(ProgressAxes(dates: [first, first.addingDays(35), last], levels: [0, high / 2, high]))
-        .accessibilityLabel(volume ? "Weekly training volume in kilograms" : "Weekly training sessions")
-        .accessibilityValue("\(total) across the last 12 weeks.")
     }
 }
 
@@ -106,6 +115,9 @@ private struct ActivityCalendar: View {
                         GridRow {
                             Text(first.addingDays(offset), format: .dateTime.weekday(.abbreviated))
                                 .font(.caption).foregroundStyle(.inkSecondary)
+                                .lineLimit(1)
+                                // Twelve flexible columns squeezed the label to "M…". Let it keep its width.
+                                .fixedSize()
                                 .gridColumnAlignment(.leading)
                             ForEach(history.weeks) { week in
                                 let day = week.date.addingDays(offset)
@@ -134,6 +146,8 @@ private struct ActivityCalendar: View {
         HStack(spacing: Space.xs) { dot(kinds: [.gym]); Text("Gym") }
             .font(.caption).foregroundStyle(.inkSecondary)
         HStack(spacing: Space.xs) { dot(kinds: [.other]); Text("Other activity") }
+            .font(.caption).foregroundStyle(.inkSecondary)
+        HStack(spacing: Space.xs) { dot(kinds: [.gym, .other]); Text("Gym and other") }
             .font(.caption).foregroundStyle(.inkSecondary)
     }
 

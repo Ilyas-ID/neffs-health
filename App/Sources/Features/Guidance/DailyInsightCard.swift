@@ -55,6 +55,7 @@ struct DailyInsightCard: View {
         if let insight, !isDismissed {
             ZStack(alignment: .topTrailing) {
             Button {
+                GuidanceFocus.request(insight.id)
                 router.present(.guidance)
             } label: {
                 VStack(alignment: .leading, spacing: Space.s) {
@@ -66,7 +67,7 @@ struct DailyInsightCard: View {
                             .padding(.trailing, Space.m)
                         Spacer(minLength: 0)
                     }
-                    Text(insight.body)
+                    Text(insight.text(waterTargetMl: profiles.first?.waterTargetMl ?? Profile().waterTargetMl))
                         .font(.subheadline)
                         .foregroundStyle(.inkSecondary)
                         .multilineTextAlignment(.leading)
@@ -87,7 +88,7 @@ struct DailyInsightCard: View {
                 .contentShape(.rect(cornerRadius: Radius.card))
             }
             .buttonStyle(.plain)
-            .accessibilityHint("Opens the evidence library")
+            .accessibilityHint("Opens this note in the evidence library")
             .accessibilityAction(named: "Dismiss for today") { dismiss() }
             dismissButton
             }

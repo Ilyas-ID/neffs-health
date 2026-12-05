@@ -41,10 +41,10 @@ nonisolated struct WeightScale {
     }
 
     func fields(kg: Double, locale: Locale) -> (main: String, pounds: String) {
-        let format = FloatingPointFormatStyle<Double>.number.grouping(.never).precision(.fractionLength(0...2)).locale(locale)
+        let format = FloatingPointFormatStyle<Double>.number.grouping(.never).precision(.fractionLength(0...1)).locale(locale)
         let value = value(kg: kg)
         guard unit == .stone else { return (value.formatted(format), "") }
-        let total = (value * 100).rounded() / 100
+        let total = (value * 10).rounded() / 10
         let stone = floor(total / 14)
         return (stone.formatted(format), (total - stone * 14).formatted(format))
     }
@@ -70,5 +70,40 @@ nonisolated struct WeightScale {
         }
         let kg = kilograms(total)
         return kg > 0 && kg <= Self.maximumKg ? kg : nil
+    }
+
+    /// Keeps typed text to digits and at most one separator with `decimals` digits after it. Weights are
+    /// shown to one decimal everywhere, so a second decimal would be saved but never visible, and the
+    /// ruler could not land on it.
+    static func sanitised(_ text: String, decimals: Int, locale: Locale = .current) -> String {
+        let separator = Character(locale.decimalSeparator ?? ".")
+        var result = ""
+        var seenSeparator = false
+        var fraction = 0
+        for character in text {
+            if character.isNumber, character.isASCII {
+                if seenSeparator {
+                    guard fraction < decimals else { continue }
+                    fraction += 1
+                } else if result.filter(\.isNumber).count >= 4 {
+                    continue
+                }
+                result.append(character)
+            } else if character == separator || character == "." || character == "," {
+                // A whole-number field ends at the separator; otherwise the digits after it would be
+                // read as part of the integer.
+                if decimals == 0 { break }
+                guard !seenSeparator else { continue }
+                seenSeparator = true
+                result.append(separator)
+            }
+        }
+        return result
+    }
+
+    /// Where the cursor sits between two ticks when the value is not exactly on one, in ticks.
+    func tickFraction(kg: Double) -> Double {
+        let exact = value(kg: kg) / tick
+        return exact - exact.rounded()
     }
 }

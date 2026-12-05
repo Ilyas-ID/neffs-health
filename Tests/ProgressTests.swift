@@ -201,14 +201,18 @@ struct ProgressTests {
         let trend = [WeightTrend.Point(day: dates[0], weight: 80, trend: 80),
                      WeightTrend.Point(day: monday, weight: 82, trend: 81)]
         let summary = ProgressSummary.overview(foods: foods, sessions: [session(0), session(-28), session(-2, .walk)],
-                                               trend: trend, end: monday, unit: .lb, maintenance: 2300)
+                                               trend: trend, end: monday, unit: .lb, energy: nil)
         #expect(summary.contains("140 g of protein across 2 logged days"))
         #expect(summary.contains("1 training session"))
-        #expect(summary.contains("rose") && summary.contains("lb"))
-        #expect(summary.contains("maintenance of about \(Format.kcal(2300)) kcal a day"))
-        let empty = ProgressSummary.overview(foods: [], sessions: [], trend: [], end: monday, unit: .kg, maintenance: nil)
+        #expect(summary.contains("rose") && summary.contains("lb") && summary.contains("over 10 days"))
+        #expect(!summary.contains("maintenance"))
+        let energy = EnergyFigures(.init(maintenanceKcal: 2304, averageIntake: 2200, weeklyRateKg: 0.7, loggedDays: 2, spanDays: 10))
+        let withEnergy = ProgressSummary.overview(foods: foods, sessions: [], trend: trend, end: monday, unit: .kg, energy: energy)
+        #expect(withEnergy.contains("maintenance of about \(Format.kcal(2300)) kcal a day"))
+        #expect(withEnergy.contains("averaged \(Format.kcal(2200)) kcal and 140 g of protein across 2 well-logged days"))
+        let empty = ProgressSummary.overview(foods: [], sessions: [], trend: [], end: monday, unit: .kg, energy: nil)
         #expect(empty == "Log a few more days to see your trends together.")
-        let sparse = ProgressSummary.overview(foods: [], sessions: [], trend: [trend[0]], end: monday, unit: .stone, maintenance: nil)
+        let sparse = ProgressSummary.overview(foods: [], sessions: [], trend: [trend[0]], end: monday, unit: .stone, energy: nil)
         #expect(sparse.contains("weigh-in") && sparse.contains("st") && !sparse.contains("rose"))
     }
 }

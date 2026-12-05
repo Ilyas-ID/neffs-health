@@ -12,12 +12,14 @@ struct WeightRuler: View {
         Canvas { context, size in
             let centre = size.width / 2
             let index = Int((scale.value(kg: kg) / scale.tick).rounded())
+            // A typed value can sit between ticks. Shifting the ticks keeps the cursor on the value itself.
+            let shift = CGFloat(scale.tickFraction(kg: kg)) * tickSpacing
             let visibleTicks = Int(ceil(centre / tickSpacing)) + 1
             for offset in -visibleTicks...visibleTicks {
                 let tick = index + offset
                 guard tick > 0 else { continue }
                 let major = tick.isMultiple(of: 10)
-                let x = centre + CGFloat(offset) * tickSpacing + remainder
+                let x = centre + CGFloat(offset) * tickSpacing - shift + remainder
                 let height: CGFloat = major ? 23 : tick.isMultiple(of: 5) ? 17 : 10
                 var path = Path()
                 path.move(to: CGPoint(x: x, y: 4))
