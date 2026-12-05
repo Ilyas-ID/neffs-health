@@ -52,8 +52,10 @@ struct ProgressFact: View {
                 .foregroundStyle(isPlaceholder ? Color.inkSecondary : valueStyle)
                 .contentTransition(.numericText())
                 .multilineTextAlignment(.trailing)
+                .fixedSize(horizontal: false, vertical: true)
         } label: {
             Text(label).font(.subheadline).foregroundStyle(.inkSecondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .combine)
     }

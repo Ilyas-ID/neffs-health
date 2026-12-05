@@ -33,6 +33,8 @@ struct NutritionProgressView: View {
     let foods: [ProgressFood]
     let logs: [FoodLog]
     let targets: Nutrition
+    /// The user's real earliest log, which can be older than the 90 days of `foods`.
+    let firstLog: Date?
     @AppStorage("progress.nutrition.days") private var dayCount = 7
     @State private var energySelection: Date?
     @State private var proteinSelection: Date?
@@ -42,12 +44,11 @@ struct NutritionProgressView: View {
     var body: some View {
         let range = ProgressDates.completedRange(days: dayCount, before: today)
         let history = NutritionHistory(foods: foods, range: range, targets: targets)
-        let firstLog = foods.map(\.day).min()
         let available = ProgressDates.availableDays(in: range, firstLog: firstLog)
         // Someone who began logging recently has not "missed" the days before they started.
         let since = max(range.lowerBound, firstLog?.dayStart ?? range.lowerBound)
         let dayText = available < dayCount
-            ? "\(history.days.count) of \(available) days logged since \(since.progressDay(relativeTo: today)), up to yesterday"
+            ? "\(history.days.count) of \(available) \(available == 1 ? "day" : "days") logged since \(since.progressDay(relativeTo: today)), up to yesterday"
             : "\(history.days.count) of \(dayCount) days logged, up to yesterday"
         let bins = NutritionBins(history: history, range: range, weekly: dayCount == 90)
         let energyPeak = bins.periods.map(\.average.kcal).max() ?? 0

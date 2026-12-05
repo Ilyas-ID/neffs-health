@@ -175,4 +175,39 @@ import Testing
         #expect(text.contains("You trained"))
         #expect(!text.contains(" and logged"))
     }
+
+    @Test func overviewAndCardQuoteTheSameCoveredDays() {
+        let figures = EnergyFigures(.init(maintenanceKcal: 2600, averageIntake: 2700, weeklyRateKg: 0.2, loggedDays: 20, spanDays: 20))
+        let foods = (1...20).map { ProgressFood(day: monday.addingDays(-$0), nutrition: Nutrition(kcal: 2700, protein: 150)) }
+        let text = ProgressSummary.overview(foods: foods, sessions: [], trend: [], end: monday, unit: .kg, energy: figures)
+        #expect(text.contains("over 21 days"))
+        #expect(MaintenanceCardFacts(figures, unit: .kg).trendLabel == "Weight trend over 21 days")
+    }
+
+    @Test func staleWeighInsAreNotQuotedAsTheLastFourWeeks() {
+        let trend = (0..<60).map { WeightTrend.Point(day: monday.addingDays($0 - 100), weight: 80 + Double($0) / 100, trend: 80 + Double($0) / 100) }
+        let foods = (1...20).map { ProgressFood(day: monday.addingDays(-$0), nutrition: Nutrition(kcal: 2400, protein: 150)) }
+        let text = ProgressSummary.overview(foods: foods, sessions: [], trend: trend, end: monday, unit: .kg, energy: nil)
+        #expect(!text.contains("trend weight"))
+        #expect(ProgressSummary.overviewWeightChange(trend: trend, end: monday) == nil)
+    }
+
+    @Test func activityCalendarLabelsTheFirstColumnAndEachNewMonth() {
+        let weeks = (0..<12).map { calendar.date(from: DateComponents(year: 2026, month: 9, day: 14))!.addingDays($0 * 7) }
+        #expect(ActivityCalendar.monthStarts(weeks, calendar: calendar) == [0, 3, 7])
+        // A month starting in column 1 takes the label, so column 0 is left unnamed.
+        let early = (0..<12).map { calendar.date(from: DateComponents(year: 2026, month: 8, day: 26))!.addingDays($0 * 7) }
+        #expect(!ActivityCalendar.monthStarts(early, calendar: calendar).contains(0))
+        #expect(ActivityCalendar.monthStarts(early, calendar: calendar).contains(1))
+    }
+
+    @Test func todayBodyCaptionsFollowTheUsersUnit() {
+        #expect(BodyCard.weightCaption(trend: 80, rate: 0.02, unit: .lb).hasSuffix("steady"))
+        #expect(BodyCard.weightCaption(trend: 80, rate: 0.3, unit: .kg).contains("up"))
+        #expect(BodyCard.weightCaption(trend: 80, rate: nil, unit: .kg) == "Trend \(WeightScale(unit: .kg).formatted(80))")
+        let today = Date.now.dayStart
+        #expect(BodyCard.weighedCaption(latest: today, shown: today) == nil)
+        #expect(BodyCard.weighedCaption(latest: today.addingDays(-1), shown: today) == "Weighed yesterday")
+        #expect(BodyCard.weighedCaption(latest: today.addingDays(-5), shown: today)?.hasPrefix("Weighed ") == true)
+    }
 }

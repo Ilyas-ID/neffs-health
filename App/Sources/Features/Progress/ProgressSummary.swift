@@ -40,7 +40,8 @@ nonisolated enum ProgressSummary {
     /// The change in trend weight over the overview's four-week window, used when there is no
     /// maintenance estimate. With under four weeks of history it says how many days it covers.
     static func overviewWeightChange(trend: [WeightTrend.Point], end: Date) -> (kg: Double, days: Int)? {
-        if let change = change(trend, over: 28) { return (change, 28) }
+        // Only while the latest weigh-in is recent: the 28 days are counted back from it, not from `end`.
+        if let latest = trend.last, latest.day >= end.addingDays(-7), let change = change(trend, over: 28) { return (change, 28) }
         let points = trend.filter { ProgressDates.range(days: 28, ending: end).contains($0.day) }
         guard let first = points.first, let last = points.last,
               let span = Calendar.current.dateComponents([.day], from: first.day, to: last.day).day, span >= 7 else { return nil }
@@ -76,11 +77,12 @@ nonisolated enum ProgressSummary {
         }
         // With an estimate, quote its own trend change: the same days as the intake average, and the
         // figure the maintenance card shows, so the overview and Body cannot disagree.
-        let change = energy.map { (kg: $0.trendChangeKg, days: $0.spanDays) } ?? overviewWeightChange(trend: trend, end: end)
+        let change = energy.map { (kg: $0.trendChangeKg, days: $0.coveredDays) } ?? overviewWeightChange(trend: trend, end: end)
         if let change {
             let weight = WeightScale(unit: unit)
-            // The estimate ends at the latest weigh-in, often yesterday, so 27 days still covers the stated four weeks.
-            let window = change.days >= 27 && !sentences.isEmpty ? "" : " over \(change.days) days"
+            // The suffix is dropped only when the change covers the full four weeks: 28 covered days,
+            // or the 28-day fallback. A shorter span says how many days it covers.
+            let window = change.days >= 28 && !sentences.isEmpty ? "" : " over \(change.days) days"
             if abs(weight.value(kg: change.kg)) < 0.05 {
                 sentences.append("Your trend weight held steady\(window).")
             } else {

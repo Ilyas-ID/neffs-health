@@ -31,6 +31,7 @@ private struct ProgressContent: View {
     @AppStorage("progress.section") private var selection = ProgressSection.body
     @Query private var profiles: [Profile]
     @Query private var logs: [FoodLog]
+    @Query private var firstLogs: [FoodLog]
     @Query private var workouts: [Workout]
     @Query private var weights: [WeightEntry]
     @State private var openExercise: Exercise?
@@ -41,6 +42,9 @@ private struct ProgressContent: View {
         self.today = today
         let start = ProgressDates.completedRange(days: 90, before: today).lowerBound // the longest Nutrition range; keep in step with RangeChips [7, 30, 90]
         _logs = Query(filter: #Predicate<FoodLog> { $0.day >= start && $0.day <= today }, sort: \.loggedAt, order: .reverse)
+        var first = FetchDescriptor<FoodLog>(sortBy: [SortDescriptor(\.day)])
+        first.fetchLimit = 1
+        _firstLogs = Query(first)
         _weights = Query(filter: #Predicate<WeightEntry> { $0.day <= today }, sort: \.day)
         _workouts = Query(filter: #Predicate<Workout> { $0.day <= today }, sort: \.startedAt)
     }
@@ -85,7 +89,8 @@ private struct ProgressContent: View {
                 BodyProgressView(today: today, entries: weights, trend: trend, unit: unit,
                                  goal: profile?.goalWeightKg, energy: energy)
             case .nutrition:
-                NutritionProgressView(today: today, foods: foods, logs: logs, targets: profile?.targets ?? Profile().targets)
+                NutritionProgressView(today: today, foods: foods, logs: logs, targets: profile?.targets ?? Profile().targets,
+                                       firstLog: firstLogs.first?.day)
             case .training:
                 TrainingProgressView(today: today, workouts: workouts, target: profile?.weeklyWorkoutTarget ?? 3,
                                      openExercise: $openExercise)

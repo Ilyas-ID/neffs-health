@@ -281,7 +281,7 @@ private struct WeightHistoryChart: View {
                 if points.count == 1 {
                     Text("Your next weigh-in will start the line.").font(.footnote).foregroundStyle(.inkSecondary)
                 } else if startsInWindow, let first = trend.first {
-                    Text("Weigh-ins start \(first.day.formatted(date: .abbreviated, time: .omitted)).")
+                    Text("Weigh-ins start \(first.day.progressDay(relativeTo: today)).")
                         .font(.footnote).foregroundStyle(.inkSecondary)
                 }
             } else {

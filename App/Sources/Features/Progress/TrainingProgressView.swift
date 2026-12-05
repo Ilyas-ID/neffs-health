@@ -136,15 +136,17 @@ struct TrainingProgressView: View {
     }
 }
 
-private struct ActivityCalendar: View {
+struct ActivityCalendar: View {
     let today: Date
     let history: TrainingHistory
     private static let dotSize: CGFloat = 11
 
     /// Columns whose week starts in a new month get the month's name, so the grid can be placed in time.
     /// The first column is named too, unless the next month starts right beside it.
-    private var monthStarts: Set<Int> {
-        let months = history.weeks.map { Calendar.current.component(.month, from: $0.date) }
+    private var monthStarts: Set<Int> { Self.monthStarts(history.weeks.map(\.date)) }
+
+    nonisolated static func monthStarts(_ weekStarts: [Date], calendar: Calendar = .current) -> Set<Int> {
+        let months = weekStarts.map { calendar.component(.month, from: $0) }
         var starts = Set(months.indices.dropFirst().filter { months[$0] != months[$0 - 1] })
         if !starts.contains(1) { starts.insert(0) }
         return starts
@@ -160,6 +162,8 @@ private struct ActivityCalendar: View {
                         ForEach(Array(history.weeks.enumerated()), id: \.element.id) { index, week in
                             Text(week.date, format: .dateTime.month(.abbreviated))
                                 .font(.caption).foregroundStyle(.inkSecondary)
+                                // Capped like the chart axes, so month names cannot overlap at accessibility sizes.
+                                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                                 .lineLimit(1)
                                 .fixedSize()
                                 // A dot-wide frame stops the label widening its column; it centres over the dot.

@@ -77,16 +77,24 @@ struct BodyCard: View {
     /// The headline is the newest weigh-in on or before the day on screen. When it comes from an
     /// earlier day, say so, so an old reading is never taken for today's weight.
     private func weighedCaption(_ latest: WeightTrend.Point) -> String? {
-        guard latest.day != day.dayStart else { return nil }
-        if Calendar.current.isDateInYesterday(latest.day) { return "Weighed yesterday" }
-        return "Weighed \(latest.day.progressDay())"
+        Self.weighedCaption(latest: latest.day, shown: day)
+    }
+
+    nonisolated static func weighedCaption(latest: Date, shown: Date, calendar: Calendar = .current) -> String? {
+        guard latest != shown.dayStart else { return nil }
+        if calendar.isDateInYesterday(latest) { return "Weighed yesterday" }
+        return "Weighed \(Format.shortDate(latest))"
     }
 
     private var weightCaption: String {
         guard let latest = trend.last else { return "" }
+        return Self.weightCaption(trend: latest.trend, rate: WeightTrend.weeklyRate(trend), unit: unit)
+    }
+
+    nonisolated static func weightCaption(trend: Double, rate: Double?, unit: WeightUnit) -> String {
         let scale = WeightScale(unit: unit)
-        let smoothed = "Trend \(scale.formatted(latest.trend))"
-        guard let rate = WeightTrend.weeklyRate(trend) else { return smoothed }
+        let smoothed = "Trend \(scale.formatted(trend))"
+        guard let rate else { return smoothed }
         // "Steady" when the rate would round to zero in the user's own unit, as Progress's offset does.
         if scale.isUnchanged(rate) { return "\(smoothed) · steady" }
         return "\(smoothed) · \(rate > 0 ? "up" : "down") \(scale.magnitude(rate)) a week"
