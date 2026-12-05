@@ -111,21 +111,21 @@ struct CoachRequestSheet: View {
                 // With no key the set-up card carries the action, so the bar stays away rather than
                 // showing an empty frosted strip.
                 if showsBar {
-                VStack(alignment: .leading, spacing: Space.xs) {
-                    if let error {
-                        Text(error).font(.footnote).foregroundStyle(.inkSecondary)
-                            .onAppear { AccessibilityNotification.Announcement(error).post() }
-                        if hasKey { Button("AI settings") { settings = true }.frame(minHeight: 44) }
-                    }
-                    if operation != nil {
-                        ProgressView("Waiting for \(provider.title)…").frame(maxWidth: .infinity, minHeight: 44)
-                    } else if !checked {
-                        ProgressView().frame(maxWidth: .infinity, minHeight: 44)
-                    } else if prompt != nil {
-                        Button("Send to \(provider.title)", action: send).buttonStyle(.primary)
-                    } else if error == nil {
-                        ProgressView("Preparing your summary…").frame(maxWidth: .infinity, minHeight: 44)
-                    }
+                    VStack(alignment: .leading, spacing: Space.xs) {
+                        if let error {
+                            Text(error).font(.footnote).foregroundStyle(.inkSecondary)
+                                .onAppear { AccessibilityNotification.Announcement(error).post() }
+                            if hasKey { Button("AI settings") { settings = true }.frame(minHeight: 44) }
+                        }
+                        if operation != nil {
+                            ProgressView("Waiting for \(provider.title)…").frame(maxWidth: .infinity, minHeight: 44)
+                        } else if !checked {
+                            ProgressView().frame(maxWidth: .infinity, minHeight: 44)
+                        } else if prompt != nil {
+                            Button("Send to \(provider.title)", action: send).buttonStyle(.primary)
+                        } else if error == nil {
+                            ProgressView("Preparing your summary…").frame(maxWidth: .infinity, minHeight: 44)
+                        }
                 }
                 .screenPadding().padding(.vertical, Space.xs).background(.bar)
                 }

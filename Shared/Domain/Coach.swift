@@ -489,7 +489,7 @@ nonisolated enum Coach {
         }
         if foodIsLogged, let protein = week.proteinPerKg, protein < rules.proteinPerKg {
             notes.append(Note(kind: .protein, tone: .attention, title: "Protein is on the low side",
-                              detail: "The last week averaged about \(protein.formatted(.number.precision(.fractionLength(1)))) g per kg of body weight. Research suggests muscle gain levels off at around \(rules.proteinPerKg.formatted(.number.precision(.fractionLength(1)))) g per kg, so there may be room here."))
+                              detail: "The last week averaged about \(protein.formatted(.number.precision(.fractionLength(1))))\(Format.unitSpace)g per kg of body weight. Research suggests muscle gain levels off at around \(rules.proteinPerKg.formatted(.number.precision(.fractionLength(1))))\(Format.unitSpace)g per kg, so there may be room here."))
         }
 
         if !dropped.isEmpty {

@@ -29,6 +29,7 @@ struct GuidanceLibraryContent: View {
     /// The note the library was opened for. It is scrolled to and outlined briefly.
     @State private var highlighted: String?
     @State private var showsKey = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .footnote) private var iconColumn = 22.0
     @Query private var profiles: [Profile]
     private let guidance = GuidanceStore.shared
@@ -82,7 +83,7 @@ struct GuidanceLibraryContent: View {
 
     /// Folded away at first: the key is reference, and each entry already names its grade in words.
     private var gradeKey: some View {
-        DisclosureGroup(isExpanded: $showsKey.animation(.smooth)) {
+        DisclosureGroup(isExpanded: $showsKey.animation(reduceMotion ? nil : .smooth)) {
             VStack(alignment: .leading, spacing: Space.s) {
                 ForEach(EvidenceGrade.allCases) { grade in
                     HStack(alignment: .firstTextBaseline, spacing: Space.s) {

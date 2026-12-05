@@ -105,6 +105,7 @@ struct CoachQuestionCard: View {
     @State private var replyArrived = false
     @State private var error: String?
     @FocusState private var focused: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AccessibilityFocusState private var replyFocused: Bool
 
     init(week: CoachWeek) {
@@ -125,13 +126,12 @@ struct CoachQuestionCard: View {
                     .padding(.vertical, Space.xs)
                     .frame(minHeight: 44)
                     .background(.sunken, in: .rect(cornerRadius: Radius.small, style: .continuous))
-                    .contentShape(.rect)
-                    .onTapGesture { focused = true }
                     .accessibilityLabel("Question about your training")
                 CircleIconButton(symbol: "arrow.up", label: "Ask", isFilled: true, action: prepare)
                     .disabled(isEmpty)
                     // CircleIconButton draws its own colours, so it does not dim itself when disabled.
                     .opacity(isEmpty ? 0.35 : 1)
+                    .animation(reduceMotion ? nil : .snappy(duration: 0.2), value: isEmpty)
             }
             if let saved {
                 Divider()
@@ -152,8 +152,7 @@ struct CoachQuestionCard: View {
             if let error { Text(error).font(.footnote).foregroundStyle(.inkSecondary) }
         }
         .card()
-        .animation(.snappy, value: saved?.asked)
-        .animation(.snappy, value: isEmpty)
+        .animation(reduceMotion ? nil : .snappy, value: saved?.asked)
         .sheet(item: $request, onDismiss: {
             // Focus moves once the sheet has gone, or the system would take it back when it restores focus.
             if replyArrived { replyArrived = false; replyFocused = true }

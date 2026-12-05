@@ -5,7 +5,7 @@ nonisolated extension Format {
     static let unitSpace = "\u{00A0}"
 
     private static let looseUnit = try! NSRegularExpression(
-        pattern: #"([0-9]) (kg|g|mg|kcal|ml|L|am|pm|minutes|hours|reps)\b"#)
+        pattern: #"([0-9]) (kg|g|mg|micrograms?|kcal|ml|L|am|pm|minutes?|hours?|reps)\b"#)
 
     /// Swaps the plain space between a figure and its unit for `unitSpace`, for copy that comes from
     /// data files and so cannot be written with the non-breaking space by hand.

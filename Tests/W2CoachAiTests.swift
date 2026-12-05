@@ -22,10 +22,28 @@ struct W2CoachAiTests {
         let file = try bundled()
         let all = file.insights.flatMap { [$0.title, $0.body] } + file.huberman.flatMap { [$0.title, $0.claim, $0.why] }
         #expect(!all.isEmpty)
-        let loose = try NSRegularExpression(pattern: #"[0-9] (kg|g|mg|kcal|ml|L|am|pm|minutes|hours|reps)\b"#)
+        let loose = try NSRegularExpression(pattern: #"[0-9] (kg|g|mg|micrograms?|kcal|ml|L|am|pm|minutes?|hours?|reps)\b"#)
         for text in all {
             #expect(loose.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) == nil, "\(text)")
         }
+    }
+
+    @Test func unitsMissingFromTheNormaliserListAreStillCaught() throws {
+        let file = try bundled()
+        let vitaminD = try #require(file.insights.first { $0.id == "vitamin-d-in-winter" })
+        #expect(vitaminD.body.contains("10\u{00A0}microgram"))
+        #expect(vitaminD.body.contains("100\u{00A0}micrograms"))
+        let nsdr = try #require(file.huberman.first { $0.claim.contains("non-sleep deep rest") })
+        #expect(nsdr.claim.contains("30\u{00A0}minute"))
+    }
+
+    @Test func progressNoteNamesLiftsMidSentence() {
+        let up = Coach.Trend(state: .progressing, sessions: 5, sessionsSinceProgress: 0, change: 0.05, spanDays: 20)
+        let names = ["Back squat", "Barbell row", "Bench press", "Romanian deadlift"]
+        let week = Coach.WeekInput(sessionsDone: 3, sessionsPlanned: 3,
+                                   lifts: names.map { .init(name: $0, isCompound: true, trend: up) })
+        let note = Coach.notes(for: week).first { $0.kind == .progress }
+        #expect(note?.detail.contains("on back squat, barbell row, bench press and Romanian deadlift") == true)
     }
 
     @Test func exerciseNamesLoseTheirCapitalMidSentence() {
@@ -61,6 +79,7 @@ struct W2CoachAiTests {
         let text = file.insights.flatMap { [$0.title, $0.body, $0.sourceTitle] }
             + file.huberman.flatMap { [$0.title, $0.claim, $0.why, $0.sourceTitle] }
             + [CoachQuestion.injuryMessage, CoachQuestion.unsupported]
+        for line in text { #expect(!line.contains("'"), "\(line)") }
         for line in text { #expect(straight.firstMatch(in: line, range: NSRange(line.startIndex..., in: line)) == nil, "\(line)") }
     }
 
