@@ -151,6 +151,7 @@ import Testing
         #expect(text.contains("\u{00A0}kcal"))
         #expect(MaintenanceCopy.tight("2,600 kcal and 0.6 kg") == "2,600\u{00A0}kcal and 0.6\u{00A0}kg")
         #expect(MaintenanceCopy.tight("kilograms and a kcalorie") == "kilograms and a kcalorie")
+        #expect(MaintenanceCopy.tight("12 st 13 lb") == "12\u{00A0}st 13\u{00A0}lb")
     }
 }
 
@@ -220,5 +221,29 @@ import Testing
         context.profile().aiProvider = .anthropic
         UserDataWiper.wipe(context)
         #expect(context.profile().aiProvider == Profile().aiProvider)
+    }
+}
+
+@Suite struct ProfileEntryTests {
+    @Test func rejectsOutOfRangeAndRestoresOriginal() {
+        let r = ProfileEntry.resolve(text: "18", original: 175, range: ProfileLimits.heightCm, allowsDecimal: false)
+        #expect(r.value == 175 && r.rejected)
+    }
+    @Test func emptyClears() {
+        let r = ProfileEntry.resolve(text: "", original: 175, range: ProfileLimits.heightCm, allowsDecimal: false)
+        #expect(r.value == nil && !r.rejected)
+    }
+    @Test func trailingSeparatorIsInProgress() {
+        #expect(ProfileEntry.parse("180.", allowsDecimal: false) == 180)
+        #expect(ProfileEntry.parse("180,", allowsDecimal: false) == 180)
+    }
+    @Test func rounding() {
+        #expect(ProfileEntry.parse("180.46", allowsDecimal: true) == 180.5)
+        #expect(ProfileEntry.parse("180.6", allowsDecimal: false) == 181)
+    }
+    @Test func birthYear() {
+        let years = Double(ProfileLimits.birthYears().lowerBound)...Double(ProfileLimits.birthYears().upperBound)
+        #expect(ProfileEntry.resolve(text: "1995", original: nil, range: years, allowsDecimal: false).value == 1995)
+        #expect(ProfileEntry.resolve(text: "1850", original: nil, range: years, allowsDecimal: false).rejected)
     }
 }

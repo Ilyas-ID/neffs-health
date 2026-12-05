@@ -79,7 +79,10 @@ struct OnboardingView: View {
             .onChange(of: step) { old, new in
                 if old == 1, new > 1, hasInvalidDetails { withAnimation(.smooth) { step = 1 } }
             }
-            .sensoryFeedback(.selection, trigger: step)
+            // A bounced swipe moves 1 to 2 and back to 1; only one of the two should tick.
+            .sensoryFeedback(.selection, trigger: step) { old, new in
+                !(old == 2 && new == 1 && hasInvalidDetails)
+            }
         }
     }
 
@@ -160,12 +163,18 @@ struct OnboardingView: View {
     /// Skip is the explicit way past details that are out of range: it drops only those, so going back
     /// shows exactly what will be used.
     private func skip() {
-        if step == 1 {
-            if inputs.heightCm == nil { height = nil }
-            if inputs.weightKg == nil { weight = nil }
-            if inputs.birthYear == nil { birthYear = nil }
+        // Resign first: a field still being edited commits its text when it loses focus, which would
+        // bring an out-of-range value back after it was cleared.
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+        let from = step
+        Task { @MainActor in
+            if from == 1 {
+                if inputs.heightCm == nil { height = nil }
+                if inputs.weightKg == nil { weight = nil }
+                if inputs.birthYear == nil { birthYear = nil }
+            }
+            go(to: from + 1)
         }
-        go(to: step + 1)
     }
 
     private var primaryTitle: String {

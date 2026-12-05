@@ -109,8 +109,12 @@ nonisolated enum ProfileLimits {
         1920...(currentYear - 10)
     }
 
-    static let heightProblem = "Height should be between 100 and 250 cm."
-    static let weightProblem = "Weight should be between 30 and 300 kg."
+    static var heightProblem: String {
+        "Height should be between \(Int(heightCm.lowerBound)) and \(Int(heightCm.upperBound)) cm."
+    }
+    static var weightProblem: String {
+        "Weight should be between \(Int(weightKg.lowerBound)) and \(Int(weightKg.upperBound)) kg."
+    }
 
     static func birthYearProblem(currentYear: Int = thisYear()) -> String {
         let years = birthYears(currentYear: currentYear)

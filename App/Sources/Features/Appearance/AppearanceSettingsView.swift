@@ -3,7 +3,7 @@ import SwiftUI
 /// Settings › Appearance: the colour theme, the typeface and the Today layout.
 ///
 /// The previews are drawn from each option's own values, so they are accurate before anything is
-/// applied. The choice is saved at once and the rest of the app is redrawn when Settings closes.
+/// applied. The pick is saved at once for the next launch and for widgets, and applied across the app when Settings closes.
 struct AppearanceSettingsView: View {
     @Environment(AppRouter.self) private var router
     @Environment(\.colorScheme) private var scheme
@@ -29,6 +29,7 @@ struct AppearanceSettingsView: View {
                         ForEach(AppTheme.allCases) { option in
                             Button {
                                 router.pendingTheme = option == AppearanceStore.theme ? nil : option
+                                AppearanceStore.save(option)
                                 Haptics.tap()
                             } label: {
                                 ThemeSwatch(theme: option, isSelected: option == theme, dark: scheme == .dark)
@@ -45,6 +46,7 @@ struct AppearanceSettingsView: View {
                         ForEach(AppTypeface.allCases) { option in
                             choiceRow(isSelected: option == typeface, isLast: option == AppTypeface.allCases.last) {
                                 router.pendingTypeface = option == AppearanceStore.typeface ? nil : option
+                                AppearanceStore.save(option)
                             } label: {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(option.title)
@@ -194,7 +196,7 @@ private struct ThemeSwatch: View {
     }
 }
 
-extension AppTheme {
+nonisolated extension AppTheme {
     /// One line on the theme's look. It names colours, so it follows the appearance the swatch is drawn
     /// in: "Warm paper" would contradict a dark preview.
     func summary(dark: Bool) -> String {

@@ -179,7 +179,7 @@ nonisolated enum MaintenanceCopy {
     /// Joins a number to its unit with a no-break space, so at large text sizes "2,600" never ends one
     /// line with "kcal" starting the next.
     static func tight(_ text: String) -> String {
-        text.replacing(/\ (kcal|kg|lb)\b/) { "\u{00A0}\($0.1)" }
+        text.replacing(/\ (kcal|kg|lb|st|g|cm|ml|L)\b/) { "\u{00A0}\($0.1)" }
     }
 
     static func headline(_ figures: EnergyFigures) -> String {

@@ -50,6 +50,7 @@ private struct SettingsForm: View {
     @State private var permission: ReminderScheduler.Permission = .undecided
 
     @State private var exportURL: URL?
+    @State private var keyRemovalFailed = false
     @State private var confirmingDelete = false
     @State private var confirmingDeleteAgain = false
     @State private var deleted = 0
@@ -108,7 +109,7 @@ private struct SettingsForm: View {
         // typing settle before the file is written.
         .task(id: ExportBuilder.profileRecord(profile)) {
             exportURL = nil
-            guard (try? await Task.sleep(for: .milliseconds(300))) != nil else { return }
+            guard (try? await Task.sleep(for: .seconds(1))) != nil else { return }
             exportURL = try? ExportBuilder.writeFile(from: context)
         }
         .sensoryFeedback(.success, trigger: recalculated)
@@ -193,7 +194,7 @@ private struct SettingsForm: View {
 
     private var targetsFooter: String {
         guard inputs.canCalculate else {
-            return "To recalculate, add a height between 100 and 250 cm above, and record a weigh-in."
+            return "To recalculate, add a height between \(Int(ProfileLimits.heightCm.lowerBound)) and \(Int(ProfileLimits.heightCm.upperBound))\u{00A0}cm above, and record a weigh-in."
         }
         if figures != nil {
             return "Recalculating shows what would change first. Calories start from the maintenance estimate above and your goal; protein and fat come from your latest weight. Fibre and water stay as they are."
@@ -455,6 +456,11 @@ private struct SettingsForm: View {
             Text("The export is one JSON file with your profile, weigh-ins, meals, workouts and custom foods. Everything is stored on this iPhone.")
         }
         .listRowBackground(Color.surface)
+        .alert("Your AI key could not be removed", isPresented: $keyRemovalFailed) {
+            Button("OK") { dismiss() }
+        } message: {
+            Text("Your other data is deleted. Remove the key in AI features.")
+        }
         .alert("This cannot be undone", isPresented: $confirmingDeleteAgain) {
             Button("Delete everything", role: .destructive, action: deleteEverything)
             Button("Cancel", role: .cancel) {}
@@ -468,10 +474,10 @@ private struct SettingsForm: View {
         TargetPreferences.clear()
         ReminderPlan.clear()
         AppStore.defaults.removeObject(forKey: "insightDismissedOn")
-        AIDataCleaner.removeAll()
+        let keysRemoved = AIDataCleaner.removeAll()
         Task { await ReminderScheduler.removeAll() }
         deleted += 1
-        dismiss()
+        if keysRemoved { dismiss() } else { keyRemovalFailed = true }
     }
 
     // MARK: - About

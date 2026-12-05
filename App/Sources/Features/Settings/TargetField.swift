@@ -6,7 +6,7 @@ enum SettingsFocus: Hashable {
     case target(TargetLimits.Field)
 }
 
-extension Format {
+nonisolated extension Format {
     /// ("1.25", "L") or ("750", "ml"), so a view can style the unit apart from the number.
     static func waterParts(ml: Int) -> (value: String, unit: String) {
         ml >= 1000 ? ((Double(ml) / 1000).formatted(.number.precision(.fractionLength(0...2))), "L") : ("\(ml)", "ml")
@@ -51,7 +51,6 @@ struct TargetField: View {
                         .foregroundStyle(.secondary)
                         .contentShape(.rect)
                         .onTapGesture { focus.wrappedValue = .target(field) }
-                        .accessibilityHidden(true)
                 }
             }
             if let notice {
@@ -102,6 +101,26 @@ struct TargetField: View {
     }
 }
 
+/// The decisions behind ProfileNumberField, free of the view so they can be tested.
+nonisolated enum ProfileEntry {
+    /// "180." is a number in progress, not a typo. Decimals round to one place, whole numbers to an integer.
+    static func parse(_ text: String, allowsDecimal: Bool) -> Double? {
+        var trimmed = text.trimmingCharacters(in: .whitespaces)
+        while let last = trimmed.last, last == "." || last == "," { trimmed.removeLast() }
+        guard let number = try? Double(trimmed, format: .number) else { return nil }
+        return allowsDecimal ? (number * 10).rounded() / 10 : number.rounded()
+    }
+
+    /// What a committed entry becomes: empty clears, in range saves, anything else restores `original`
+    /// and is flagged as rejected.
+    static func resolve(text: String, original: Double?, range: ClosedRange<Double>,
+                        allowsDecimal: Bool) -> (value: Double?, rejected: Bool) {
+        if text.trimmingCharacters(in: .whitespaces).isEmpty { return (nil, false) }
+        if let number = parse(text, allowsDecimal: allowsDecimal), range.contains(number) { return (number, false) }
+        return (original, true)
+    }
+}
+
 /// An optional body detail such as height or birth year. In-range values are saved as typed, so closing
 /// the sheet mid-edit keeps them. On commit an out-of-range entry is not saved (clamping 18 cm to 100 cm
 /// would be just as wrong): the field goes back to what it held before and says why. Clearing the field
@@ -143,7 +162,6 @@ struct ProfileNumberField: View {
                             .foregroundStyle(.secondary)
                             .contentShape(.rect)
                             .onTapGesture { focus.wrappedValue = focusID }
-                            .accessibilityHidden(true)
                     }
                 }
             }
@@ -173,13 +191,7 @@ struct ProfileNumberField: View {
         .sensoryFeedback(.warning, trigger: rejectCount)
     }
 
-    private func parse(_ text: String) -> Double? {
-        var trimmed = text.trimmingCharacters(in: .whitespaces)
-        // "180." is a number in progress, not a typo.
-        while let last = trimmed.last, last == "." || last == "," { trimmed.removeLast() }
-        guard let number = try? Double(trimmed, format: .number) else { return nil }
-        return allowsDecimal ? (number * 10).rounded() / 10 : number.rounded()
-    }
+    private func parse(_ text: String) -> Double? { ProfileEntry.parse(text, allowsDecimal: allowsDecimal) }
 
     private func display(_ number: Double?) -> String {
         guard let number else { return "" }
@@ -188,12 +200,9 @@ struct ProfileNumberField: View {
     }
 
     private func commit() {
-        if text.trimmingCharacters(in: .whitespaces).isEmpty {
-            value = nil
-        } else if let number = parse(text), range.contains(number) {
-            value = number
-        } else {
-            value = original
+        let result = ProfileEntry.resolve(text: text, original: original, range: range, allowsDecimal: allowsDecimal)
+        value = result.value
+        if result.rejected {
             rejected = true
             rejectCount += 1
             AccessibilityNotification.Announcement("\(problem) Your entry was not saved.").post()
