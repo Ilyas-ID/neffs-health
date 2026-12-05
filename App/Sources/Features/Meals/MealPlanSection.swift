@@ -148,28 +148,28 @@ struct MealPlanSection: View {
             let eaten = plan.logs.map(\.nutrition).total()
             let planned = plan.open.map(\.nutrition).total()
             let rest = day < Date.now.dayStart ? "planned but not logged" : "still planned"
-            return "\(Format.kcal(eaten.kcal)) kcal eaten, \(Format.kcal(planned.kcal)) kcal \(rest)"
+            return "\(Format.kcal(eaten.kcal))\u{00A0}kcal eaten, \(Format.kcal(planned.kcal))\u{00A0}kcal \(rest)"
         }
 
         // Only planned (future days, or today before the first log): talk about the plan, never about
         // what is left.
         if plan.logs.isEmpty {
             switch status {
-            case .over: return "Plan is \(Format.kcal(-kcalLeft)) kcal over target"
-            case .onTarget: return proteinLeft <= 0 ? "Plan is right on target" : "Plan is \(Format.grams(proteinLeft)) g short on protein"
+            case .over: return "Plan is \(Format.kcal(-kcalLeft))\u{00A0}kcal over target"
+            case .onTarget: return proteinLeft <= 0 ? "Plan is right on target" : "Plan is \(Format.grams(proteinLeft))\u{00A0}g short on protein"
             case .left:
-                if proteinLeft <= 0 { return "Plan covers protein, \(Format.kcal(kcalLeft)) kcal under target" }
-                return "Plan is \(Format.kcal(kcalLeft)) kcal and \(Format.grams(proteinLeft)) g of protein short of target"
+                if proteinLeft <= 0 { return "Plan covers protein, \(Format.kcal(kcalLeft))\u{00A0}kcal under target" }
+                return "Plan is \(Format.kcal(kcalLeft))\u{00A0}kcal and \(Format.grams(proteinLeft))\u{00A0}g of protein short of target"
             }
         }
 
         // Everything eaten: the total is exactly Today's, so use Today's words and rule.
         switch status {
-        case .over: return "\(Format.kcal(-kcalLeft)) kcal over target, with \(Format.grams(total.protein)) g of protein"
-        case .onTarget: return proteinLeft <= 0 ? "Right on target" : "\(Format.grams(proteinLeft)) g of protein to go"
+        case .over: return "\(Format.kcal(-kcalLeft))\u{00A0}kcal over target, with \(Format.grams(total.protein))\u{00A0}g of protein"
+        case .onTarget: return proteinLeft <= 0 ? "Right on target" : "\(Format.grams(proteinLeft))\u{00A0}g of protein to go"
         case .left:
-            if proteinLeft <= 0 { return "Protein target met, with \(Format.kcal(kcalLeft)) kcal still to go" }
-            return "\(Format.kcal(kcalLeft)) kcal and \(Format.grams(proteinLeft)) g of protein to go"
+            if proteinLeft <= 0 { return "Protein target met, with \(Format.kcal(kcalLeft))\u{00A0}kcal still to go" }
+            return "\(Format.kcal(kcalLeft))\u{00A0}kcal and \(Format.grams(proteinLeft))\u{00A0}g of protein to go"
         }
     }
 

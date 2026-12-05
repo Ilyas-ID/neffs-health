@@ -9,7 +9,10 @@ import Testing
 @Suite struct W1TodayMealsTests {
     private let day = Date(timeIntervalSince1970: 1_800_000_000).dayStart
 
-    private func makeContext() -> ModelContext { AppStore.makeContainer(inMemory: true).mainContext }
+    // Held for the life of the suite instance: a context does not keep its container alive.
+    private let container = AppStore.makeContainer(inMemory: true)
+
+    private func makeContext() -> ModelContext { container.mainContext }
 
     private func makeFood(_ name: String, kcal: Double, protein: Double, in context: ModelContext) -> Food {
         let food = Food(name: name, per100g: Nutrition(kcal: kcal, protein: protein), isCustom: false)
@@ -44,7 +47,7 @@ import Testing
 
         #expect(!plan.isEaten)
         #expect(context.foodLogs(on: day).isEmpty)
-        #expect(TodayMealItem.ordered(logs: [], plans: [plan]).map(\.id) == [plan.persistentModelID])
+        #expect(TodayMealItem.ordered(logs: context.foodLogs(on: day), plans: [plan]).map(\.id) == [plan.persistentModelID])
         // And it can be logged again, once.
         #expect(context.markEaten(plan) != nil)
         #expect(context.foodLogs(on: day).count == 1)

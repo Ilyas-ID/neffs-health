@@ -20,6 +20,7 @@ struct LogFoodSheet: View {
     @Query(filter: #Predicate<Food> { !$0.isArchived }, sort: \Food.name) private var foods: [Food]
     @Query private var planned: [PlannedMeal]
     @Query private var recentLogs: [FoodLog]
+    @Query private var dayLogs: [FoodLog]
 
     private enum OnlineState: Equatable {
         case idle, searching, results([FoodProduct]), failed(String)
@@ -30,6 +31,7 @@ struct LogFoodSheet: View {
         _slot = State(initialValue: slot)
         let start = day.dayStart
         _planned = Query(filter: #Predicate<PlannedMeal> { $0.day == start }, sort: \.order)
+        _dayLogs = Query(filter: #Predicate<FoodLog> { $0.day == start })
         var recent = FetchDescriptor<FoodLog>(sortBy: [SortDescriptor(\.loggedAt, order: .reverse)])
         recent.fetchLimit = 200
         _recentLogs = Query(recent)
@@ -83,7 +85,8 @@ struct LogFoodSheet: View {
     private var browseSections: some View {
         quickActions
 
-        let dueToday = planned.filter { $0.slot == slot && !$0.isEaten && $0.meal != nil }
+        let ids = Set(dayLogs.map(\.persistentModelID))
+        let dueToday = planned.filter { $0.slot == slot && $0.isOpen(given: ids) }
         if !dueToday.isEmpty {
             section("Planned") {
                 ForEach(dueToday) { plan in
@@ -480,7 +483,7 @@ struct LogFoodSheet: View {
 
     private func logPlanned(_ plan: PlannedMeal, meal: Meal) {
         let undo = LogSession.UndoState(mealTimesLogged: meal.timesLogged, mealLastLoggedAt: .some(meal.lastLoggedAt), meal: meal)
-        guard let entry = context.markEaten(plan) else { return }
+        guard let entry = context.logPlanned(plan) else { return }
         finish(entry, "Logged \(meal.name)", planned: plan, undo: undo)
     }
 

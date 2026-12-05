@@ -51,52 +51,46 @@ struct MealEditorView: View {
     var body: some View {
         NavigationStack {
             ScrollViewReader { proxy in
-            Form {
-                details
-                suits
-                ingredients
-                totals
-                method
-            }
-            .scrollContentBackground(.hidden)
-            .screenBackground()
-            .scrollDismissesKeyboard(.interactively)
-            .environment(\.editMode, $editMode)
-            .navigationTitle(title)
-            .navigationBarTitleDisplayMode(.inline)
-            // One stable focus for the whole form: it can bring the row being edited into view and keep
-            // a single Done key, instead of each row owning its own.
-            .onChange(of: focus) { _, field in
-                guard let field else { return }
-                withAnimation(.snappy) { proxy.scrollTo(field.rowID, anchor: Self.focusedRowAnchor) }
-            }
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel", systemImage: "xmark") {
-                        if hasChanges { isConfirmingDiscard = true } else { dismiss() }
+                Form {
+                    details
+                    suits
+                    ingredients
+                    totals
+                    method
+                }
+                .scrollContentBackground(.hidden)
+                .screenBackground()
+                .scrollDismissesKeyboard(.interactively)
+                .environment(\.editMode, $editMode)
+                .navigationTitle(title)
+                .navigationBarTitleDisplayMode(.inline)
+                // One stable focus for the whole form: it can bring the row being edited into view and keep
+                // a single Done key, instead of each row owning its own.
+                .onChange(of: focus) { _, field in
+                    guard let field else { return }
+                    withAnimation(.snappy) { proxy.scrollTo(field.rowID, anchor: Self.focusedRowAnchor) }
+                }
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Cancel") {
+                            if hasChanges { isConfirmingDiscard = true } else { dismiss() }
+                        }
+                        // Attached here so the question appears from the button that raised it.
+                        .confirmationDialog("Discard your changes?", isPresented: $isConfirmingDiscard,
+                                            titleVisibility: .visible) {
+                            Button("Discard changes", role: .destructive) { dismiss() }
+                            Button("Keep editing", role: .cancel) {}
+                        }
                     }
-                    // Attached here so the question appears from the button that raised it.
-                    .confirmationDialog("Discard your changes?", isPresented: $isConfirmingDiscard,
-                                        titleVisibility: .visible) {
-                        Button("Discard changes", role: .destructive) { dismiss() }
-                        Button("Keep editing", role: .cancel) {}
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Save", action: save)
+                            .disabled(!draft.canSave)
+                    }
+                    ToolbarItemGroup(placement: .keyboard) {
+                        Spacer()
+                        Button("Done") { focus = nil }
                     }
                 }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(action: save) {
-                        // The prominent fill is the brand colour, which is light in dark mode in every
-                        // theme, so the tick takes onBrand like every other brand-filled control.
-                        Label("Save", systemImage: "checkmark")
-                            .foregroundStyle(draft.canSave ? Color.onBrand : Color.inkTertiary)
-                    }
-                    .buttonStyle(.glassProminent)
-                    .disabled(!draft.canSave)
-                }
-                ToolbarItemGroup(placement: .keyboard) {
-                    Spacer()
-                    Button("Done") { focus = nil }
-                }
-            }
             }
         }
         // Unsaved work should not vanish on a stray swipe; with nothing changed the sheet swipes away.

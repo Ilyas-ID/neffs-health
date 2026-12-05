@@ -148,7 +148,6 @@ enum MealLibrary {
     }
 }
 
-/// Display names for the tags stored on meals.
 extension Meal {
     /// The tags to show: see `MealLibrary.displayTags`.
     var displayTags: [String] {
@@ -156,6 +155,7 @@ extension Meal {
     }
 }
 
+/// Display names for the tags stored on meals.
 nonisolated enum MealTag {
     static func title(for tag: String) -> String {
         switch tag {

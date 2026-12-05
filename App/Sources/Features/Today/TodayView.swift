@@ -148,13 +148,13 @@ private struct TodayDayContent: View {
         // The same rule the ring, tiles and widget use, so the sentence never contradicts them.
         switch EnergyStatus(eaten: eaten.kcal, target: targets.kcal) {
         case .over:
-            return "\(Format.kcal(-kcalLeft)) kcal over target, with \(Format.grams(eaten.protein)) g of protein."
+            return "\(Format.kcal(-kcalLeft))\u{00A0}kcal over target, with \(Format.grams(eaten.protein))\u{00A0}g of protein."
         case .onTarget:
             if proteinLeft <= 0 { return day.isToday ? "Right on target today." : "Right on target." }
-            return "\(Format.grams(proteinLeft)) g of protein to go."
+            return "\(Format.grams(proteinLeft))\u{00A0}g of protein to go."
         case .left:
-            if proteinLeft <= 0 { return "Protein target met, with \(Format.kcal(kcalLeft)) kcal still to go." }
-            return "\(Format.kcal(kcalLeft)) kcal and \(Format.grams(proteinLeft)) g of protein to go."
+            if proteinLeft <= 0 { return "Protein target met, with \(Format.kcal(kcalLeft))\u{00A0}kcal still to go." }
+            return "\(Format.kcal(kcalLeft))\u{00A0}kcal and \(Format.grams(proteinLeft))\u{00A0}g of protein to go."
         }
     }
 

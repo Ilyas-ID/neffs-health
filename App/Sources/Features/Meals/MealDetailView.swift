@@ -27,12 +27,15 @@ struct MealDetailView: View {
     @State private var plannedTick = 0
     @State private var showsPlanned = false
     @State private var wasDeleted = false
+    @Query private var planDayLogs: [FoodLog]
 
     init(meal: Meal, day: Date = Date.now.dayStart, slot: MealSlot? = nil, servings: Double = 1, plan: PlannedMeal? = nil) {
         self.meal = meal
         self.plan = plan
         self.day = day
         self.slot = slot
+        let start = (plan?.day ?? day).dayStart
+        _planDayLogs = Query(filter: #Predicate<FoodLog> { $0.day == start })
         _servings = State(initialValue: min(max(servings, 0.5), 4))
         _logSlot = State(initialValue: slot ?? .preferred(among: meal.slots))
         // Food cannot be logged ahead of time: opened from a future day, logging means today.
@@ -45,7 +48,7 @@ struct MealDetailView: View {
     /// After it is logged or removed, or the page moves to a duplicate, the usual actions return.
     private var openPlan: PlannedMeal? {
         guard let plan, plan.modelContext != nil, !plan.isDeleted,
-              plan.log == nil, plan.meal == shown else { return nil }
+              plan.isOpen(given: Set(planDayLogs.map(\.persistentModelID))), plan.meal == shown else { return nil }
         return plan
     }
     private var nutrition: Nutrition { shown.nutrition.scaled(by: servings) }

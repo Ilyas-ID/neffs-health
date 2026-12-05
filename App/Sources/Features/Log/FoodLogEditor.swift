@@ -255,8 +255,7 @@ struct FoodLogEditor: View {
         dismiss()
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(500))
-            container.delete(target)
-            container.saveQuietly()
+            container.deleteLog(target)
         }
     }
 }
