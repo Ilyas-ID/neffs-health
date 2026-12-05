@@ -111,8 +111,21 @@ nonisolated struct EnergyReading: Equatable, Sendable {
     }
 }
 
+extension Nutrition {
+    /// The amounts as rows show them: whole kcal, grams at the precision `Format.grams` uses.
+    /// Totals are built from these so a day always equals the sum of its slots, and a slot the sum of its rows.
+    nonisolated var displayRounded: Nutrition {
+        func grams(_ v: Double) -> Double { abs(v) >= 10 ? v.rounded() : (v * 10).rounded() / 10 }
+        return Nutrition(kcal: kcal.rounded(), protein: grams(protein), carbs: grams(carbs), fat: grams(fat),
+                         fibre: grams(fibre), sugars: sugars, satFat: satFat, salt: salt)
+    }
+}
+
 extension Sequence where Element == Nutrition {
     nonisolated func total() -> Nutrition { reduce(.zero, +) }
+
+    /// Sum of the displayed (rounded) amounts, for any total shown next to its parts.
+    nonisolated func displayTotal() -> Nutrition { map(\.displayRounded).reduce(.zero, +) }
 }
 
 nonisolated enum MealSlot: String, Codable, CaseIterable, Identifiable, Sendable {
@@ -134,7 +147,7 @@ nonisolated enum MealSlot: String, Codable, CaseIterable, Identifiable, Sendable
         case .breakfast: "sunrise"
         case .lunch: "sun.max"
         case .dinner: "moon.stars"
-        case .snack: "leaf"
+        case .snack: "popcorn"
         }
     }
 
@@ -168,6 +181,26 @@ nonisolated enum FoodCategory: String, Codable, CaseIterable, Identifiable, Send
         case .drink: "Drinks"
         case .snack: "Snacks"
         case .other: "Other"
+        }
+    }
+
+    /// The tile symbol when a food's name gives nothing more specific. SF Symbols has no meat, egg, bread
+    /// or soup glyph, so a mixed group such as meat, fish and eggs gets the neutral fork and knife
+    /// rather than a glyph that is wrong for most of its foods. No symbol is shared with a meal slot.
+    var symbol: String {
+        switch self {
+        case .protein: "fork.knife"
+        case .grain: "basket"
+        case .veg: "carrot"
+        case .fruit: "leaf"
+        case .dairy: "mug"
+        case .legume: "circle.grid.2x2"
+        case .fat: "drop"
+        case .nutSeed: "bag"
+        case .sauce: "frying.pan"
+        case .drink: "cup.and.saucer"
+        case .snack: "birthday.cake"
+        case .other: "fork.knife"
         }
     }
 }

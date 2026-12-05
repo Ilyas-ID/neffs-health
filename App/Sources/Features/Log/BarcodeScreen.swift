@@ -22,6 +22,7 @@ struct BarcodeScreen: View {
 
     @State private var phase: Phase = .checking
     @State private var typedCode = ""
+    @State private var typedProblem: BarcodeNumber.Problem?
     @FocusState private var typingFocused: Bool
 
     var body: some View {
@@ -40,9 +41,18 @@ struct BarcodeScreen: View {
             }
         }
         .screenBackground()
-        .navigationTitle("Scan barcode")
+        .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
         .task { await prepareScanner() }
+    }
+
+    private var title: String {
+        switch phase {
+        case .typing: "Enter barcode"
+        // "Scan barcode" stays during the check, so a device with a camera does not flash "Enter barcode".
+        case .looking, .failed: scannerUnavailable ? "Enter barcode" : "Scan barcode"
+        case .checking, .scanning: "Scan barcode"
+        }
     }
 
     // MARK: Scanner
@@ -67,10 +77,11 @@ struct BarcodeScreen: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Space.m) {
                 Text(scannerUnavailable
-                     ? "Camera scanning is not available here. Type the number printed under the barcode."
-                     : "Type the number printed under the barcode.")
-                    .font(.title3.weight(.medium))
-                    .foregroundStyle(.ink)
+                     ? "Camera scanning is not available here. Type the 8, 12 or 13 digit number printed under the barcode."
+                     : "Type the 8, 12 or 13 digit number printed under the barcode.")
+                    .font(.body)
+                    .foregroundStyle(.inkSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
                 TextField("Barcode number", text: $typedCode)
                     .keyboardType(.numberPad)
                     .font(.metric)
@@ -82,10 +93,27 @@ struct BarcodeScreen: View {
                     .onChange(of: typedCode) { _, new in
                         let digits = new.filter(\.isNumber)
                         if digits != new { typedCode = digits }
+                        typedProblem = nil
                     }
-                Button("Look up") { lookUp(typedCode) }
-                    .buttonStyle(.primary)
-                    .disabled(typedCode.filter(\.isNumber).count < 6)
+                if let typedProblem {
+                    Label(typedProblem == .checkDigit
+                          ? "That number does not add up. Check the digits against the pack."
+                          : "Barcodes have 8, 12 or 13 digits.",
+                          systemImage: "exclamationmark.circle")
+                        .font(.footnote)
+                        .foregroundStyle(.inkSecondary)
+                }
+                // Checked on tap rather than per keystroke: every valid length is a prefix of a longer one.
+                Button("Look up") {
+                    let digits = typedCode.filter(\.isNumber)
+                    if let problem = BarcodeNumber.problem(digits) {
+                        withAnimation(.snappy) { typedProblem = problem }
+                    } else {
+                        lookUp(digits)
+                    }
+                }
+                .buttonStyle(.primary)
+                .disabled(typedCode.filter(\.isNumber).count < 8)
                 if scannerCanRetry {
                     Button("Use the camera") { Task { await prepareScanner() } }
                         .font(.subheadline.weight(.semibold))
@@ -113,7 +141,7 @@ struct BarcodeScreen: View {
     private func failed(code: String, message: String, canCreate: Bool) -> some View {
         VStack(spacing: Space.l) {
             ContentUnavailableView {
-                Label("Could not find it", systemImage: "barcode.viewfinder")
+                Label(canCreate ? "No product for \(code)" : "Could not look it up", systemImage: "barcode.viewfinder")
             } description: {
                 Text(message)
             }
@@ -125,7 +153,7 @@ struct BarcodeScreen: View {
                     Button("Try again") { lookUp(code) }
                         .buttonStyle(.primary)
                 }
-                Button("Scan another") { Task { await prepareScanner(forcingTyping: scannerUnavailable) } }
+                Button(scannerUnavailable ? "Change the number" : "Scan another") { Task { await prepareScanner(forcingTyping: scannerUnavailable) } }
                     .buttonStyle(.secondary)
             }
             .padding(.horizontal, Space.screen)

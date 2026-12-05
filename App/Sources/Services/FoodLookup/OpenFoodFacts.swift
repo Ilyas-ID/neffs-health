@@ -11,6 +11,8 @@ nonisolated struct FoodProduct: Hashable, Sendable, Identifiable {
     var isComplete: Bool
     var servingGrams: Double?
     var servingLabel: String?
+    /// Guessed from Open Food Facts' category tags, so rows and the saved food get a fitting icon.
+    var category: FoodCategory = .other
 
     var id: String { code }
 }
@@ -53,8 +55,9 @@ nonisolated enum OpenFoodFactsMapper {
         let rawName = (text(json["product_name"]) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         // Products with no name at all cannot be recognised in a list.
         guard !rawName.isEmpty || !code.isEmpty else { return nil }
-        let brand = (text(json["brands"]) ?? "")
-            .split(separator: ",").first.map { $0.trimmingCharacters(in: .whitespaces) } ?? ""
+        let brand = ProductText.brand((text(json["brands"]) ?? "")
+            .split(separator: ",").first.map { $0.trimmingCharacters(in: .whitespaces) } ?? "")
+        let name = ProductText.name(rawName, brand: brand)
 
         let n = json["nutriments"] as? [String: Any] ?? [:]
         let kcal = energyKcal(n)
@@ -82,13 +85,36 @@ nonisolated enum OpenFoodFactsMapper {
         let label = text(json["serving_size"])?.trimmingCharacters(in: .whitespacesAndNewlines)
         return FoodProduct(
             code: code,
-            name: rawName.isEmpty ? "Unnamed product" : rawName,
+            name: name.isEmpty ? "Unnamed product" : name,
             brand: brand,
             per100g: nutrition,
             isComplete: complete,
             servingGrams: serving,
-            servingLabel: (label?.isEmpty == false) ? label : nil
+            servingLabel: (label?.isEmpty == false) ? label : nil,
+            category: category(forTags: json["categories_tags"] as? [String] ?? [])
         )
+    }
+
+    /// First match wins, so specific groups come before broad ones: butter is fat before it is dairy, and
+    /// an oat drink is a drink before it is a cereal. Tags are matched whole, never as substrings, because
+    /// "en:plant-based-foods-and-beverages" contains "beverages".
+    static let categoryRules: [(category: FoodCategory, tags: Set<String>)] = [
+        (.fat, ["en:fats", "en:vegetable-oils", "en:olive-oils", "en:butters"]),
+        (.dairy, ["en:dairies", "en:milks", "en:cheeses", "en:yogurts", "en:creams", "en:fermented-milk-products"]),
+        (.drink, ["en:beverages", "en:plant-based-beverages", "en:waters", "en:fruit-juices", "en:sodas", "en:coffees", "en:teas"]),
+        (.nutSeed, ["en:nuts", "en:seeds", "en:nuts-and-their-products", "en:nut-butters"]),
+        (.sauce, ["en:sauces", "en:condiments", "en:dressings"]),
+        (.legume, ["en:legumes", "en:legumes-and-their-products", "en:pulses", "en:tofu"]),
+        (.protein, ["en:meats", "en:poultries", "en:fishes", "en:seafood", "en:eggs", "en:meat-alternatives"]),
+        (.snack, ["en:snacks", "en:sweet-snacks", "en:salty-snacks", "en:confectioneries", "en:biscuits-and-cakes", "en:chocolates"]),
+        (.grain, ["en:cereals-and-potatoes", "en:cereals-and-their-products", "en:breads", "en:pastas", "en:rices", "en:breakfast-cereals"]),
+        (.fruit, ["en:fruits", "en:fruits-based-foods", "en:dried-fruits"]),
+        (.veg, ["en:vegetables", "en:vegetables-based-foods"]),
+    ]
+
+    static func category(forTags tags: [String]) -> FoodCategory {
+        let set = Set(tags)
+        return categoryRules.first { !$0.tags.isDisjoint(with: set) }?.category ?? .other
     }
 
     /// kcal per 100 g, converting from kJ when only that is given.
@@ -139,9 +165,59 @@ nonisolated enum OpenFoodFactsMapper {
     }
 }
 
+/// Open Food Facts text is typed by volunteers or copied from packs. Shouting text is calmed; mixed case
+/// is left alone, because its capitals are usually deliberate.
+nonisolated enum ProductText {
+    static let keepUpper: Set<String> = ["UK", "UHT", "BBQ", "XL", "MSC", "RSPCA", "PGI", "PDO", "IPA", "USA", "B12", "D3"]
+
+    static func name(_ raw: String, brand: String) -> String {
+        let t = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard t.filter(\.isLetter).count >= 4 else { return t }
+        if t == t.lowercased() {
+            return restoringBrand(in: capitalisingFirst(t), brand: brand)
+        }
+        guard t == t.uppercased() else { return t }
+        // One short all-capital word is more likely an acronym than shouting.
+        if !t.contains(" "), t.filter(\.isLetter).count <= 4 { return t }
+        var calmed = t.lowercased(with: Locale(identifier: "en_GB"))
+            .split(separator: " ", omittingEmptySubsequences: false)
+            .map { word -> String in
+                let bare = word.trimmingCharacters(in: .punctuationCharacters).uppercased()
+                return keepUpper.contains(bare) ? word.uppercased() : String(word)
+            }
+            .joined(separator: " ")
+        calmed = restoringBrand(in: calmed, brand: brand)
+        return capitalisingFirst(calmed)
+    }
+
+    static func brand(_ raw: String) -> String {
+        let t = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !t.isEmpty else { return t }
+        if t == t.lowercased() { return t.capitalized(with: Locale(identifier: "en_GB")) }
+        guard t == t.uppercased() else { return t }
+        return t.split(separator: " ", omittingEmptySubsequences: false)
+            .map { word -> String in
+                let letters = word.allSatisfy(\.isLetter)
+                return letters && word.count > 3 ? word.capitalized(with: Locale(identifier: "en_GB")) : String(word)
+            }
+            .joined(separator: " ")
+    }
+
+    private static func capitalisingFirst(_ text: String) -> String {
+        guard let index = text.firstIndex(where: \.isLetter) else { return text }
+        return text.replacingCharacters(in: index...index, with: text[index].uppercased())
+    }
+
+    private static func restoringBrand(in text: String, brand: String) -> String {
+        guard !brand.isEmpty,
+              let range = text.range(of: brand, options: [.caseInsensitive, .diacriticInsensitive]) else { return text }
+        return text.replacingCharacters(in: range, with: brand)
+    }
+}
+
 /// Small client for Open Food Facts. It only builds requests and maps responses; it holds no state.
 nonisolated struct OpenFoodFactsClient: Sendable {
-    static let fields = "code,product_name,brands,nutriments,serving_quantity,serving_size"
+    static let fields = "code,product_name,brands,nutriments,serving_quantity,serving_size,categories_tags"
     static let userAgent = "NeffsHealth/0.1 (iOS)"
 
     var session: URLSession = .shared

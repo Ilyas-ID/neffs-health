@@ -122,7 +122,7 @@ private struct FocusMealCard: View {
             card(image: MealImage(log: log), name: log.title, kcal: log.kcal, plan: nil) {
                 router.present(.editLog(log))
             }
-            .contextMenu { TodayLogActions(log: log) }
+            .todayLogContextMenu(log)
         case .planned(let plan):
             if let meal = plan.meal {
                 card(image: MealImage(meal: meal), name: meal.name, kcal: plan.nutrition.kcal, plan: plan) {

@@ -37,7 +37,7 @@ private extension ModelContext {
 
 extension TodayWidgetEntry: HealthWidgetEntry {
     @MainActor static func read(from context: ModelContext, at date: Date) -> Self {
-        Self(date: date, eaten: context.foodLogs(on: date).map(\.nutrition).total(),
+        Self(date: date, eaten: context.foodLogs(on: date).map(\.nutrition).displayTotal(),
              targets: context.widgetProfile.targets,
              gym: GymCheckInState(on: date, sessions: context.workouts(on: date).map(WidgetSession.init)))
     }

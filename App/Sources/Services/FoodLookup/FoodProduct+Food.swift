@@ -2,7 +2,8 @@ import Foundation
 import SwiftData
 
 extension FoodProduct {
-    /// A custom food holding this product's per-100 g nutrition, with its serving as a portion.
+    /// A custom food holding this product's per-100 g nutrition, with its serving as a portion and the
+    /// category guessed from Open Food Facts' tags.
     func makeFood() -> Food {
         var portions: [FoodPortion] = []
         if let servingGrams {
@@ -11,7 +12,7 @@ extension FoodProduct {
         return Food(
             name: name,
             brand: brand,
-            category: .other,
+            category: category,
             per100g: per100g,
             portions: portions,
             barcode: code.isEmpty ? nil : code,

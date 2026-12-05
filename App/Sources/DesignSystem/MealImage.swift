@@ -20,7 +20,7 @@ struct MealImage: View {
     }
 
     init(log: FoodLog) {
-        self.init(imageName: log.imageName, photo: log.photo, placeholderSymbol: log.slot.symbol)
+        self.init(imageName: log.imageName, photo: log.photo, placeholderSymbol: log.placeholderSymbol)
     }
 
     var body: some View {
@@ -51,4 +51,15 @@ enum Haptics {
     static func success() { UINotificationFeedbackGenerator().notificationOccurred(.success) }
     static func tap() { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
     static func firm() { UIImpactFeedbackGenerator(style: .medium).impactOccurred() }
+}
+
+extension FoodLog {
+    /// Stands in for a missing photo. A meal shows the same symbol it has in the library, a single food
+    /// its category, and anything typed in (quick add, estimates, mixes) a pencil. The slot is never used:
+    /// the card header or timeline caption around the row already says it.
+    var placeholderSymbol: String {
+        if source == .meal { return meal?.primarySlot.symbol ?? "fork.knife" }
+        if items.count == 1, let food = sortedItems.first?.food { return food.category.symbol }
+        return "pencil.line"
+    }
 }

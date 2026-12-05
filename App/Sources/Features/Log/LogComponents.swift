@@ -3,31 +3,64 @@ import UIKit
 
 // MARK: - Food helpers
 
-extension FoodCategory {
-    var symbol: String {
-        switch self {
-        case .protein: "fish"
-        case .grain: "basket"
-        case .veg: "carrot"
-        case .fruit: "leaf"
-        case .dairy: "mug"
-        case .legume: "circle.grid.2x2"
-        case .fat: "drop"
-        case .nutSeed: "bag"
-        case .sauce: "takeoutbag.and.cup.and.straw"
-        case .drink: "cup.and.saucer"
-        case .snack: "popcorn"
-        case .other: "fork.knife"
+nonisolated extension FoodCategory {
+    /// One food's tile symbol: a specific glyph when its name says what it is (fish, soup, crisps),
+    /// otherwise the category's. Whole words only, so "Cod" matches and "Coddled" does not.
+    static func tileSymbol(name: String, category: FoodCategory) -> String {
+        let words = name.lowercased().folding(options: .diacriticInsensitive, locale: nil)
+            .split { !$0.isLetter }.map(String.init)
+        // Plurals ("Prawns", "Sardines") match their singular.
+        let stems = Set(words + words.filter { $0.hasSuffix("s") }.map { String($0.dropLast()) })
+        switch category {
+        case .protein, .other:
+            if !stems.isDisjoint(with: seafood) || stems.contains(where: { $0.contains("fish") }) { return "fish" }
+        case .sauce:
+            if !stems.isDisjoint(with: soups) { return "cup.and.heat.waves" }
+        case .snack:
+            if !stems.isDisjoint(with: savourySnacks) { return "popcorn" }
+        default:
+            break
         }
+        return category.symbol
     }
+
+    private static let seafood: Set<String> = [
+        "anchovies", "anchovy", "bass", "bloater", "bream", "calamari", "carp", "caviar", "caviare", "clam",
+        "cockle", "cod", "coley", "crab", "crayfish", "dab", "dory", "eel", "flounder", "haddock", "hake",
+        "halibut", "herring", "hilsa", "hoki", "kipper", "langoustine", "ling", "lobster", "mackerel",
+        "mullet", "mussel", "octopus", "oyster", "pangasius", "pilchard", "plaice", "pollock", "pomfret",
+        "prawn", "roe", "rohu", "salmon", "sardine", "scallop", "scampi", "seafood", "shrimp", "skate",
+        "snapper", "sole", "sprat", "squid", "sushi", "taramasalata", "tilapia", "trout", "tuna", "turbot",
+        "whelk", "whitebait", "whiting", "winkle",
+    ]
+    private static let soups: Set<String> = ["soup", "broth", "gazpacho", "chowder", "bisque", "consomme"]
+    private static let savourySnacks: Set<String> = ["crisps", "popcorn", "pretzel", "tortilla"]
+}
+
+/// Joins list-caption fragments with a middle dot. Non-breaking spaces on both sides of the dot mean a
+/// wrapped caption breaks inside a fragment, never leaving a "·" at the end or start of a line.
+nonisolated enum LogCaption {
+    static let separator = "\u{00A0}·\u{00A0}"
+
+    static func join(_ parts: [String]) -> String {
+        parts.filter { !$0.isEmpty }.joined(separator: separator)
+    }
+
+    /// "110 g", with the number held to its unit.
+    static func grams(_ value: Double) -> String { "\(Format.grams(value))\u{00A0}g" }
 }
 
 nonisolated extension FoodPortion {
     /// The portion as captions and chips show it, with its weight stated once: "1 pot · 125 g", "100 g",
     /// "1 glass (200 ml) · 208 g". Seeded labels are sometimes only a weight ("100 g") or already carry it
     /// ("1 pot (125 g)"), and custom foods take free-text labels, so the check is made at display time.
-    var displayTitle: String {
-        let weight = "\(Format.grams(grams)) g"
+    var displayTitle: String { title(separator: " · ", space: " ") }
+
+    /// `displayTitle` for list captions: the dot and the number's unit never break across lines.
+    var captionTitle: String { title(separator: LogCaption.separator, space: "\u{00A0}") }
+
+    private func title(separator: String, space: String) -> String {
+        let weight = "\(Format.grams(grams))\(space)g"
         var name = label.trimmingCharacters(in: .whitespaces)
         // Drop a trailing "(N g)" when N is the portion's own weight. "(200 ml)" is kept: it is not the gram weight.
         if name.hasSuffix(")"), let open = name.lastIndex(of: "("),
@@ -37,7 +70,7 @@ nonisolated extension FoodPortion {
         }
         if name.isEmpty { return weight }
         if let stated = Self.statedGrams(name), abs(stated - grams) < 0.5 { return weight }
-        return "\(name) · \(weight)"
+        return "\(name)\(separator)\(weight)"
     }
 
     /// 125 for "125 g" or "125g"; nil for anything else, including "200 ml", "1 kg" and "1 slice".
@@ -53,14 +86,15 @@ extension Food {
     var defaultGrams: Double { portions.first?.grams ?? 100 }
 
     var defaultAmountLabel: String {
-        if let first = portions.first { return first.displayTitle }
-        return "100 g"
+        if let first = portions.first { return first.captionTitle }
+        return LogCaption.grams(100)
     }
 
     /// "Brand · qualifier" for list captions.
-    var captionText: String {
-        [brand, detail].filter { !$0.isEmpty }.joined(separator: " · ")
-    }
+    var captionText: String { LogCaption.join([brand, detail]) }
+
+    /// The tile symbol for this food: its name when that says more than the category does.
+    var tileSymbol: String { FoodCategory.tileSymbol(name: name, category: category) }
 }
 
 // MARK: - Thumbnails
@@ -71,6 +105,7 @@ struct FoodTile: View {
 
     init(symbol: String) { self.symbol = symbol }
     init(category: FoodCategory) { self.symbol = category.symbol }
+    init(food: Food) { self.symbol = food.tileSymbol }
 
     var body: some View {
         Color.sunken
@@ -100,9 +135,14 @@ struct MealThumb: View {
 
 /// Thumbnail, name, a caption and a nutrition line. The same metrics as the Today rows.
 struct LogRowLabel<Thumb: View>: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     var thumb: Thumb
     var title: String
     var caption: String?
+    /// The amount the nutrition line describes. It keeps a line of its own when the caption is long,
+    /// so it is never the part that gets cut off.
+    var amount: String?
     var nutrition: Nutrition?
     var warning: String?
 
@@ -115,13 +155,7 @@ struct LogRowLabel<Thumb: View>: View {
                     .foregroundStyle(.ink)
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
-                if let caption, !caption.isEmpty {
-                    Text(caption)
-                        .font(.footnote)
-                        .foregroundStyle(.inkSecondary)
-                        .lineLimit(2)
-                        .multilineTextAlignment(.leading)
-                }
+                captionView
                 if let nutrition {
                     NutritionLine(nutrition: nutrition)
                 }
@@ -135,6 +169,36 @@ struct LogRowLabel<Thumb: View>: View {
             Spacer(minLength: 0)
         }
         .contentShape(.rect)
+    }
+}
+
+extension LogRowLabel {
+    @ViewBuilder
+    fileprivate var captionView: some View {
+        let detail = caption ?? ""
+        if let amount, !amount.isEmpty {
+            if detail.isEmpty {
+                captionText(amount)
+            } else {
+                // One line when everything fits. Otherwise the detail wraps or truncates and the amount gets its own line.
+                ViewThatFits(in: .horizontal) {
+                    captionText(LogCaption.join([detail, amount])).lineLimit(1)
+                    VStack(alignment: .leading, spacing: 0) {
+                        captionText(detail).lineLimit(typeSize.isAccessibilitySize ? nil : 2)
+                        captionText(amount)
+                    }
+                }
+            }
+        } else if !detail.isEmpty {
+            captionText(detail).lineLimit(typeSize.isAccessibilitySize ? nil : 2)
+        }
+    }
+
+    private func captionText(_ string: String) -> some View {
+        Text(string)
+            .font(.footnote)
+            .foregroundStyle(.inkSecondary)
+            .multilineTextAlignment(.leading)
     }
 }
 
@@ -176,30 +240,35 @@ struct AmountField: View {
     @Binding var value: Double?
     var placeholder = "0"
     var maxFractionDigits = 1
+    /// Typing past this is refused rather than clamped, so the field never shows one number while holding another.
+    var maxValue: Double?
     @State private var text = ""
 
-    init(value: Binding<Double?>, placeholder: String = "0", maxFractionDigits: Int = 1) {
+    init(value: Binding<Double?>, placeholder: String = "0", maxFractionDigits: Int = 1, maxValue: Double? = nil) {
         _value = value
         self.placeholder = placeholder
         self.maxFractionDigits = maxFractionDigits
+        self.maxValue = maxValue
     }
 
     /// For amounts that are never "empty": zero shows as the placeholder.
-    init(amount: Binding<Double>, placeholder: String = "0", maxFractionDigits: Int = 1) {
+    init(amount: Binding<Double>, placeholder: String = "0", maxFractionDigits: Int = 1, maxValue: Double? = nil) {
         _value = Binding(
             get: { amount.wrappedValue },
             set: { amount.wrappedValue = $0 ?? 0 }
         )
         self.placeholder = placeholder
         self.maxFractionDigits = maxFractionDigits
+        self.maxValue = maxValue
     }
 
     var body: some View {
         TextField(placeholder, text: $text)
             .keyboardType(.decimalPad)
             .onAppear { text = Self.string(value, maxFractionDigits) }
-            .onChange(of: text) { _, new in
+            .onChange(of: text) { old, new in
                 let parsed = Self.parse(new)
+                if let maxValue, let parsed, !(0...maxValue).contains(parsed) { text = old; return }
                 if parsed != value { value = parsed }
             }
             .onChange(of: value) { _, new in
@@ -218,6 +287,19 @@ struct AmountField: View {
     static func string(_ value: Double?, _ digits: Int) -> String {
         guard let value, value != 0 else { return "" }
         return value.formatted(.number.precision(.fractionLength(0...digits)).grouping(.never))
+    }
+}
+
+extension View {
+    /// Number rows show "Protein … g" as separate pieces. VoiceOver gets one labelled text field,
+    /// with the unit spoken in full because "g" on its own is read as a letter.
+    func amountFieldLabel(_ title: String, unit: String) -> some View {
+        let spoken = switch unit {
+        case "kcal": "kilocalories"
+        case "g": "grams"
+        default: unit
+        }
+        return accessibilityLabel("\(title) in \(spoken)")
     }
 }
 
@@ -266,7 +348,9 @@ private struct KeyboardDoneBar: ViewModifier {
                 if keyboardShown {
                     HStack {
                         Spacer()
-                        Button("Done", action: Keyboard.dismiss)
+                        // An icon rather than "Done", so it never reads like a sheet's own Done in the navigation bar.
+                        Button("Hide keyboard", systemImage: "keyboard.chevron.compact.down", action: Keyboard.dismiss)
+                            .labelStyle(.iconOnly)
                             .buttonStyle(.glass)
                             .controlSize(.large)
                     }
@@ -341,6 +425,16 @@ private struct StackProbe: UIViewRepresentable {
 }
 
 extension Date {
+    /// The log the day belongs to, for use inside a sentence: "today's log", "your log for Sat 28 Nov".
+    /// Dates keep their capitals, so this is written out rather than made by lower-casing a title.
+    var logDayPhrase: String {
+        let calendar = Calendar.current
+        if isToday { return "today\u{2019}s log" }
+        if calendar.isDateInYesterday(self) { return "yesterday\u{2019}s log" }
+        if calendar.isDateInTomorrow(self) { return "tomorrow\u{2019}s log" }
+        return "your log for \(formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)))"
+    }
+
     /// "Yesterday" or "Sat 5 Dec" for the day a log belongs to.
     var relativeDayTitle: String {
         if isToday { return "Today" }

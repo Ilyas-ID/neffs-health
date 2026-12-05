@@ -76,6 +76,7 @@ struct TodayTimelineRows: View {
     let planned: [PlannedMeal]
     let unit: WeightUnit
     let now: Date
+    @State private var deleting: FoodLog?
 
     var body: some View {
         let events = TodayEvent.ordered(summary: summary, plans: planned, now: now)
@@ -94,7 +95,16 @@ struct TodayTimelineRows: View {
             .screenPadding()
             .swipeActions(edge: .trailing, allowsFullSwipe: false) { actions(event, swipe: true) }
             .contextMenu { actions(event, swipe: false) }
+            .confirmsLogDeletion(deleting, isPresented: deletionBinding(for: event))
         }
+    }
+
+    /// Only the row whose log is pending shows the question, so a single dialog is ever presented.
+    private func deletionBinding(for event: TodayEvent) -> Binding<Bool> {
+        Binding {
+            if case .meal(.logged(let log)) = event { return deleting == log }
+            return false
+        } set: { if !$0 { deleting = nil } }
     }
 
     private func rail(event: TodayEvent, first: Bool, last: Bool) -> some View {
@@ -185,7 +195,7 @@ struct TodayTimelineRows: View {
     @ViewBuilder private func actions(_ event: TodayEvent, swipe: Bool) -> some View {
         switch event {
         case .meal(.logged(let log)):
-            TodayLogActions(log: log)
+            TodayLogActions(log: log, inSwipe: swipe) { deleting = log }
         case .meal(.planned(let plan)):
             if swipe { TodayRemovePlanButton(plan: plan) } else { TodayPlanActions(plan: plan) }
             TodayLogPlanButton(plan: plan)

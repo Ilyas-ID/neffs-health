@@ -1,7 +1,7 @@
 import SwiftData
 import SwiftUI
 
-/// View and edit something already logged. Every change is saved as it is made.
+/// View and edit something already logged. Changes save as they are made; Cancel puts the entry back as it was when the editor opened.
 struct FoodLogEditor: View {
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
@@ -19,6 +19,8 @@ struct FoodLogEditor: View {
     @State private var confirmsDelete = false
     @State private var isRemoved = false
     @State private var savedAsMeal = false
+    @State private var original: FoodLogSnapshot
+    @State private var confirmsDiscard = false
 
     init(log: FoodLog) {
         self.log = log
@@ -29,7 +31,10 @@ struct FoodLogEditor: View {
         _protein = State(initialValue: log.protein)
         _carbs = State(initialValue: log.carbs)
         _fat = State(initialValue: log.fat)
+        _original = State(initialValue: FoodLogSnapshot(log))
     }
+
+    private var hasChanges: Bool { FoodLogSnapshot(log) != original }
 
     private var hasItems: Bool { !log.items.isEmpty }
     /// Only lead with a picture when there is a real one; an empty placeholder would just waste space.
@@ -47,6 +52,14 @@ struct FoodLogEditor: View {
                     .navigationTitle("Edit entry")
                     .navigationBarTitleDisplayMode(.inline)
                     .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button("Cancel") { if hasChanges { confirmsDiscard = true } else { dismiss() } }
+                                // Attached here so the question appears from the button that raised it.
+                                .confirmationDialog("Discard your changes?", isPresented: $confirmsDiscard, titleVisibility: .visible) {
+                                    Button("Discard changes", role: .destructive) { discardChanges() }
+                                    Button("Keep editing", role: .cancel) {}
+                                }
+                        }
                         ToolbarItem(placement: .confirmationAction) {
                             Button("Done") { dismiss() }
                         }
@@ -56,11 +69,6 @@ struct FoodLogEditor: View {
         .sheet(isPresented: $showsPicker) {
             FoodPickerView { food, grams in addItem(food, grams: grams) }
                 .tint(.brand)
-        }
-        .confirmationDialog("Delete this entry?", isPresented: $confirmsDelete, titleVisibility: .visible) {
-            Button("Delete entry", role: .destructive) { delete() }
-        } message: {
-            Text("It will be removed from \(day.relativeDayTitle.lowercased()). This cannot be undone.")
         }
     }
 
@@ -89,6 +97,9 @@ struct FoodLogEditor: View {
                     }
                 Picker("Meal", selection: Binding(get: { log.slot }, set: { log.slot = $0; context.saveQuietly() })) {
                     ForEach(MealSlot.allCases) { Label($0.title, systemImage: $0.symbol).tag($0) }
+                } currentValueLabel: {
+                    // The closed row shows the name alone, as every other picker does; the open menu keeps its icons.
+                    Text(log.slot.title)
                 }
                 DatePicker("Day", selection: $day, displayedComponents: .date)
                     .onChange(of: day) { _, new in
@@ -147,7 +158,14 @@ struct FoodLogEditor: View {
                     .foregroundStyle(savedAsMeal ? .inkSecondary : .brand)
                     .disabled(savedAsMeal)
                 }
-                Button("Delete entry", systemImage: "trash", role: .destructive) { confirmsDelete = true }.tint(.destructive)
+                Button("Delete entry", systemImage: "trash", role: .destructive) { confirmsDelete = true }
+                    .tint(.destructive)
+                    // Attached to the button so the question appears from the row that raised it, not mid-sheet.
+                    .confirmationDialog("Delete this entry?", isPresented: $confirmsDelete, titleVisibility: .visible) {
+                        Button("Delete entry", role: .destructive) { delete() }
+                    } message: {
+                        Text("It will be removed from \(day.logDayPhrase). This cannot be undone.")
+                    }
             }
             .listRowBackground(Color.surface)
         }
@@ -185,13 +203,19 @@ struct FoodLogEditor: View {
     private func totalRow(_ title: String, unit: String, value: Binding<Double?>, color: Color? = nil,
                           apply: @escaping (Double) -> Void) -> some View {
         HStack(spacing: Space.xs) {
-            if let color { Circle().fill(color).frame(width: 8, height: 8) }
+            // Every row reserves the dot's slot, so the labels share one leading edge.
+            Circle()
+                .fill(color ?? .clear)
+                .frame(width: Space.xs, height: Space.xs)
+                .accessibilityHidden(true)
             Text(title)
+                .accessibilityHidden(true)
             Spacer(minLength: Space.s)
             AmountField(value: value)
                 .multilineTextAlignment(.trailing)
                 .font(.metricSmall)
                 .frame(maxWidth: 110)
+                .amountFieldLabel(title, unit: unit)
                 .onChange(of: value.wrappedValue) { _, new in
                     apply(max(0, new ?? 0))
                     context.saveQuietly()
@@ -200,11 +224,17 @@ struct FoodLogEditor: View {
                 .font(.subheadline)
                 .foregroundStyle(.inkTertiary)
                 .frame(minWidth: 28, alignment: .leading)
+                .accessibilityHidden(true)
         }
-        .accessibilityElement(children: .combine)
     }
 
     // MARK: Changes
+
+    private func discardChanges() {
+        original.restore(log, in: context)
+        context.saveQuietly()
+        dismiss()
+    }
 
     private func addItem(_ food: Food, grams: Double) {
         // An online food is unsaved until an entry uses it.
@@ -304,6 +334,7 @@ private struct ItemRow: View {
             layout {
                 HStack(spacing: Space.xs) {
                     AmountField(value: $grams)
+                        .accessibilityLabel("Amount in grams")
                         .focused($amountFocused)
                         .multilineTextAlignment(.trailing)
                         .font(.metricSmall)
@@ -353,5 +384,52 @@ private struct ItemRow: View {
             return
         }
         onChange(amount)
+    }
+}
+
+/// The entry as it was when the editor opened. Edits save as they happen, so Cancel needs this to put
+/// everything back, including items that were added or swiped away.
+private struct FoodLogSnapshot: Equatable {
+    struct Item: Equatable {
+        let id: PersistentIdentifier
+        let name: String
+        let grams: Double
+        let nutrition: Nutrition
+        let order: Int
+        let food: Food?
+
+        static func == (a: Item, b: Item) -> Bool {
+            a.id == b.id && a.name == b.name && a.grams == b.grams && a.nutrition == b.nutrition && a.order == b.order
+        }
+    }
+
+    let title: String, slotRaw: String, day: Date, note: String, nutrition: Nutrition
+    let items: [Item]
+
+    init(_ log: FoodLog) {
+        title = log.title; slotRaw = log.slotRaw; day = log.day; note = log.note; nutrition = log.nutrition
+        items = log.sortedItems.map { Item(id: $0.persistentModelID, name: $0.name, grams: $0.grams,
+                                           nutrition: $0.nutrition, order: $0.order, food: $0.food) }
+    }
+
+    func restore(_ log: FoodLog, in context: ModelContext) {
+        log.title = title; log.slotRaw = slotRaw; log.day = day; log.note = note
+        let keep = Set(items.map(\.id))
+        for item in log.items where !keep.contains(item.persistentModelID) { context.delete(item) }
+        log.items.removeAll { !keep.contains($0.persistentModelID) }
+        let current = Dictionary(uniqueKeysWithValues: log.items.map { ($0.persistentModelID, $0) })
+        for saved in items {
+            if let item = current[saved.id] {
+                item.name = saved.name; item.grams = saved.grams; item.nutrition = saved.nutrition; item.order = saved.order
+            } else {
+                // The item was swiped away: bring it back.
+                let item = FoodLogItem(name: saved.name, grams: saved.grams, nutrition: saved.nutrition,
+                                       food: saved.food, order: saved.order)
+                context.insert(item)
+                item.log = log
+            }
+        }
+        // Set last so the total matches exactly what was there, for entries with or without items.
+        log.nutrition = nutrition
     }
 }
