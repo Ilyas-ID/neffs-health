@@ -134,12 +134,17 @@ private struct WeightEditor: View {
 
     @ViewBuilder private func comparison(kg: Double) -> some View {
         if let last = trend.last(where: { $0.day < date.dayStart }) {
-            let fragments = ["\(scale.offset(kg - last.weight)) from last reading", "\(scale.offset(kg - last.trend)) from trend"]
+            let fromLast = kg - last.weight
+            let fromTrend = kg - last.trend
+            let fragments = [
+                scale.isUnchanged(fromLast) ? "Same as your last reading" : "\(scale.offset(fromLast)) from last reading",
+                scale.isUnchanged(fromTrend) ? "on your trend" : "\(scale.offset(fromTrend)) from trend"
+            ]
             Text(fragments.joined(separator: " · "))
                 .font(.footnote).foregroundStyle(.inkSecondary)
                 .multilineTextAlignment(.center)
                 .contentTransition(.numericText())
-                .accessibilityLabel("Compared with \(last.day.formatted(date: .abbreviated, time: .omitted)). \(fragments.joined(separator: ". "))")
+                .accessibilityLabel("Compared with \(last.day.formatted(date: .abbreviated, time: .omitted)). \(fragments.joined(separator: ", "))")
         }
     }
 

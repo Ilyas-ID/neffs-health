@@ -186,14 +186,6 @@ nonisolated enum MaintenanceCopy {
         tight("Your data suggests maintenance of \(figures.maintenanceText) a day")
     }
 
-    static func confidenceWord(_ confidence: EnergyBalance.Confidence) -> String {
-        switch confidence {
-        case .low: "low"
-        case .fair: "fair"
-        case .good: "good"
-        }
-    }
-
     static func explanation(_ figures: EnergyFigures, unit: WeightUnit) -> String {
         let change = figures.trendChangeKg
         let scale = WeightScale(unit: unit)
@@ -203,7 +195,7 @@ nonisolated enum MaintenanceCopy {
         } else {
             movement = "your weight trend \(change > 0 ? "rose" : "fell") by about \(scale.magnitude(change))"
         }
-        return tight("Confidence: \(confidenceWord(figures.confidence)). You averaged \(figures.averageIntakeText) on \(figures.loggedDays) well-logged days, and \(movement) over the \(figures.spanDays) days.")
+        return tight("\(figures.confidenceText) You averaged \(figures.averageIntakeText) on \(figures.loggedDays) well-logged days, and \(movement) over the same \(figures.spanText).")
     }
 
     /// Target energy for the goal, worked from the rounded maintenance figure the user can see.

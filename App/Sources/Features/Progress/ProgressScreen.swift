@@ -25,6 +25,9 @@ private enum ProgressSection: String, CaseIterable {
 
 private struct ProgressContent: View {
     @Environment(\.modelContext) private var context
+    @Environment(AppRouter.self) private var router
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var showsFullOverview = false
     @AppStorage("progress.section") private var selection = ProgressSection.body
     @Query private var profiles: [Profile]
     @Query private var logs: [FoodLog]
@@ -58,6 +61,18 @@ private struct ProgressContent: View {
                     .font(.body)
                     .foregroundStyle(.ink)
                     .fixedSize(horizontal: false, vertical: true)
+                    // At accessibility sizes the full overview runs past a screen and hides the section
+                    // picker, so it opens capped and "Show more" reveals the rest.
+                    .lineLimit(typeSize.isAccessibilitySize && !showsFullOverview ? 4 : nil)
+                if typeSize.isAccessibilitySize {
+                    // Borderless, so a tap does not take over the whole List row, which also holds the picker.
+                    Button(showsFullOverview ? "Show less" : "Show more") {
+                        withAnimation(.snappy) { showsFullOverview.toggle() }
+                    }
+                    .font(.body.weight(.medium))
+                    .frame(minHeight: 44)
+                    .buttonStyle(.borderless)
+                }
                 Picker("Progress section", selection: $selection) {
                     ForEach(ProgressSection.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                 }
@@ -84,6 +99,16 @@ private struct ProgressContent: View {
         // Keeps the last card clear of the tab bar.
         .contentMargins(.bottom, Space.l, for: .scrollContent)
         .screenBackground()
+        .toolbar {
+            // The `if` sits outside the item, so Nutrition and Training get no empty glass capsule.
+            if selection == .body {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Log weight", systemImage: "plus") {
+                        router.present(.weight(day: Date.now.dayStart))
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -98,6 +123,14 @@ extension FoodLog {
 extension View {
     func progressRow() -> some View {
         listRowInsets(EdgeInsets(top: Space.xs, leading: Space.screen, bottom: Space.xs, trailing: Space.screen))
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+    }
+
+    /// A row whose content scrolls edge to edge, such as the range chips. The content adds the
+    /// `Space.screen` inset itself, so it lines up with the other rows but is not clipped at that inset.
+    func progressFullBleedRow() -> some View {
+        listRowInsets(EdgeInsets(top: Space.xs, leading: 0, bottom: Space.xs, trailing: 0))
             .listRowBackground(Color.clear)
             .listRowSeparator(.hidden)
     }

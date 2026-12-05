@@ -37,10 +37,10 @@ nonisolated enum ProgressSummary {
         return days.map(\.protein).reduce(0, +) / Double(days.count)
     }
 
-    /// The change in trend weight the overview quotes. It is the same 30-day figure the Body screen
-    /// shows, so the two cannot disagree; with under 30 days of history it says how many days it covers.
+    /// The change in trend weight over the overview's four-week window, used when there is no
+    /// maintenance estimate. With under four weeks of history it says how many days it covers.
     static func overviewWeightChange(trend: [WeightTrend.Point], end: Date) -> (kg: Double, days: Int)? {
-        if let change = change(trend, over: 30) { return (change, 30) }
+        if let change = change(trend, over: 28) { return (change, 28) }
         let points = trend.filter { ProgressDates.range(days: 28, ending: end).contains($0.day) }
         guard let first = points.first, let last = points.last,
               let span = Calendar.current.dateComponents([.day], from: first.day, to: last.day).day, span >= 7 else { return nil }
@@ -54,32 +54,37 @@ nonisolated enum ProgressSummary {
         let food = NutritionHistory(foods: foods, range: ProgressDates.completedRange(days: 28, before: end), targets: .zero)
         let count = sessions.count { range.contains($0.day.dayStart) && $0.kind.countsAsTraining }
         let points = trend.filter { range.contains($0.day) }
-        var clauses: [String] = []
+        // One short sentence per fact. Only the first names the four-week window; the rest share it.
+        var facts: [String] = []
         if let energy {
-            var text = "averaged \(energy.averageIntakeText)"
-            if let protein = wellLoggedProtein(foods: foods, end: end, kcalTarget: kcalTarget) {
-                text += " and \(Format.grams(protein)) g of protein"
-            }
-            clauses.append(text + " across \(energy.loggedDays) well-logged days")
+            let protein = wellLoggedProtein(foods: foods, end: end, kcalTarget: kcalTarget)
+                .map { " and \(Format.grams($0)) g of protein" } ?? ""
+            facts.append("averaged \(energy.averageIntakeText)\(protein) a day on \(energy.loggedDays) well-logged days")
         } else if food.days.count >= 2 {
-            clauses.append("averaged \(Format.kcal(food.average.kcal)) kcal and \(Format.grams(food.average.protein)) g of protein across \(food.days.count) logged days")
+            facts.append("averaged \(Format.kcal(food.average.kcal)) kcal and \(Format.grams(food.average.protein)) g of protein a day on \(food.days.count) logged days")
         } else if let only = food.days.first {
-            clauses.append("logged \(Format.kcal(only.total.kcal)) kcal and \(Format.grams(only.total.protein)) g of protein on one day")
+            facts.append("logged \(Format.kcal(only.total.kcal)) kcal and \(Format.grams(only.total.protein)) g of protein on one day")
         }
         if count >= 4 {
             let frequency = (Double(count) / 4).formatted(.number.precision(.fractionLength(0...1)))
-            clauses.append("logged an average of \(frequency) training \(count == 4 ? "session" : "sessions") a week")
+            facts.append(count == 4 ? "trained once a week" : "trained \(frequency) times a week")
         } else if count > 0 {
-            clauses.append("logged \(count) training \(count == 1 ? "session" : "sessions")")
+            facts.append(count == 1 ? "trained once" : "trained \(count) times")
         }
-        var sentences: [String] = []
-        if !clauses.isEmpty { sentences.append("Over the last four weeks you \(clauses.joined(separator: " and ")).") }
-        if let result = overviewWeightChange(trend: trend, end: end) {
+        var sentences = facts.enumerated().map { index, fact in
+            (index == 0 ? "In the last four weeks you " : "You ") + fact + "."
+        }
+        // With an estimate, quote its own trend change: the same days as the intake average, and the
+        // figure the maintenance card shows, so the overview and Body cannot disagree.
+        let change = energy.map { (kg: $0.trendChangeKg, days: $0.spanDays) } ?? overviewWeightChange(trend: trend, end: end)
+        if let change {
             let weight = WeightScale(unit: unit)
-            if abs(weight.value(kg: result.kg)) < 0.05 {
-                sentences.append("Your trend weight held steady over \(result.days) days.")
+            // The estimate ends at the latest weigh-in, often yesterday, so 27 days still covers the stated four weeks.
+            let window = change.days >= 27 && !sentences.isEmpty ? "" : " over \(change.days) days"
+            if abs(weight.value(kg: change.kg)) < 0.05 {
+                sentences.append("Your trend weight held steady\(window).")
             } else {
-                sentences.append("Your trend weight \(result.kg > 0 ? "rose" : "fell") \(weight.magnitude(result.kg)) over \(result.days) days.")
+                sentences.append("Your trend weight \(change.kg > 0 ? "rose" : "fell") \(weight.magnitude(change.kg))\(window).")
             }
         } else if sentences.isEmpty, let point = points.last {
             sentences.append("Your latest weigh-in was \(WeightScale(unit: unit).formatted(point.weight)).")
@@ -90,5 +95,23 @@ nonisolated enum ProgressSummary {
             sentences.append("Log a few more days to see your trends together.")
         }
         return sentences.joined(separator: " ")
+    }
+
+    /// Says in words why `change(_:over:)` has no figure. Either the history is shorter than the period,
+    /// or the weigh-ins either side of its start are more than a week apart, so a baseline would be a guess.
+    static func missingChangeText(_ points: [WeightTrend.Point], over days: Int) -> String {
+        guard let first = points.first, let last = points.last,
+              first.day <= last.day.addingDays(-days) else { return "Not enough history" }
+        return "Gap in weigh-ins"
+    }
+}
+
+nonisolated extension Date {
+    /// One date style for Progress: "5 Dec" in the current year, "5 Dec 2025" for earlier years,
+    /// matching the chart axis, which never shows the year for short ranges.
+    func progressDay(relativeTo now: Date = .now) -> String {
+        let sameYear = Calendar.current.isDate(self, equalTo: now, toGranularity: .year)
+        let style: Date.FormatStyle = sameYear ? .dateTime.day().month(.abbreviated) : .dateTime.day().month(.abbreviated).year()
+        return formatted(style)
     }
 }

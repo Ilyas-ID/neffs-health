@@ -29,15 +29,27 @@ struct ProgressEmpty: View {
     }
 }
 
+/// A thin rule between rows inside a card. A system `Divider` is one device pixel (a third of a point)
+/// tall, and between 44 pt rows it rounds to nothing in some positions; a whole point never does.
+struct ProgressRule: View {
+    var body: some View {
+        Rectangle().fill(.hairline).frame(height: 1)
+    }
+}
+
 struct ProgressFact: View {
     let label: String
     let value: String
+    /// The value explains a missing figure, so it reads as secondary text rather than as a number.
+    var isPlaceholder = false
+    /// Colour of a numeric value, for example `.over` when it is clearly above a ceiling.
+    var valueStyle: Color = .ink
 
     var body: some View {
         LabeledContent {
             Text(value)
-                .font(.metricCaption)
-                .foregroundStyle(.ink)
+                .font(isPlaceholder ? Font.subheadline : Font.metricCaption)
+                .foregroundStyle(isPlaceholder ? Color.inkSecondary : valueStyle)
                 .contentTransition(.numericText())
                 .multilineTextAlignment(.trailing)
         } label: {
@@ -76,6 +88,9 @@ struct RangeChips<Value: Hashable>: View {
                     .accessibilityAddTraits(choice == selection ? .isSelected : [])
                 }
             }
+            // The row is full-bleed (`progressFullBleedRow`), so the chips add the screen inset themselves
+            // and scroll right to the screen edge instead of being clipped 20 pt short of it.
+            .padding(.horizontal, Space.screen)
         }
         .scrollIndicators(.hidden)
         .sensoryFeedback(.selection, trigger: selection)
@@ -129,10 +144,13 @@ struct ProgressAxes: ViewModifier {
     /// Set for bar charts: each bar covers this whole calendar unit from its date, so a label
     /// must sit under its bar, not on the boundary between two bars.
     var bars: Calendar.Component?
+    /// Widest labels any chart in the same stack will show. Hidden copies of them reserve the same
+    /// label column in every chart, so stacked plots share their width and the same dates line up.
+    var labelTemplates: [String] = []
 
     func body(content: Content) -> some View {
         let longRange = (dates.last?.timeIntervalSince(dates.first ?? .distantPast) ?? 0) > 180 * 86_400
-        let dateFormat: Date.FormatStyle = longRange ? .dateTime.month(.abbreviated).year(.twoDigits) : .dateTime.day().month(.abbreviated)
+        let dateFormat: Date.FormatStyle = longRange ? .dateTime.month(.abbreviated).year() : .dateTime.day().month(.abbreviated)
         let top = levels.max()
         let positions = Self.positions(for: dates, bars: bars)
         return content
@@ -159,10 +177,16 @@ struct ProgressAxes: ViewModifier {
                     AxisGridLine().foregroundStyle(Color.hairline)
                     if let value = tick.as(Double.self) {
                         AxisValueLabel {
-                            Text(Self.label(value, unit: value == top ? unit : nil))
-                                .font(.caption).foregroundStyle(.inkSecondary)
-                                // Same cap as the dates, so value labels cannot squeeze the plot to a strip.
-                                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                            ZStack(alignment: .leading) {
+                                ForEach(Array(labelTemplates.enumerated()), id: \.offset) { _, template in
+                                    Text(template).hidden()
+                                }
+                                Text(Self.label(value, unit: value == top ? unit : nil))
+                            }
+                            .font(.caption).foregroundStyle(.inkSecondary)
+                            .lineLimit(1)
+                            // Same cap as the dates, so value labels cannot squeeze the plot to a strip.
+                            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                         }
                     }
                 }
@@ -223,10 +247,30 @@ struct ProgressAxes: ViewModifier {
         return Array(Set([start, middle, range.upperBound])).sorted()
     }
 
-    static func ceiling(_ maxValue: Double, integral: Bool = false) -> Double {
-        let high = max(maxValue, 1) * 1.15
-        let step = pow(10, floor(log10(high)) - 1)
-        let rounded = ceil(high / (2 * step)) * 2 * step
-        return integral ? max(2, ceil(rounded / 2) * 2) : rounded
+    /// Zero-based axis for bar charts: round, evenly spaced values such as 0, 1,000, 2,000, 3,000 kcal.
+    /// The top gridline sits strictly above the tallest bar and the target, so neither runs along the
+    /// plot's top edge, and there are at most four intervals so the labels stay apart.
+    /// `integral` keeps whole-number steps for counts such as sessions.
+    static func barScale(_ maxValue: Double, integral: Bool = false) -> (high: Double, levels: [Double]) {
+        let top = max(maxValue, 1)
+        var magnitude = pow(10, floor(log10(top / 4)))
+        if integral { magnitude = max(magnitude, 1) }
+        let intervals = { (step: Double) in Int((top / step).rounded(.down)) + 1 }
+        let step = [1.0, 2, 5, 10].map { $0 * magnitude }.first { intervals($0) <= 4 } ?? 10 * magnitude
+        let count = intervals(step)
+        return (Double(count) * step, (0...count).map { Double($0) * step })
+    }
+}
+
+/// The value box shown above a scrubbed chart position, one style for every Progress chart.
+struct ChartCallout<Content: View>: View {
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Space.xxs) { content }
+            .font(.caption).foregroundStyle(.ink)
+            .padding(Space.xs)
+            .background(.surface, in: .rect(cornerRadius: Radius.small))
+            .overlay { RoundedRectangle(cornerRadius: Radius.small).strokeBorder(.hairline) }
     }
 }

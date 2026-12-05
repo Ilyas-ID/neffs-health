@@ -39,9 +39,13 @@ import Testing
         // The barely logged day is not counted, on any screen.
         #expect(figures.loggedDays == 27)
         #expect(overview.contains("averaged \(figures.averageIntakeText)"))
-        #expect(overview.contains("across 27 well-logged days"))
+        #expect(overview.contains("on 27 well-logged days"))
         #expect(card.averageIntake == "\(figures.averageIntakeText) / day")
         #expect(card.loggedDays == "27 days")
+        #expect(overview.contains(WeightScale(unit: .kg).magnitude(figures.trendChangeKg)))
+        #expect(!overview.contains("30 days"))
+        #expect(explanation.hasPrefix(figures.confidenceText))
+        #expect(card.confidence == figures.confidenceText)
         // Settings keeps each number with its unit on one line, with a no-break space.
         #expect(explanation.contains(MaintenanceCopy.tight("averaged \(figures.averageIntakeText) on 27 well-logged days")))
 
@@ -52,23 +56,24 @@ import Testing
         #expect(card.headline == "About \(Format.kcal(figures.maintenanceKcal)) kcal / day")
     }
 
-    @Test func overviewAndBodyShareTheThirtyDayChange() throws {
+    @Test func overviewQuotesTheFourWeekChange() throws {
         seed()
         let trend = context.weightTrend()
-        let change = try #require(ProgressSummary.change(trend, over: 30))
+        let change = try #require(ProgressSummary.change(trend, over: 28))
         let result = try #require(ProgressSummary.overviewWeightChange(trend: trend, end: today))
-        #expect(result.days == 30)
+        #expect(result.days == 28)
         #expect(result.kg == change)
         let scale = WeightScale(unit: .kg)
         let overview = ProgressSummary.overview(foods: [], sessions: [], trend: trend, end: today, unit: .kg, energy: nil)
-        #expect(overview.contains("rose \(scale.magnitude(change)) over 30 days"))
+        #expect(overview.contains("rose \(scale.magnitude(change)) over 28 days"))
         #expect(scale.offset(change).hasSuffix(scale.magnitude(change)))
     }
 
     @Test func maintenanceCardLabelsItsTrendByPeriodNotByWeek() {
-        let figures = EnergyFigures(.init(maintenanceKcal: 2604, averageIntake: 2711, weeklyRateKg: 0.14, loggedDays: 28, spanDays: 28))
+        let figures = EnergyFigures(.init(maintenanceKcal: 2604, averageIntake: 2711, weeklyRateKg: 0.16, loggedDays: 28, spanDays: 27))
         let card = MaintenanceCardFacts(figures, unit: .kg)
         #expect(card.trendLabel == "Weight trend over 28 days")
+        #expect(card.confidence == figures.confidenceText)
         #expect(card.trendChange == "+0.6 kg")
         #expect(!card.trendLabel.contains("week"))
     }

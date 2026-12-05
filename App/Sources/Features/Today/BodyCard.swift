@@ -34,10 +34,15 @@ struct BodyCard: View {
                     if let latest = trend.last {
                         // The headline is the latest weigh-in itself, so saving one visibly changes
                         // it; the smoothed trend sits underneath.
-                        Text(Format.bodyWeight(kg: latest.weight, unit: unit))
+                        Text(WeightScale(unit: unit).formatted(latest.weight))
                             .font(.metric)
                             .foregroundStyle(.ink)
                             .contentTransition(.numericText(value: latest.weight))
+                        if let weighed = weighedCaption(latest) {
+                            Text(weighed)
+                                .font(.footnote)
+                                .foregroundStyle(.inkSecondary)
+                        }
                         Text(weightCaption)
                             .font(.footnote)
                             .foregroundStyle(.inkSecondary)
@@ -69,13 +74,22 @@ struct BodyCard: View {
         .accessibilityHint("Log weight")
     }
 
+    /// The headline is the newest weigh-in on or before the day on screen. When it comes from an
+    /// earlier day, say so, so an old reading is never taken for today's weight.
+    private func weighedCaption(_ latest: WeightTrend.Point) -> String? {
+        guard latest.day != day.dayStart else { return nil }
+        if Calendar.current.isDateInYesterday(latest.day) { return "Weighed yesterday" }
+        return "Weighed \(latest.day.progressDay())"
+    }
+
     private var weightCaption: String {
         guard let latest = trend.last else { return "" }
-        let smoothed = "Trend \(Format.bodyWeight(kg: latest.trend, unit: unit))"
+        let scale = WeightScale(unit: unit)
+        let smoothed = "Trend \(scale.formatted(latest.trend))"
         guard let rate = WeightTrend.weeklyRate(trend) else { return smoothed }
-        if abs(rate) < 0.05 { return "\(smoothed) · steady" }
-        let amount = abs(rate).formatted(.number.precision(.fractionLength(1)))
-        return "\(smoothed) · \(rate > 0 ? "up" : "down") \(amount) kg a week"
+        // "Steady" when the rate would round to zero in the user's own unit, as Progress's offset does.
+        if scale.isUnchanged(rate) { return "\(smoothed) · steady" }
+        return "\(smoothed) · \(rate > 0 ? "up" : "down") \(scale.magnitude(rate)) a week"
     }
 
     private var water: some View {

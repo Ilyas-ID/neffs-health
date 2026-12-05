@@ -49,8 +49,15 @@ struct ExerciseDetailView: View {
         let history = TrainingExerciseSession.history(entries)
         ScrollView {
             LazyVStack(alignment: .leading, spacing: Space.l) {
-                Text([exercise.primary.title, exercise.equipment.capitalized].filter { !$0.isEmpty }.joined(separator: " · "))
-                    .font(.subheadline).foregroundStyle(.inkSecondary)
+                // The name wraps here at full size; a large navigation title cut long names to one line.
+                VStack(alignment: .leading, spacing: Space.xs) {
+                    Text(exercise.name)
+                        .font(.heroTitle).foregroundStyle(.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityAddTraits(.isHeader)
+                    Text([exercise.primary.title, exercise.equipment.capitalized].filter { !$0.isEmpty }.joined(separator: " · "))
+                        .font(.subheadline).foregroundStyle(.inkSecondary)
+                }
                 if history.isEmpty {
                     ContentUnavailableView("No logged sets", systemImage: "dumbbell",
                                            description: Text("Finish a workout with \(exercise.name) to see your sets and progress here."))
@@ -84,6 +91,7 @@ struct ExerciseDetailView: View {
         }
         .screenBackground()
         .navigationTitle(exercise.name)
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             Button(exercise.isFavourite ? "Remove from favourites" : "Add to favourites",
                    systemImage: exercise.isFavourite ? "star.fill" : "star") {
@@ -213,6 +221,9 @@ private struct ExerciseMetricPlot: View {
         let first = points.first?.date ?? .now
         let last = points.last?.date ?? first
         let span = max(3600, last.timeIntervalSince(first) * 0.04)
+        // With one point, or several on the same day, dates add nothing: the caption above the chart
+        // already names that session's date, and an hour axis would only show clock times.
+        let showsDates = points.count > 1 && last.timeIntervalSince(first) >= 86_400
         return Chart {
             ForEach(points) { point in
                 AreaMark(x: .value("Session", point.date), yStart: .value("Base", baseline), yEnd: .value(metric.rawValue, point.value))
@@ -235,12 +246,14 @@ private struct ExerciseMetricPlot: View {
         .chartYScale(domain: baseline...(upper + padding))
         .chartXScale(domain: first.addingTimeInterval(-span)...last.addingTimeInterval(span))
         .chartXSelection(value: $selectedDate)
+        // The first and last session, each anchored inwards, so neither label can overflow the plot.
         .chartXAxis {
-            AxisMarks(values: .automatic(desiredCount: 3)) { value in
-                if let date = value.as(Date.self) {
-                    AxisValueLabel {
-                        Text(date.formatted(last.timeIntervalSince(first) < 86400 ? .dateTime.hour().minute() : .dateTime.day().month(.abbreviated)))
-                            .font(.caption)
+            if showsDates {
+                AxisMarks(values: [first, last]) { value in
+                    AxisValueLabel(anchor: value.index == 0 ? .topLeading : .topTrailing) {
+                        if let date = value.as(Date.self) {
+                            Text(date.formatted(.dateTime.day().month(.abbreviated))).font(.caption)
+                        }
                     }
                 }
             }

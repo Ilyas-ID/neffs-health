@@ -10,6 +10,7 @@ nonisolated struct MaintenanceCardFacts: Equatable {
     var trendLabel: String
     var trendChange: String
     var loggedDays: String
+    var confidence: String
 
     init(_ figures: EnergyFigures, unit: WeightUnit) {
         headline = "About \(Format.kcal(figures.maintenanceKcal)) kcal / day"
@@ -17,12 +18,11 @@ nonisolated struct MaintenanceCardFacts: Equatable {
         trendLabel = "Weight trend over \(figures.spanText)"
         trendChange = WeightScale(unit: unit).offset(figures.trendChangeKg)
         loggedDays = figures.loggedDaysText
+        confidence = figures.confidenceText
     }
 }
 
 struct BodyProgressView: View {
-    @Environment(AppRouter.self) private var router
-
     let today: Date
     let entries: [WeightEntry]
     let trend: [WeightTrend.Point]
@@ -30,18 +30,13 @@ struct BodyProgressView: View {
     let goal: Double?
     let energy: EnergyFigures?
 
-    @State private var range = WeightRange.month
+    @AppStorage("progress.body.range") private var range = WeightRange.month
 
     var body: some View {
         RangeChips(selection: $range, choices: WeightRange.allCases, label: { $0.rawValue }, accessibilityName: { $0.name })
-            .progressRow()
+            .progressFullBleedRow()
         WeightHistoryChart(today: today, trend: trend, unit: unit, goal: goal, range: range)
             .progressRow()
-        Button("Log weight", systemImage: "scalemass") {
-            router.present(.weight(day: Date.now.dayStart))
-        }
-        .buttonStyle(.primary)
-        .progressRow()
         if let latest = trend.last {
             changeCard(latest).progressRow()
         }
@@ -55,13 +50,17 @@ struct BodyProgressView: View {
     private func changeCard(_ latest: WeightTrend.Point) -> some View {
         let scale = WeightScale(unit: unit)
         let rate = WeightTrend.weeklyRate(trend)
-        return ProgressCard(title: "Weight change", detail: "Based on your trend up to \(latest.day.formatted(date: .abbreviated, time: .omitted)).") {
+        return ProgressCard(title: "Weight change", detail: "Based on your trend up to \(latest.day.progressDay(relativeTo: today)).") {
             ProgressFact(label: "Current trend", value: WeightScale(unit: unit).formatted(latest.trend))
             ForEach([7, 30, 90], id: \.self) { days in
-                ProgressFact(label: "Change in \(days) days", value: ProgressSummary.change(trend, over: days).map(scale.offset) ?? "—")
+                let change = ProgressSummary.change(trend, over: days)
+                ProgressFact(label: "Change in \(days) days",
+                             value: change.map(scale.offset) ?? ProgressSummary.missingChangeText(trend, over: days),
+                             isPlaceholder: change == nil)
             }
-            Divider()
-            ProgressFact(label: "Weekly rate, last 3 weeks", value: rate.map { "\(scale.offset($0)) / week" } ?? "—")
+            ProgressRule()
+            ProgressFact(label: "Weekly rate, last 3 weeks", value: rate.map { "\(scale.offset($0)) / week" } ?? "Not yet",
+                         isPlaceholder: rate == nil)
             Text(rate.map { ProgressSummary.gainPace(weeklyRate: $0, kg: latest.trend) }
                  ?? "Four weigh-ins spanning at least a week in a three-week window give a weekly rate.")
                 .font(.footnote).foregroundStyle(.inkSecondary)
@@ -69,13 +68,8 @@ struct BodyProgressView: View {
     }
 
     private func maintenanceCard(_ figures: EnergyFigures) -> some View {
-        let confidence = switch figures.confidence {
-        case .low: "An early estimate from a few logged days."
-        case .fair: "Moderate confidence from repeated logs."
-        case .good: "Higher confidence from consistent logs."
-        }
         let facts = MaintenanceCardFacts(figures, unit: unit)
-        return ProgressCard(title: "Estimated maintenance", detail: confidence) {
+        return ProgressCard(title: "Estimated maintenance", detail: facts.confidence) {
             Text(facts.headline)
                 .font(.metric).foregroundStyle(.ink).contentTransition(.numericText())
             ProgressFact(label: "Average intake", value: facts.averageIntake)
@@ -119,7 +113,7 @@ private struct WeighInHistoryCard: View {
                                     .frame(minWidth: 280, alignment: .leading)
                                     .background(.surface)
                             }
-                        if entry.id != latest.last?.id || entries.count > Self.preview { Divider() }
+                        if entry.id != latest.last?.id || entries.count > Self.preview { ProgressRule() }
                     }
                     if entries.count > Self.preview {
                         NavigationLink {
@@ -167,7 +161,7 @@ private struct WeighInSummary: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.xxs) {
-            ProgressFact(label: entry.day.formatted(date: .abbreviated, time: .omitted),
+            ProgressFact(label: entry.day.progressDay(),
                          value: WeightScale(unit: unit).formatted(entry.kg))
             if !entry.note.isEmpty {
                 Text(entry.note).font(.footnote).foregroundStyle(.inkSecondary)
@@ -181,15 +175,13 @@ private struct WeighInRow: View {
     @Environment(AppRouter.self) private var router
     let entry: WeightEntry
     let unit: WeightUnit
-    /// Inside a list the row already has its own padding.
-    var inList = false
 
     var body: some View {
         Button {
             router.present(.weight(day: entry.day))
         } label: {
             WeighInSummary(entry: entry, unit: unit)
-            .padding(.vertical, inList ? 0 : Space.xs)
+            .padding(.vertical, Space.xs)
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             .contentShape(.rect)
         }
@@ -214,7 +206,7 @@ private struct WeighInListScreen: View {
             } else {
                 List {
                     ForEach(entries) { entry in
-                        WeighInRow(entry: entry, unit: unit, inList: true)
+                        WeighInRow(entry: entry, unit: unit)
                             .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                                 Button("Delete", systemImage: "trash", role: .destructive) {
                                     context.delete(entry)
@@ -227,9 +219,14 @@ private struct WeighInListScreen: View {
                             }
                             .listRowBackground(Color.surface)
                             .listRowSeparatorTint(.hairline)
+                            // The row's own padding and 44 pt minimum set its height; the text lands where
+                            // card content does.
+                            .listRowInsets(EdgeInsets(top: 0, leading: Space.l, bottom: 0, trailing: Space.l))
                     }
                 }
                 .scrollContentBackground(.hidden)
+                .listStyle(.insetGrouped)
+                .contentMargins(.horizontal, Space.screen, for: .scrollContent)
             }
         }
         .screenBackground()
@@ -266,12 +263,15 @@ private struct WeightHistoryChart: View {
             ?? trend.first?.day ?? today
         let dates = min(start, today.addingDays(-1))...today
         let points = trend.filter { dates.contains($0.day) }
+        // The window can reach back before the first weigh-in; say so instead of leaving the left of
+        // the plot unexplained. Compared with the whole history, so a gap at the window start does not count.
+        let startsInWindow = range.months != nil && (trend.first.map { $0.day > dates.lowerBound.addingDays(7) } ?? false)
         ProgressCard(title: "Weight trend", detail: "Dots show weigh-ins. The line smooths day-to-day changes.") {
             if let latest = points.last {
                 VStack(alignment: .leading, spacing: Space.xxs) {
                     Text(WeightScale(unit: unit).formatted(latest.trend))
                         .font(.metricLarge).foregroundStyle(.ink).contentTransition(.numericText())
-                    Text("Trend on \(latest.day.formatted(.dateTime.day().month(.abbreviated)))")
+                    Text("Trend on \(latest.day.progressDay(relativeTo: today))")
                         .font(.caption).foregroundStyle(.inkSecondary)
                 }
                 chart(points, dates: dates)
@@ -280,6 +280,9 @@ private struct WeightHistoryChart: View {
                 }
                 if points.count == 1 {
                     Text("Your next weigh-in will start the line.").font(.footnote).foregroundStyle(.inkSecondary)
+                } else if startsInWindow, let first = trend.first {
+                    Text("Weigh-ins start \(first.day.formatted(date: .abbreviated, time: .omitted)).")
+                        .font(.footnote).foregroundStyle(.inkSecondary)
                 }
             } else {
                 ProgressEmpty(message: trend.isEmpty ? "Log your first weigh-in to start your trend." : "No weigh-ins in this range. Choose a longer period to see earlier readings.")
@@ -311,9 +314,14 @@ private struct WeightHistoryChart: View {
                          yEnd: .value("Trend", scale.value(kg: point.trend)))
                     .foregroundStyle(LinearGradient(colors: [.brand.opacity(0.15), .brand.opacity(0)], startPoint: .top, endPoint: .bottom))
             }
+            // Dots first, so the trend line draws on top of them. Dots stay small on long ranges, where
+            // dense data would otherwise turn into a solid band.
             ForEach(points, id: \.day) { point in
                 PointMark(x: .value("Date", point.day), y: .value("Weigh-in", scale.value(kg: point.weight)))
-                    .foregroundStyle(Color.brand.opacity(0.35)).symbolSize(14)
+                    .foregroundStyle(Color.brand.opacity(0.8))
+                    .symbolSize(range.months.map { $0 <= 3 } ?? false ? 20 : 12)
+            }
+            ForEach(points, id: \.day) { point in
                 LineMark(x: .value("Date", point.day), y: .value("Trend", scale.value(kg: point.trend)))
                     .foregroundStyle(Color.brand)
                     .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
@@ -326,15 +334,11 @@ private struct WeightHistoryChart: View {
                     .foregroundStyle(Color.inkTertiary).lineStyle(StrokeStyle(lineWidth: 1))
                     .annotation(position: .top, alignment: .center,
                                 overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .chart))) {
-                        VStack(alignment: .leading, spacing: Space.xxs) {
-                            Text(selected.day, format: .dateTime.day().month().year()).font(.caption.weight(.semibold))
+                        ChartCallout {
+                            Text(selected.day.progressDay(relativeTo: today)).font(.caption.weight(.semibold))
                             Text("Weigh-in · \(scale.formatted(selected.weight))")
                             Text("Trend · \(scale.formatted(selected.trend))")
                         }
-                        .font(.caption).foregroundStyle(.ink)
-                        .padding(Space.xs)
-                        .background(.surface, in: .rect(cornerRadius: Radius.small))
-                        .overlay { RoundedRectangle(cornerRadius: Radius.small).strokeBorder(.hairline) }
                     }
             }
         }

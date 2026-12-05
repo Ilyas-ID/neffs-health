@@ -35,7 +35,16 @@ struct WeightRuler: View {
             context.fill(Path(roundedRect: cursor, cornerRadius: 1.5), with: .color(.brand))
         }
         .frame(height: rulerHeight)
-        .clipped()
+        // Labels are centred on their ticks, so one near an edge always overhangs. Fading the ends lets it
+        // dissolve instead of being sliced to a wrong-looking number. Only the mask's alpha is used.
+        .mask {
+            LinearGradient(stops: [
+                .init(color: .ink.opacity(0), location: 0),
+                .init(color: .ink, location: 0.12),
+                .init(color: .ink, location: 0.88),
+                .init(color: .ink.opacity(0), location: 1)
+            ], startPoint: .leading, endPoint: .trailing)
+        }
         .contentShape(.rect)
         .gesture(DragGesture(minimumDistance: 2).onChanged { gesture in
             let start = dragOrigin ?? kg
