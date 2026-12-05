@@ -48,8 +48,30 @@ final class AppleHealthModel {
     /// Asks for a sync of what the user logged soon, after a short pause so quick edits combine.
     func syncSoon() {}
 
-    /// Deletes everything Neffs Health saved to Apple Health, for "Delete all my data".
+    /// Deletes everything Neffs Health saved to Apple Health, for "Delete all my data", and forgets
+    /// what was saved.
     func deleteEverythingSaved() async throws {}
+
+    /// Forgets which records were saved to Apple Health, leaving them there. Called after the app's own
+    /// data is deleted, so the next sync cannot mistake the empty database for deletions to copy across.
+    func forgetSavedRecords() {}
+
+    #if DEBUG
+    /// For screenshots with `-demoHealth YES`: values held in memory only, never written to Apple Health.
+    /// Once applied, `refresh()` leaves them alone.
+    private(set) var showsDemo = false
+
+    func applyDemo(_ demo: AppleHealthDemo) {
+        showsDemo = true
+        stepsToday = demo.stepsToday
+        daily = demo.daily
+        latest = demo.latest
+        lastNight = demo.lastNight
+        glucose = demo.glucose
+        bloodPressure = demo.bloodPressure
+        lastRefreshed = .now
+    }
+    #endif
 
     /// Forgets every value held in memory, after "Delete all my data".
     func reset() {

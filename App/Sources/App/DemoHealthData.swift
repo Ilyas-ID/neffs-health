@@ -8,5 +8,10 @@ import SwiftData
 /// Foundation placeholder: the Health view stream fills this in.
 enum DemoHealthData {
     static func applyLaunchArguments(to context: ModelContext) {}
+
+    /// Apple Health values to show in memory alongside the readings.
+    static func appleHealth() -> AppleHealthDemo {
+        AppleHealthDemo(stepsToday: nil, daily: [:], latest: [:], lastNight: nil, glucose: [], bloodPressure: [])
+    }
 }
 #endif

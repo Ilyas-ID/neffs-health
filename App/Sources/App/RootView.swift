@@ -99,7 +99,10 @@ struct RootView: View {
         case .labResult(let result):
             LabResultEntrySheet(result: result)
         case .appleHealth:
-            AppleHealthConnectView()
+            NavigationStack {
+                AppleHealthConnectView()
+                    .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { router.sheet = nil } } }
+            }
         }
     }
 }

@@ -25,7 +25,12 @@ struct NeffsHealthApp: App {
             RootView()
                 .environment(router)
                 .environment(appleHealth)
-                .task { appleHealth.start(container: AppStore.shared) }
+                .task {
+                    #if DEBUG
+                    if UserDefaults.standard.bool(forKey: "demoHealth") { appleHealth.applyDemo(DemoHealthData.appleHealth()) }
+                    #endif
+                    appleHealth.start(container: AppStore.shared)
+                }
                 .tint(.brand)
                 .onOpenURL { router.open($0) }
                 .onReceive(NotificationCenter.default.publisher(for: ModelContext.didSave)) { _ in

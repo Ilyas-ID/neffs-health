@@ -81,3 +81,15 @@ nonisolated struct AppleHealthBloodPressureSample: Equatable, Sendable, Identifi
     var diastolic: Int
     var id: Date { date }
 }
+
+#if DEBUG
+/// Made-up Apple Health values for screenshots, shown in memory only.
+nonisolated struct AppleHealthDemo: Sendable {
+    var stepsToday: Double?
+    var daily: [AppleHealthMetric: [AppleHealthDailyValue]]
+    var latest: [AppleHealthMetric: AppleHealthLatest]
+    var lastNight: AppleHealthSleepNight?
+    var glucose: [AppleHealthGlucoseSample]
+    var bloodPressure: [AppleHealthBloodPressureSample]
+}
+#endif

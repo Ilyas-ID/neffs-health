@@ -105,6 +105,8 @@ private struct ProgressContent: View {
         .listRowSpacing(0)
         // One destination for every strength row, on the List rather than inside its lazy rows.
         .navigationDestination(item: $openExercise) { ExerciseDetailView(exercise: $0) }
+        // The Health section's detail screens, for the same reason.
+        .navigationDestination(for: HealthDestination.self) { HealthDestinationView(destination: $0) }
         .scrollContentBackground(.hidden)
         // Keeps the last card clear of the tab bar.
         .contentMargins(.bottom, Space.l, for: .scrollContent)
