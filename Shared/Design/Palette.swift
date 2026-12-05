@@ -1,37 +1,44 @@
 import SwiftUI
 import UIKit
 
-/// The app's colours. Warm paper neutrals with a deep evergreen brand colour and a small set of
-/// muted, earthy data colours. Every colour has a light and a dark value.
+/// The app's colours. Each token takes its light and dark value from the chosen theme
+/// (`AppTheme`), so screens name a role, never a hex value.
 extension Color {
     /// The page background behind everything.
-    static let canvas = Color(light: 0xF5F2EC, dark: 0x0D0F0D)
+    static let canvas = Color { $0.canvas }
     /// Raised content such as cards and sheets.
-    static let surface = Color(light: 0xFFFEFB, dark: 0x181B18)
+    static let surface = Color { $0.surface }
     /// Recessed areas: progress tracks, input wells, image placeholders.
-    static let sunken = Color(light: 0xEBE7DF, dark: 0x232723)
-    static let ink = Color(light: 0x17201A, dark: 0xEEF0EA)
-    static let inkSecondary = Color(light: 0x5A645C, dark: 0xA6AEA6)
-    static let inkTertiary = Color(light: 0x878F88, dark: 0x747C74)
-    static let hairline = Color(light: 0x17201A, dark: 0xEEF0EA).opacity(0.09)
+    static let sunken = Color { $0.sunken }
+    static let ink = Color { $0.ink }
+    static let inkSecondary = Color { $0.inkSecondary }
+    static let inkTertiary = Color { $0.inkTertiary }
+    static let hairline = Color { $0.ink }.opacity(0.09)
 
     /// The brand and interactive colour.
-    static let brand = Color(light: 0x1E5E43, dark: 0x7FD1A6)
+    static let brand = Color { $0.brand }
     /// Text and symbols placed on top of `brand`.
-    static let onBrand = Color(light: 0xF7F4EC, dark: 0x0C1A13)
+    static let onBrand = Color { $0.onBrand }
     /// A soft wash of the brand colour for selected or highlighted backgrounds.
-    static let brandWash = Color(light: 0xDCE9E0, dark: 0x1C2E25)
+    static let brandWash = Color { $0.brandWash }
 
-    static let protein = Color(light: 0xBF5A3C, dark: 0xE8906F)
-    static let carbs = Color(light: 0xC98E22, dark: 0xE8BD5C)
-    static let fat = Color(light: 0x4F7F9E, dark: 0x86B4D1)
-    static let fibre = Color(light: 0x6E9160, dark: 0x9DBF8E)
-    static let water = Color(light: 0x3E9DBB, dark: 0x6FC3DD)
+    static let protein = Color { $0.protein }
+    static let carbs = Color { $0.carbs }
+    static let fat = Color { $0.fat }
+    static let fibre = Color { $0.fibre }
+    static let water = Color { $0.water }
     /// Used when a value has gone past its target.
-    static let over = Color(light: 0xA5432B, dark: 0xF0876A)
+    static let over = Color { $0.over }
 
-    // The dynamic provider is called by the renderer off the main thread, so neither it nor
-    // anything it calls may be main-actor isolated.
+    // The dynamic provider is called by the renderer off the main thread, and again whenever the
+    // appearance changes, so neither it nor anything it calls may be main-actor isolated.
+    nonisolated init(_ tone: @escaping @Sendable (ThemeTokens) -> Tone) {
+        self.init(uiColor: UIColor { @Sendable traits in
+            let tone = tone(AppearanceStore.theme.tokens)
+            return UIColor(hex: traits.userInterfaceStyle == .dark ? tone.dark : tone.light)
+        })
+    }
+
     nonisolated init(light: UInt32, dark: UInt32) {
         self.init(uiColor: UIColor { @Sendable traits in
             UIColor(hex: traits.userInterfaceStyle == .dark ? dark : light)

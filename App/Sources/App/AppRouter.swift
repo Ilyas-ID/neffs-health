@@ -54,6 +54,13 @@ final class AppRouter {
     /// A workout session shown full screen while it is being logged.
     var activeWorkout: Workout?
 
+    init() {
+        #if DEBUG
+        // `-startTab train` on the launch line opens a tab directly, for screenshots.
+        if let tab = UserDefaults.standard.string(forKey: "startTab").flatMap(AppTab.init) { self.tab = tab }
+        #endif
+    }
+
     func present(_ sheet: AppSheet) {
         self.sheet = sheet
     }

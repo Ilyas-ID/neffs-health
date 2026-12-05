@@ -17,6 +17,7 @@ struct NeffsHealthApp: App {
     var body: some Scene {
         WindowGroup {
             RootView()
+                .font(.body)
                 .environment(router)
                 .tint(.brand)
                 .onOpenURL { router.open($0) }

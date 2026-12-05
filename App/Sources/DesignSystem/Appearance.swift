@@ -1,7 +1,24 @@
 import UIKit
 
-/// One-time UIKit appearance tweaks. Navigation titles use the system face, so there is nothing to
-/// override yet; this stays as the single place for any future global appearance.
+/// UIKit appearance for the system chrome SwiftUI does not let us style directly: navigation
+/// titles, tab bar labels and segmented controls take the chosen typeface.
 enum Appearance {
-    static func apply() {}
+    static func apply() {
+        let face = AppearanceStore.typeface
+        guard face != .system else { return }
+        let navigation = UINavigationBar.appearance()
+        navigation.largeTitleTextAttributes = [.font: face.uiFont(.largeTitle, size: 34, weight: .bold)]
+        navigation.titleTextAttributes = [.font: face.uiFont(.headline, size: 17, weight: .semibold)]
+        let tabLabel: [NSAttributedString.Key: Any] = [.font: face.uiFont(.caption2, size: 10, weight: .medium)]
+        UITabBarItem.appearance().setTitleTextAttributes(tabLabel, for: .normal)
+        UITabBarItem.appearance().setTitleTextAttributes(tabLabel, for: .selected)
+        let segment: [NSAttributedString.Key: Any] = [.font: face.uiFont(.footnote, size: 13, weight: .medium)]
+        UISegmentedControl.appearance().setTitleTextAttributes(segment, for: .normal)
+        UISegmentedControl.appearance().setTitleTextAttributes(
+            [.font: face.uiFont(.footnote, size: 13, weight: .semibold)], for: .selected
+        )
+        UIBarButtonItem.appearance().setTitleTextAttributes(
+            [.font: face.uiFont(.body, size: 17, weight: .regular)], for: .normal
+        )
+    }
 }

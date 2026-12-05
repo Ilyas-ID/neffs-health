@@ -1,21 +1,38 @@
 import SwiftUI
 
-/// Type roles. Everything is San Francisco: the standard face for text and titles, the rounded face
-/// for numbers. All of them follow Dynamic Type.
-extension Font {
+/// Type roles. Every role takes its face from the chosen typeface (`AppTypeface`) and follows
+/// Dynamic Type. With the system face, text is San Francisco and numbers are its rounded design.
+nonisolated extension Font {
     /// Display moments outside a navigation bar (onboarding, summaries).
-    static let display = Font.system(.largeTitle, weight: .bold)
+    static var display: Font { AppearanceStore.typeface.font(.largeTitle, weight: .bold) }
     /// The title of a detail view or a prominent card, such as a meal name.
-    static let heroTitle = Font.system(.title2, weight: .bold)
+    static var heroTitle: Font { AppearanceStore.typeface.font(.title2, weight: .bold) }
     /// Section and card titles.
-    static let sectionTitle = Font.system(.title3, weight: .semibold)
+    static var sectionTitle: Font { AppearanceStore.typeface.font(.title3, weight: .semibold) }
     /// Small labels above values.
-    static let label = Font.system(.footnote, weight: .medium)
+    static var label: Font { AppearanceStore.typeface.font(.footnote, weight: .medium) }
     /// Numbers: large, medium and inline sizes.
-    static let metricLarge = Font.system(.largeTitle, design: .rounded, weight: .semibold)
-    static let metric = Font.system(.title2, design: .rounded, weight: .semibold)
-    static let metricSmall = Font.system(.headline, design: .rounded, weight: .semibold)
-    static let metricCaption = Font.system(.subheadline, design: .rounded, weight: .medium)
+    static var metricLarge: Font { AppearanceStore.typeface.font(.largeTitle, weight: .semibold, numeric: true) }
+    static var metric: Font { AppearanceStore.typeface.font(.title2, weight: .semibold, numeric: true) }
+    static var metricSmall: Font { AppearanceStore.typeface.font(.headline, weight: .semibold, numeric: true) }
+    static var metricCaption: Font { AppearanceStore.typeface.font(.subheadline, weight: .medium, numeric: true) }
+}
+
+/// The system text styles, redeclared here so that `.font(.body)` and the rest follow the chosen
+/// typeface everywhere in the app without each call site knowing about it. Inside this module
+/// these take precedence over SwiftUI's own members of the same name.
+nonisolated extension Font {
+    static var largeTitle: Font { AppearanceStore.typeface.font(.largeTitle) }
+    static var title: Font { AppearanceStore.typeface.font(.title) }
+    static var title2: Font { AppearanceStore.typeface.font(.title2) }
+    static var title3: Font { AppearanceStore.typeface.font(.title3) }
+    static var headline: Font { AppearanceStore.typeface.font(.headline) }
+    static var subheadline: Font { AppearanceStore.typeface.font(.subheadline) }
+    static var body: Font { AppearanceStore.typeface.font(.body) }
+    static var callout: Font { AppearanceStore.typeface.font(.callout) }
+    static var footnote: Font { AppearanceStore.typeface.font(.footnote) }
+    static var caption: Font { AppearanceStore.typeface.font(.caption) }
+    static var caption2: Font { AppearanceStore.typeface.font(.caption2) }
 }
 
 /// Spacing and corner radii used across the app.
