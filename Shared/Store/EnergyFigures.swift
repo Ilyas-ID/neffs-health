@@ -40,7 +40,21 @@ nonisolated struct EnergyFigures: Equatable, Sendable {
     var averageIntakeText: String { "\(Format.kcal(averageIntakeKcal)) kcal" }
     /// "28 days"
     var loggedDaysText: String { "\(loggedDays) \(loggedDays == 1 ? "day" : "days")" }
-    var spanText: String { "\(spanDays) days" }
+    /// Calendar days the estimate covers, first weigh-in to last inclusive. `spanDays` counts the gaps
+    /// between them, which is right for the maths but reads one day short beside a count of logged days.
+    var coveredDays: Int { spanDays + 1 }
+    /// "28 days"
+    var spanText: String { "\(coveredDays) days" }
+
+    /// How far to trust the estimate. Progress and Settings both show this sentence, so the same
+    /// confidence is never described in two ways.
+    var confidenceText: String {
+        switch confidence {
+        case .low: "Low confidence from only a few logged days."
+        case .fair: "Fair confidence from repeated logs."
+        case .good: "Good confidence from consistent logs."
+        }
+    }
 }
 
 nonisolated extension EnergyFigures {

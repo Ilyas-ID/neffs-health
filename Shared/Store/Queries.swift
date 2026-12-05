@@ -159,7 +159,9 @@ extension ModelContext {
         // Days with very little logged are treated as incomplete, not as low-intake days.
         let floor = profile().kcalTarget * 0.5
         intake = intake.filter { $0.value >= floor }
-        let trend = weightTrend().filter { $0.day >= start }
+        // Today is left out on both sides: its food is incomplete and its weigh-in may not exist yet.
+        // Counting today's weigh-in made the estimate and its confidence change during the day.
+        let trend = weightTrend().filter { $0.day >= start && $0.day < end }
         return EnergyBalance.estimate(intakeByDay: intake, trend: trend)
     }
 

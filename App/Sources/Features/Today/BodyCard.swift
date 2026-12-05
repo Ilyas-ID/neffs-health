@@ -34,10 +34,15 @@ struct BodyCard: View {
                     if let latest = trend.last {
                         // The headline is the latest weigh-in itself, so saving one visibly changes
                         // it; the smoothed trend sits underneath.
-                        Text(Format.bodyWeight(kg: latest.weight, unit: unit))
+                        Text(WeightScale(unit: unit).formatted(latest.weight))
                             .font(.metric)
                             .foregroundStyle(.ink)
                             .contentTransition(.numericText(value: latest.weight))
+                        if let weighed = weighedCaption(latest) {
+                            Text(weighed)
+                                .font(.footnote)
+                                .foregroundStyle(.inkSecondary)
+                        }
                         Text(weightCaption)
                             .font(.footnote)
                             .foregroundStyle(.inkSecondary)
@@ -69,13 +74,30 @@ struct BodyCard: View {
         .accessibilityHint("Log weight")
     }
 
+    /// The headline is the newest weigh-in on or before the day on screen. When it comes from an
+    /// earlier day, say so, so an old reading is never taken for today's weight.
+    private func weighedCaption(_ latest: WeightTrend.Point) -> String? {
+        Self.weighedCaption(latest: latest.day, shown: day)
+    }
+
+    nonisolated static func weighedCaption(latest: Date, shown: Date, calendar: Calendar = .current) -> String? {
+        guard latest != shown.dayStart else { return nil }
+        if calendar.isDateInYesterday(latest) { return "Weighed yesterday" }
+        return "Weighed \(Format.shortDate(latest))"
+    }
+
     private var weightCaption: String {
         guard let latest = trend.last else { return "" }
-        let smoothed = "Trend \(Format.bodyWeight(kg: latest.trend, unit: unit))"
-        guard let rate = WeightTrend.weeklyRate(trend) else { return smoothed }
-        if abs(rate) < 0.05 { return "\(smoothed) · steady" }
-        let amount = abs(rate).formatted(.number.precision(.fractionLength(1)))
-        return "\(smoothed) · \(rate > 0 ? "up" : "down") \(amount) kg a week"
+        return Self.weightCaption(trend: latest.trend, rate: WeightTrend.weeklyRate(trend), unit: unit)
+    }
+
+    nonisolated static func weightCaption(trend: Double, rate: Double?, unit: WeightUnit) -> String {
+        let scale = WeightScale(unit: unit)
+        let smoothed = "Trend \(scale.formatted(trend))"
+        guard let rate else { return smoothed }
+        // "Steady" when the rate would round to zero in the user's own unit, as Progress's offset does.
+        if scale.isUnchanged(rate) { return "\(smoothed) · steady" }
+        return "\(smoothed) · \(rate > 0 ? "up" : "down") \(scale.magnitude(rate)) a week"
     }
 
     private var water: some View {

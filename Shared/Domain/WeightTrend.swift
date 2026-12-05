@@ -58,9 +58,11 @@ nonisolated enum EnergyBalance {
         var loggedDays: Int
         var spanDays: Int
 
-        /// More logged days over a longer span make the figure more trustworthy.
+        /// More logged days over a longer span make the figure more trustworthy. Weigh-ins rarely land on
+        /// both edge days of the four-week window (the longest span is 27 days), so `.good` allows a few
+        /// days' slack at the ends; one missed edge weigh-in should not change the verdict.
         var confidence: Confidence {
-            if spanDays >= 28 && loggedDays >= 22 { return .good }
+            if spanDays >= 24 && loggedDays >= 22 { return .good }
             if spanDays >= 14 && loggedDays >= 10 { return .fair }
             return .low
         }

@@ -6,6 +6,9 @@ struct TrainingProgressView: View {
     let workouts: [Workout]
     let target: Int
     @Binding var openExercise: Exercise?
+    @State private var showsAllLifts = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    private static let liftPreview = 5
 
     var body: some View {
         var exercises: [String: Exercise] = [:]
@@ -23,10 +26,12 @@ struct TrainingProgressView: View {
             sessionsCard(history).progressRow()
             ActivityCalendar(today: today, history: history).progressRow()
             ProgressCard(title: "Strength", detail: "Best estimated one-rep max per session, in kilograms.") {
-                if history.strength.isEmpty {
+                let lifts = history.strength.filter { exercises[$0.id] != nil }
+                let shown = showsAllLifts ? lifts : Array(lifts.prefix(Self.liftPreview))
+                if lifts.isEmpty {
                     ProgressEmpty(message: "A gym check-in is enough to count a session. If you log sets and reps, you can follow each exercise here.")
                 } else {
-                    ForEach(history.strength) { series in
+                    ForEach(shown) { series in
                         if let exercise = exercises[series.id] {
                             // A Button, not a NavigationLink: the whole card is one List row, and a row
                             // holding several links fires every one of them on a single tap.
@@ -37,8 +42,25 @@ struct TrainingProgressView: View {
                             }
                             .buttonStyle(.plain)
                             .accessibilityHint("Shows exercise details")
-                            if series.id != history.strength.last?.id { Divider() }
+                            if series.id != shown.last?.id || lifts.count > Self.liftPreview { ProgressRule() }
                         }
+                    }
+                    if lifts.count > Self.liftPreview {
+                        // A Button, not a NavigationLink, for the same reason as the rows above.
+                        Button {
+                            withAnimation(reduceMotion ? nil : .snappy) { showsAllLifts.toggle() }
+                        } label: {
+                            HStack {
+                                Text(showsAllLifts ? "Show fewer" : "Show all \(lifts.count) exercises")
+                                    .font(.body.weight(.medium)).foregroundStyle(.brand)
+                                Spacer(minLength: Space.s)
+                                Image(systemName: showsAllLifts ? "chevron.up" : "chevron.down")
+                                    .font(.caption.weight(.semibold)).foregroundStyle(.inkTertiary).accessibilityHidden(true)
+                            }
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                            .contentShape(.rect)
+                        }
+                        .buttonStyle(.plain)
                     }
                 }
             }
@@ -53,7 +75,7 @@ struct TrainingProgressView: View {
         let sum = history.weeks.reduce(0) { $0 + $1.count }
         return ProgressCard(title: "Weekly training", detail: "Training sessions each week for the past 12 weeks.") {
             if sum > 0 {
-                weeklyChart(history.weeks, volume: false)
+                weeklyChart(history.weeks, volume: false, templates: axisTemplates(history))
                 if target > 0 {
                     let streak = history.streak
                     ProgressFact(label: "Current streak", value: "\(streak) \(streak == 1 ? "week" : "weeks") at target")
@@ -67,17 +89,27 @@ struct TrainingProgressView: View {
     private func volumeCard(_ history: TrainingHistory) -> some View {
         ProgressCard(title: "Weekly volume", detail: "Kilograms lifted each week, from weight × reps in completed working sets.") {
             if history.weeks.contains(where: { $0.volume > 0 }) {
-                weeklyChart(history.weeks, volume: true)
+                weeklyChart(history.weeks, volume: true, templates: axisTemplates(history))
             } else {
                 ProgressEmpty(message: "Log a working set with weight and reps to see volume for the past 12 weeks.")
             }
         }
     }
 
-    private func weeklyChart(_ weeks: [TrainingWeek], volume: Bool) -> some View {
-        let first = weeks.first?.date ?? today, last = weeks.last?.date ?? today
+    private func barAxis(_ weeks: [TrainingWeek], volume: Bool) -> (high: Double, levels: [Double]) {
         let largest = weeks.map { volume ? $0.volume : Double($0.count) }.max() ?? 0
-        let high = ProgressAxes.ceiling(max(largest, volume ? 0 : Double(target)), integral: !volume)
+        return ProgressAxes.barScale(max(largest, volume ? 0 : Double(target)), integral: !volume)
+    }
+
+    /// The widest label of each weekly chart, shared so the stacked plots are the same width.
+    private func axisTemplates(_ history: TrainingHistory) -> [String] {
+        [ProgressAxes.label(barAxis(history.weeks, volume: true).high, unit: "kg"),
+         ProgressAxes.label(barAxis(history.weeks, volume: false).high, unit: nil)]
+    }
+
+    private func weeklyChart(_ weeks: [TrainingWeek], volume: Bool, templates: [String]) -> some View {
+        let first = weeks.first?.date ?? today, last = weeks.last?.date ?? today
+        let axis = barAxis(weeks, volume: volume)
         let total = volume ? "\(Format.kcal(weeks.reduce(0) { $0 + $1.volume })) kg" :
             "\(weeks.reduce(0) { $0 + $1.count }) sessions"
         return VStack(alignment: .leading, spacing: Space.s) {
@@ -92,9 +124,9 @@ struct TrainingProgressView: View {
                 }
             }
             .chartXScale(domain: first...last.addingDays(7))
-            .chartYScale(domain: 0...high)
-            .modifier(ProgressAxes(dates: ProgressAxes.ticks(in: first...last, by: .weekOfYear), levels: [0, high / 2, high],
-                                   unit: volume ? "kg" : nil, bars: .weekOfYear))
+            .chartYScale(domain: 0...axis.high)
+            .modifier(ProgressAxes(dates: ProgressAxes.ticks(in: first...last, by: .weekOfYear), levels: axis.levels,
+                                   unit: volume ? "kg" : nil, bars: .weekOfYear, labelTemplates: templates))
             .accessibilityLabel(volume ? "Weekly training volume in kilograms" : "Weekly training sessions")
             .accessibilityValue("\(total) across the last 12 weeks.")
             if !volume, target > 0 {
@@ -104,14 +136,43 @@ struct TrainingProgressView: View {
     }
 }
 
-private struct ActivityCalendar: View {
+struct ActivityCalendar: View {
     let today: Date
     let history: TrainingHistory
+    private static let dotSize: CGFloat = 11
+
+    /// Columns whose week starts in a new month get the month's name, so the grid can be placed in time.
+    /// The first column is named too, unless the next month starts right beside it.
+    private var monthStarts: Set<Int> { Self.monthStarts(history.weeks.map(\.date)) }
+
+    nonisolated static func monthStarts(_ weekStarts: [Date], calendar: Calendar = .current) -> Set<Int> {
+        let months = weekStarts.map { calendar.component(.month, from: $0) }
+        var starts = Set(months.indices.dropFirst().filter { months[$0] != months[$0 - 1] })
+        if !starts.contains(1) { starts.insert(0) }
+        return starts
+    }
 
     var body: some View {
         ProgressCard(title: "Activity calendar", detail: "Each column is one week, with the most recent on the right.") {
             if let first = history.weeks.first?.date {
+                let starts = monthStarts
                 Grid(horizontalSpacing: Space.xxs, verticalSpacing: Space.xxs) {
+                    GridRow {
+                        Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
+                        ForEach(Array(history.weeks.enumerated()), id: \.element.id) { index, week in
+                            Text(week.date, format: .dateTime.month(.abbreviated))
+                                .font(.caption).foregroundStyle(.inkSecondary)
+                                // Capped like the chart axes, so month names cannot overlap at accessibility sizes.
+                                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                                .lineLimit(1)
+                                .fixedSize()
+                                // A dot-wide frame stops the label widening its column; it centres over the dot.
+                                .frame(width: Self.dotSize)
+                                .frame(maxWidth: .infinity)
+                                .opacity(starts.contains(index) ? 1 : 0)
+                        }
+                    }
+                    .accessibilityHidden(true)
                     ForEach(0..<7) { offset in
                         GridRow {
                             Text(first.addingDays(offset), format: .dateTime.weekday(.abbreviated))
@@ -161,7 +222,7 @@ private struct ActivityCalendar: View {
             .overlay {
                 if other { Circle().strokeBorder(Color.inkSecondary, lineWidth: 1.5) }
             }
-            .frame(width: 11, height: 11)
+            .frame(width: Self.dotSize, height: Self.dotSize)
             .accessibilityElement(children: .ignore)
     }
 }
@@ -185,7 +246,7 @@ private struct StrengthRow: View {
                     AnyLayout(HStackLayout(spacing: Space.m))
                 layout {
                     VStack(alignment: .leading, spacing: Space.xxs) {
-                        Text("\(Format.kg(latest.kg)) kg").font(.metricSmall)
+                        Text("\(Self.kg(latest.kg)) kg").font(.metricSmall)
                             .foregroundStyle(.ink).contentTransition(.numericText())
                         Text(changeText).font(.caption).foregroundStyle(.inkSecondary)
                     }
@@ -202,10 +263,15 @@ private struct StrengthRow: View {
         .accessibilityElement(children: .combine)
     }
 
+    /// Always one decimal, so a list reads 35.0, +3.0 and +4.7 rather than mixing whole and fractional kg.
+    private static func kg(_ value: Double) -> String {
+        value.formatted(.number.precision(.fractionLength(1)))
+    }
+
     private var changeText: String {
         guard let change = series.change else { return "First estimate" }
         if abs(change) < 0.05 { return "Level with first estimate" }
-        return "\(change > 0 ? "+" : "−")\(Format.kg(abs(change))) kg since first estimate"
+        return "\(change > 0 ? "+" : "−")\(Self.kg(abs(change))) kg since first estimate"
     }
 
     private var sparkline: some View {

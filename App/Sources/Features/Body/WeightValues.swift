@@ -26,8 +26,11 @@ nonisolated struct WeightScale {
         return smallChangeInStone ? Format.bodyWeight(kg: abs(kg), unit: .lb) : formatted(abs(kg))
     }
 
+    /// True when a change rounds to nothing at the one decimal the app shows.
+    func isUnchanged(_ kg: Double) -> Bool { (value(kg: kg) * 10).rounded() == 0 }
+
     func offset(_ kg: Double) -> String {
-        guard (value(kg: kg) * 10).rounded() != 0 else { return magnitude(kg) }
+        guard !isUnchanged(kg) else { return magnitude(kg) }
         return (kg < 0 ? "−" : "+") + magnitude(kg)
     }
 
