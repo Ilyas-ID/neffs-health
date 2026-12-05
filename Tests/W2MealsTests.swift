@@ -36,7 +36,32 @@ import Testing
         context.saveQuietly()
         context.clearPlan(on: today)
         #expect(context.plannedMeals(on: today).isEmpty)
-        #expect(log != nil)
+        #expect(context.foodLogs(on: today.addingDays(-1)).count == 1)
+    }
+
+    @Test func clearingADayRemovesAPlanWhoseLogWasDeletedDirectly() {
+        let meal = makeMeal("Wrap")
+        let today = Date.now.dayStart
+        let planned = context.plan(meal: meal, slot: .lunch, day: today)
+        if let log = context.markEaten(planned) { context.delete(log) }
+        context.saveQuietly()
+        context.clearPlan(on: today)
+        #expect(context.plannedMeals(on: today).isEmpty)
+    }
+
+    @Test func savingADraftInsertsAnOnlineFood() throws {
+        let product = FoodProduct(code: "5000000000017", name: "Test oats", brand: "Acme",
+                                  per100g: Nutrition(kcal: 370, protein: 11, carbs: 60, fat: 7), isComplete: true,
+                                  servingGrams: nil, servingLabel: nil)
+        let food = product.makeFood()
+        #expect(food.modelContext == nil)
+        var draft = MealDraft()
+        draft.name = "Porridge"
+        draft.ingredients = [MealDraft.Ingredient(food: food, grams: 50)]
+        let meal = draft.save(in: context)
+        #expect(meal.sortedIngredients.first?.food?.persistentModelID == food.persistentModelID)
+        let foods = try context.fetch(FetchDescriptor<Food>()).filter { $0.name == "Test oats" }
+        #expect(foods.count == 1)
     }
 
     @Test func clearingADayKeepsAPlanThatWasEatenToday() {

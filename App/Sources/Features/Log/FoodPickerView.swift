@@ -110,9 +110,7 @@ private struct FoodPickerContent: View {
         let ranked = FoodSearch.rank(query: trimmedQuery, in: candidates).prefix(40)
         let bySlug = Dictionary(foods.map { ($0.slug, $0) }, uniquingKeysWith: { first, _ in first })
         let matches = ranked.compactMap { bySlug[$0.id] }
-        if matches.isEmpty {
-            ContentUnavailableView.search(text: trimmedQuery)
-        } else {
+        if !matches.isEmpty {
             VStack(alignment: .leading, spacing: Space.s) {
                 ForEach(matches) { row($0) }
             }
@@ -122,6 +120,8 @@ private struct FoodPickerContent: View {
         if matches.count < 5, trimmedQuery.count >= 2 {
             IngredientOnlineSearch(query: trimmedQuery, onOpen: openOnline)
                 .id(trimmedQuery)
+        } else if matches.isEmpty {
+            ContentUnavailableView.search(text: trimmedQuery)
         }
     }
 

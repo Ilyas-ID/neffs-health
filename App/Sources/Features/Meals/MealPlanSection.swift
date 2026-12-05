@@ -190,7 +190,7 @@ struct MealPlanSection: View {
             Section {
                 Button("Clear plan", systemImage: "trash", role: .destructive) { isConfirmingClear = true }
                     .tint(.destructive)
-                .disabled(plan.open.isEmpty)
+                    .disabled(plan.open.isEmpty)
             }
         } label: {
             Image(systemName: "ellipsis.circle")

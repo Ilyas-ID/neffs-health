@@ -4,6 +4,7 @@ import SwiftUI
 /// Choose a meal for a day and slot. One tap plans it; the info button shows the meal first.
 /// With `replacing`, the chosen meal takes the place of an existing planned meal instead.
 struct MealPickerSheet: View {
+    @ScaledMetric(relativeTo: .title3) private var infoSize = 44.0
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -160,7 +161,7 @@ struct MealPickerSheet: View {
                         if stacked {
                             // NutritionLine stays on one line; here the figures must wrap, as in MealRow.
                             // No-break spaces keep each number with its unit.
-                            Text("\(Format.kcal(nutrition.kcal))\u{00A0}kcal · \(Format.grams(nutrition.protein))\u{00A0}g protein")
+                            Text("\(Format.kcal(nutrition.kcal))\u{00A0}kcal · \(Format.grams(nutrition.protein))\u{00A0}g\u{00A0}protein")
                                 .font(.metricCaption)
                                 .foregroundStyle(.inkSecondary)
                         } else {
@@ -181,7 +182,7 @@ struct MealPickerSheet: View {
                 Image(systemName: "info.circle")
                     .font(.title3)
                     // Centred on the photo when the row stacks; never under a 44 pt target.
-                    .frame(width: 44, height: stacked ? 58 : 44)
+                    .frame(width: max(44, infoSize), height: stacked ? max(58, infoSize) : max(44, infoSize))
                     .contentShape(.rect)
             }
             .buttonStyle(.borderless)

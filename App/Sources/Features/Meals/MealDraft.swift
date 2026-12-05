@@ -116,6 +116,8 @@ struct MealDraft: Equatable {
             .map { $0.text.trimmingCharacters(in: .whitespacesAndNewlines) }
             .filter { !$0.isEmpty }
         for (index, ingredient) in ingredients.enumerated() {
+            // An online food is unsaved until a meal uses it.
+            if ingredient.food.modelContext == nil { context.insert(ingredient.food) }
             let item = MealIngredient(food: ingredient.food, grams: max(0, ingredient.grams),
                                       note: ingredient.note, order: index)
             context.insert(item)

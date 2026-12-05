@@ -22,6 +22,7 @@ struct MealEditorView: View {
     /// list's rows are switched off.
     private enum ReorderTarget { case ingredients, steps }
     @State private var reordering: ReorderTarget?
+    @State private var listEditMode: EditMode = .inactive
     @FocusState private var focus: EditorField?
 
     /// Where a row being typed into settles: the upper part of the form, clear of the keyboard and of
@@ -59,9 +60,14 @@ struct MealEditorView: View {
     private var canReorderIngredients: Bool { draft.ingredients.count > 1 }
     private var canReorderSteps: Bool { draft.steps.count > 1 }
 
+    /// Reordering drives edit mode, but a swipe puts the list in `.transient` for its length, so that
+    /// value is kept and read back instead of being dropped.
     private var editMode: Binding<EditMode> {
-        Binding(get: { reordering == nil ? .inactive : .active },
-                set: { if !$0.isEditing { reordering = nil } })
+        Binding(get: { reordering == nil ? listEditMode : .active },
+                set: { mode in
+                    if mode == .inactive { reordering = nil }
+                    listEditMode = mode == .transient ? .transient : .inactive
+                })
     }
 
     /// Editing an existing meal only needs saving once something differs. A customised or duplicated
@@ -425,7 +431,9 @@ private struct GramsField: View {
                 DispatchQueue.main.async { selection = TextSelection(range: text.startIndex..<text.endIndex) }
             } else if isBeyondLimit {
                 // Settle an impossible amount on the ceiling once editing ends, so field and totals agree.
-                text = Format.grams(Self.maximum).replacingOccurrences(of: ",", with: "")
+                // The selection's indices point into the longer text, so drop it first.
+                selection = nil
+                text = String(Int(Self.maximum))
             }
         }
     }

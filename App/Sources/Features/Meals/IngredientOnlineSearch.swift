@@ -13,6 +13,7 @@ struct IngredientOnlineSearch: View {
 
     @State private var phase: Phase = .idle
     @State private var attempt = 0
+    @ScaledMetric(relativeTo: .title3) private var iconWidth = 32.0
 
     var body: some View {
         content
@@ -43,7 +44,7 @@ struct IngredientOnlineSearch: View {
                     Image(systemName: "globe")
                         .font(.title3)
                         .foregroundStyle(.brand)
-                        .frame(width: 32)
+                        .frame(width: iconWidth)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Search online for \u{2018}\(query)\u{2019}")
                             .font(.body.weight(.medium))
