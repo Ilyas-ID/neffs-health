@@ -8,6 +8,8 @@ struct MealRoute: Hashable {
     var day: Date
     var slot: MealSlot?
     var servings: Double = 1
+    /// The plan this page was opened from, so its actions can be that plan's.
+    var plan: PlannedMeal?
     /// Matches the thumbnail the detail zooms out of.
     var zoomID: String?
 }

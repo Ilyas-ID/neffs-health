@@ -6,6 +6,7 @@ import SwiftUI
 struct MealPickerSheet: View {
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var day: Date
     var slot: MealSlot
@@ -112,22 +113,36 @@ struct MealPickerSheet: View {
     }
 
     private func row(_ meal: Meal) -> some View {
-        HStack(spacing: Space.xs) {
+        // At accessibility sizes the photo moves above the text so the name and figures, which are what
+        // a meal is chosen by, get most of the row and wrap in full instead of being cut off.
+        let stacked = typeSize.isAccessibilitySize
+        let content = stacked
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.xs))
+            : AnyLayout(HStackLayout(spacing: Space.s))
+        return HStack(alignment: stacked ? .top : .center, spacing: Space.xs) {
             Button {
                 choose(meal, servings: nil)
             } label: {
-                HStack(spacing: Space.s) {
+                content {
                     MealThumbnail(image: MealImage(meal: meal))
                     VStack(alignment: .leading, spacing: 3) {
                         Text(meal.name)
                             .font(.body.weight(.medium))
                             .foregroundStyle(.ink)
-                            .lineLimit(2)
+                            .lineLimit(stacked ? nil : 2)
                             .multilineTextAlignment(.leading)
-                        NutritionLine(nutrition: meal.nutrition)
+                        if stacked {
+                            // NutritionLine stays on one line; here the figures must wrap, as in MealRow.
+                            // No-break spaces keep each number with its unit.
+                            Text("\(Format.kcal(meal.nutrition.kcal))\u{00A0}kcal · \(Format.grams(meal.nutrition.protein))\u{00A0}g protein")
+                                .font(.metricCaption)
+                                .foregroundStyle(.inkSecondary)
+                        } else {
+                            NutritionLine(nutrition: meal.nutrition)
+                        }
                     }
-                    Spacer(minLength: 0)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
@@ -139,7 +154,8 @@ struct MealPickerSheet: View {
             } label: {
                 Image(systemName: "info.circle")
                     .font(.title3)
-                    .frame(width: 44, height: 44)
+                    // Centred on the photo when the row stacks; never under a 44 pt target.
+                    .frame(width: 44, height: stacked ? 58 : 44)
                     .contentShape(.rect)
             }
             .buttonStyle(.borderless)

@@ -80,6 +80,18 @@ extension ModelContext {
         saveQuietly()
     }
 
+    /// Deletes a log entry. A planned meal that was marked eaten through it goes back to planned:
+    /// `PlannedMeal.log` has no inverse, so SwiftData would otherwise leave the plan pointing at the
+    /// deleted entry and count it as eaten for good.
+    func deleteLog(_ entry: FoodLog) {
+        let id = entry.persistentModelID
+        // Look across all days, not entry.day: the entry may have been moved off its plan's day.
+        let plans = ((try? fetch(FetchDescriptor<PlannedMeal>())) ?? []).filter { $0.log?.persistentModelID == id }
+        for plan in plans { plan.log = nil }
+        delete(entry)
+        saveQuietly()
+    }
+
     @discardableResult
     func plan(meal: Meal, slot: MealSlot, day: Date, servings: Double = 1) -> PlannedMeal {
         let planned = PlannedMeal(day: day, slot: slot, meal: meal, servings: servings,
@@ -189,5 +201,16 @@ extension ModelContext {
         for exercise in workout.exercises where !exercise.sets.contains(where: \.isDone) { delete(exercise) }
         workout.endedAt = .now
         saveQuietly()
+    }
+}
+
+extension PlannedMeal {
+    /// Whether this plan still waits to be logged, given the entries that exist for its day. The link
+    /// to its entry has no inverse, so it can outlive the entry (deleted elsewhere, or moved to
+    /// another day). Screens that decide "pending" use this instead of `!isEaten`.
+    func isOpen(given logIDs: Set<PersistentIdentifier>) -> Bool {
+        guard meal != nil else { return false }
+        guard let log else { return true }
+        return !logIDs.contains(log.persistentModelID)
     }
 }

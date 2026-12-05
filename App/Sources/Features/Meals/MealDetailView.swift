@@ -13,6 +13,8 @@ struct MealDetailView: View {
     var meal: Meal
     var day: Date
     var slot: MealSlot?
+    /// The plan this page was opened from, if any. See `openPlan`.
+    var plan: PlannedMeal?
 
     /// Set after "Customise" or "Duplicate": the screen carries on with the new copy.
     @State private var replacement: Meal?
@@ -25,11 +27,15 @@ struct MealDetailView: View {
     @State private var plannedTick = 0
     @State private var showsPlanned = false
     @State private var wasDeleted = false
+    @Query private var planDayLogs: [FoodLog]
 
-    init(meal: Meal, day: Date = Date.now.dayStart, slot: MealSlot? = nil, servings: Double = 1) {
+    init(meal: Meal, day: Date = Date.now.dayStart, slot: MealSlot? = nil, servings: Double = 1, plan: PlannedMeal? = nil) {
         self.meal = meal
+        self.plan = plan
         self.day = day
         self.slot = slot
+        let start = (plan?.day ?? day).dayStart
+        _planDayLogs = Query(filter: #Predicate<FoodLog> { $0.day == start })
         _servings = State(initialValue: min(max(servings, 0.5), 4))
         _logSlot = State(initialValue: slot ?? .preferred(among: meal.slots))
         // Food cannot be logged ahead of time: opened from a future day, logging means today.
@@ -37,6 +43,14 @@ struct MealDetailView: View {
     }
 
     private var shown: Meal { replacement ?? meal }
+
+    /// The plan this page was opened from, while it still waits to be eaten and still shows this meal.
+    /// After it is logged or removed, or the page moves to a duplicate, the usual actions return.
+    private var openPlan: PlannedMeal? {
+        guard let plan, plan.modelContext != nil, !plan.isDeleted,
+              plan.isOpen(given: Set(planDayLogs.map(\.persistentModelID))), plan.meal == shown else { return nil }
+        return plan
+    }
     private var nutrition: Nutrition { shown.nutrition.scaled(by: servings) }
     /// The day "Plan" offers first: the day this was opened for, unless that has passed.
     private var planDay: Date { max(day.dayStart, Date.now.dayStart) }
@@ -78,7 +92,10 @@ struct MealDetailView: View {
         .toolbar { toolbar }
         .sheet(item: $editor) { request in
             MealEditorView(request: request) { saved in
-                if saved !== shown { withAnimation(.smooth) { replacement = saved } }
+                guard saved !== shown else { return }
+                // Customising from a plan swaps the plan to the user's version, so the plan actions stay.
+                if case .customise = request, let plan = openPlan { context.replace(plan, with: saved) }
+                withAnimation(.smooth) { replacement = saved }
             }
             .tint(.brand)
         }
@@ -147,7 +164,7 @@ struct MealDetailView: View {
         if shown.prepMinutes > 0 { facts.append(("\(shown.prepMinutes) min", "clock")) }
         if !shown.cuisine.isEmpty, shown.cuisine != "Other" { facts.append((shown.cuisine, nil)) }
         if shown.isCustom { facts.append(("My meal", nil)) }
-        facts += shown.tags.map { (MealTag.title(for: $0), nil) }
+        facts += shown.displayTags.map { (MealTag.title(for: $0), nil) }
         return facts
     }
 
@@ -270,14 +287,11 @@ struct MealDetailView: View {
                 .buttonStyle(.primary)
             } else if dynamicTypeSize.isAccessibilitySize {
                 VStack(spacing: Space.xs) {
-                    logButton
-                    planMenu
+                    primaryActions
                 }
             } else {
                 HStack(spacing: Space.s) {
-                    logButton
-                    planMenu
-                        .frame(width: 112)
+                    primaryActions
                 }
             }
         }
@@ -289,6 +303,88 @@ struct MealDetailView: View {
             Color.canvas
                 .overlay(alignment: .top) { Hairline() }
                 .ignoresSafeArea(edges: .bottom)
+        }
+    }
+
+    /// Log and plan, or, when opened from a plan, log that plan and manage it.
+    @ViewBuilder
+    private var primaryActions: some View {
+        if let openPlan {
+            planLogButton(openPlan)
+            planStatusMenu(openPlan)
+                .frame(width: dynamicTypeSize.isAccessibilitySize ? nil : 112)
+        } else {
+            logButton
+            planMenu
+                .frame(width: dynamicTypeSize.isAccessibilitySize ? nil : 112)
+        }
+    }
+
+    /// Logs the plan itself, so it moves from pending to eaten instead of leaving a second entry.
+    private func planLogButton(_ plan: PlannedMeal) -> some View {
+        // Food cannot be logged ahead of time.
+        let canLog = plan.day <= Date.now.dayStart
+        return Button { logPlan(plan) } label: {
+            VStack(spacing: 1) {
+                Text("Log \(plan.slot.phrase)")
+                    .font(.headline)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                if !plan.day.isToday {
+                    Text(plan.day.planTitle)
+                        .font(.caption)
+                        .opacity(0.85)
+                }
+            }
+            .frame(maxWidth: .infinity, minHeight: 54)
+            .foregroundStyle(.onBrand)
+            .background(.brand, in: .capsule)
+            .contentShape(.capsule)
+        }
+        .buttonStyle(.plain)
+        .disabled(!canLog)
+        .opacity(canLog ? 1 : 0.5)
+        .accessibilityHint(canLog ? "Logs the planned meal" : "You can log this on the day")
+    }
+
+    private func planStatusMenu(_ plan: PlannedMeal) -> some View {
+        Menu {
+            Section("\(plan.slot.title), \(plan.day.planPhrase)") {
+                Button("Remove from plan", systemImage: "minus.circle", role: .destructive) { removeFromPlan(plan) }
+            }
+        } label: {
+            Label("Planned", systemImage: "checkmark")
+                .labelStyle(PlanLabelStyle(showsIcon: true))
+                .font(.headline)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .frame(maxWidth: .infinity, minHeight: 54)
+                .foregroundStyle(.ink)
+                .background(.sunken, in: .capsule)
+                .contentShape(.capsule)
+        }
+        .accessibilityLabel("Planned for \(plan.slot.phrase) \(plan.day.planPhrase)")
+        .accessibilityHint("Shows plan options")
+    }
+
+    private func logPlan(_ plan: PlannedMeal) {
+        // The page shows nutrition for the stepper's servings; log that, not a stale plan amount.
+        if plan.servings != servings { plan.servings = servings }
+        _ = context.logPlanned(plan)
+        Haptics.success()
+        dismiss()
+    }
+
+    private func removeFromPlan(_ plan: PlannedMeal) {
+        let context = context
+        Haptics.tap()
+        dismiss()
+        // Leave first, then delete, so neither the sheet host nor this page reads a deleted plan
+        // while the sheet animates away.
+        Task {
+            try? await Task.sleep(for: .milliseconds(500))
+            context.delete(plan)
+            context.saveQuietly()
         }
     }
 

@@ -12,6 +12,7 @@ struct TodayCheckInButton<Label: View>: View {
             withAnimation(.snappy) { _ = context.checkIn(kind, day: day) }
             Haptics.success()
         } label: { label() }
+        .disabled(day.isAfterToday)
     }
 }
 
@@ -50,6 +51,8 @@ struct TodayTrainingButton<Label: View>: View {
             if let workout = week.preferredSession {
                 Button { router.activeWorkout = workout } label: { label() }
                     .accessibilityHint("Open \(workout.displayTitle)")
+            } else if week.day.isAfterToday {
+                label().accessibilityHint("You can log training on the day")
             } else {
                 TodayCheckInButton(day: week.day, kind: .gym, label: label)
                     .accessibilityHint("Log a gym check-in")
@@ -71,7 +74,9 @@ struct TodayTrainingOptions: View {
                 TodayRemoveWorkoutButton(workout: workout)
             }
         }
-        Menu("Log activity", systemImage: "figure.run") { TodayActivityChoices(day: week.day) }
+        if !week.day.isAfterToday {
+            Menu("Log activity", systemImage: "figure.run") { TodayActivityChoices(day: week.day) }
+        }
         Button("Log sets and reps", systemImage: "list.bullet.clipboard") { router.tab = .train }
     }
 }
@@ -82,9 +87,13 @@ struct TodayWaterButton<Label: View>: View {
     @ViewBuilder var label: () -> Label
 
     var body: some View {
-        Button { adjustWater(250, on: day, in: context) } label: { label() }
-            .buttonStyle(.plain)
-            .accessibilityHint("Add 250 millilitres of water")
+        if day.isAfterToday {
+            label()
+        } else {
+            Button { adjustWater(250, on: day, in: context) } label: { label() }
+                .buttonStyle(.plain)
+                .accessibilityHint("Add 250 millilitres of water")
+        }
     }
 }
 
@@ -93,12 +102,15 @@ struct TodayWaterOptions: View {
     let day: Date
 
     var body: some View {
-        Button("Add 500 ml", systemImage: "plus") { adjustWater(500, on: day, in: context) }
-        Button("Remove 250 ml", systemImage: "minus") { adjustWater(-250, on: day, in: context) }
+        if !day.isAfterToday {
+            Button("Add 500 ml", systemImage: "plus") { adjustWater(500, on: day, in: context) }
+            Button("Remove 250 ml", systemImage: "minus") { adjustWater(-250, on: day, in: context) }
+        }
     }
 }
 
 private func adjustWater(_ amount: Int, on day: Date, in context: ModelContext) {
+    guard !day.isAfterToday else { return }
     withAnimation(.snappy) { _ = context.addWater(amount, day: day) }
     Haptics.tap()
 }

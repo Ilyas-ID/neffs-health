@@ -63,6 +63,14 @@ struct RootView: View {
             }
         case .planMeal(let day, let slot):
             MealPickerSheet(day: day, slot: slot)
+        case .swapMeal(let planned):
+            MealPickerSheet(day: planned.day, slot: planned.slot, replacing: planned)
+        case .plannedMeal(let plan):
+            if let meal = plan.meal {
+                NavigationStack {
+                    MealDetailView(meal: meal, day: plan.day, slot: plan.slot, servings: plan.servings, plan: plan)
+                }
+            }
         case .settings:
             SettingsView()
         case .guidance:

@@ -30,13 +30,15 @@ struct TodayView: View {
                             }
                         }
                     }
+                    ToolbarItem(placement: .topBarTrailing) { addMenu }
+                    // Gives Add its own glass capsule, apart from the profile button.
+                    ToolbarSpacer(.fixed, placement: .topBarTrailing)
                     ToolbarItem(placement: .topBarTrailing) {
                         Button("Settings", systemImage: "person.crop.circle") {
                             router.present(.settings)
                         }
                     }
                 }
-                .overlay(alignment: .bottomTrailing) { addButton }
                 .transaction { transaction in
                     if reduceMotion {
                         transaction.animation = nil
@@ -54,47 +56,44 @@ struct TodayView: View {
         return day.formatted(.dateTime.weekday(.wide).day().month(.abbreviated))
     }
 
-    /// The floating add button: every kind of quick entry, one tap away.
-    private var addButton: some View {
+    /// Every kind of quick entry, one tap away in the navigation bar, so it never sits on top of a
+    /// card's own controls.
+    private var addMenu: some View {
         Menu {
-            Section {
-                Button("Snap a meal", systemImage: "camera") {
-                    router.present(.capture(day: router.day, slot: .suggested(), mode: .camera))
+            if router.day.isAfterToday {
+                // A day that has not started can be planned, but there is nothing to log on it yet.
+                Button("Plan a meal", systemImage: "calendar.badge.plus") {
+                    router.present(.planMeal(day: router.day, slot: .suggested()))
                 }
-                Button("Choose a photo", systemImage: "photo") {
-                    router.present(.capture(day: router.day, slot: .suggested(), mode: .library))
+            } else {
+                Section {
+                    Button("Snap a meal", systemImage: "camera") {
+                        router.present(.capture(day: router.day, slot: .suggested(), mode: .camera))
+                    }
+                    Button("Choose a photo", systemImage: "photo") {
+                        router.present(.capture(day: router.day, slot: .suggested(), mode: .library))
+                    }
+                    Button("Describe a meal", systemImage: "text.bubble") {
+                        router.present(.capture(day: router.day, slot: .suggested(), mode: .describe))
+                    }
+                    Button("Search food", systemImage: "magnifyingglass") {
+                        router.logFood()
+                    }
                 }
-                Button("Describe a meal", systemImage: "text.bubble") {
-                    router.present(.capture(day: router.day, slot: .suggested(), mode: .describe))
-                }
-                Button("Search food", systemImage: "magnifyingglass") {
-                    router.logFood()
-                }
-            }
-            Section {
-                Button("Log weight", systemImage: "scalemass") {
-                    router.present(.weight(day: router.day))
-                }
-                Button("Add 250 ml water", systemImage: "drop") {
-                    context.addWater(250, day: router.day)
-                    Haptics.tap()
+                Section {
+                    Button("Log weight", systemImage: "scalemass") {
+                        router.present(.weight(day: router.day))
+                    }
+                    Button("Add 250 ml water", systemImage: "drop") {
+                        context.addWater(250, day: router.day)
+                        Haptics.tap()
+                    }
                 }
             }
         } label: {
-            // A solid brand circle with the theme's own on-brand colour, so the glyph keeps its
-            // contrast in every theme and appearance.
-            Image(systemName: "plus")
-                .font(.title2.weight(.semibold))
-                .foregroundStyle(.onBrand)
-                .frame(width: 58, height: 58)
-                .background(.brand, in: .circle)
-                .shadow(color: .black.opacity(0.18), radius: 12, y: 6)
-                .contentShape(.circle)
+            Label("Add", systemImage: "plus")
         }
-        .buttonStyle(.plain)
-        .padding(.trailing, Space.screen)
-        .padding(.bottom, Space.s)
-        .accessibilityLabel("Add")
+        .tint(.brand)
     }
 }
 
@@ -137,7 +136,7 @@ private struct TodayDayContent: View {
     private var summaryLine: String {
         let kcalLeft = targets.kcal - eaten.kcal
         let proteinLeft = targets.protein - eaten.protein
-        if day > Date.now.dayStart {
+        if day.isAfterToday {
             return planned.isEmpty ? "Nothing planned yet." : "\(planned.count) \(planned.count == 1 ? "meal" : "meals") planned."
         }
         if logs.isEmpty {
@@ -146,13 +145,17 @@ private struct TodayDayContent: View {
             }
             return day.isToday ? "A fresh day. Log your first meal when you are ready." : "Nothing was logged this day."
         }
-        if kcalLeft < -50 {
-            return "\(Format.kcal(-kcalLeft)) kcal over target, with \(Format.grams(eaten.protein)) g of protein."
+        // The same rule the ring, tiles and widget use, so the sentence never contradicts them.
+        switch EnergyStatus(eaten: eaten.kcal, target: targets.kcal) {
+        case .over:
+            return "\(Format.kcal(-kcalLeft))\u{00A0}kcal over target, with \(Format.grams(eaten.protein))\u{00A0}g of protein."
+        case .onTarget:
+            if proteinLeft <= 0 { return day.isToday ? "Right on target today." : "Right on target." }
+            return "\(Format.grams(proteinLeft))\u{00A0}g of protein to go."
+        case .left:
+            if proteinLeft <= 0 { return "Protein target met, with \(Format.kcal(kcalLeft))\u{00A0}kcal still to go." }
+            return "\(Format.kcal(kcalLeft))\u{00A0}kcal and \(Format.grams(proteinLeft))\u{00A0}g of protein to go."
         }
-        if proteinLeft <= 0 {
-            return kcalLeft > 50 ? "Protein target met, with \(Format.kcal(kcalLeft)) kcal still to go." : "Right on target today."
-        }
-        return "\(Format.kcal(max(0, kcalLeft))) kcal and \(Format.grams(proteinLeft)) g of protein to go."
     }
 
     private var training: TodayTrainingWeek {
@@ -169,7 +172,10 @@ private struct TodayDayContent: View {
     private var trend: [WeightTrend.Point] {
         WeightTrend.points(from: weights.map { (day: $0.day, kg: $0.kg) })
     }
-    private var pending: [PlannedMeal] { planned.filter { !$0.isEaten && $0.meal != nil } }
+    private var pending: [PlannedMeal] {
+        let ids = Set(logs.map(\.persistentModelID))
+        return planned.filter { $0.isOpen(given: ids) }
+    }
 
     private var weekStrip: some View {
         @Bindable var router = router
@@ -210,7 +216,7 @@ private struct TodayDayContent: View {
                 .environment(\.defaultMinListRowHeight, 0)
                 .listRowSpacing(0)
                 .scrollContentBackground(.hidden)
-                .contentMargins(.bottom, 96, for: .scrollContent)
+                .contentMargins(.bottom, Space.l, for: .scrollContent)
             }
         } else {
             ScrollView {
@@ -230,7 +236,7 @@ private struct TodayDayContent: View {
                     }
                     .screenPadding()
                 }
-                .padding(.bottom, 96)
+                .padding(.bottom, Space.l)
             }
         }
     }

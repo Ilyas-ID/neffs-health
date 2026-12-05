@@ -54,6 +54,63 @@ nonisolated struct Nutrition: Codable, Hashable, Sendable {
     }
 }
 
+/// Where a day's energy stands against its target. One rule for the sentence, ring, tiles, timeline,
+/// focus hero, plan summary and widget, so they never disagree. Logged energy is an estimate, so a
+/// small miss either side reads as on target rather than as a warning.
+nonisolated enum EnergyStatus: Equatable, Sendable {
+    case left, onTarget, over
+
+    /// Kilocalories either side of the target that still count as on target.
+    static let tolerance: Double = 50
+
+    init(eaten: Double, target: Double) {
+        // With no target there is nothing to be on. Rounding matches Format.kcal, so a value shown
+        // as "50" is never called over.
+        guard target > 0 else { self = .left; return }
+        let remaining = (target - eaten).rounded()
+        if remaining < -Self.tolerance { self = .over }
+        else if remaining > Self.tolerance { self = .left }
+        else { self = .onTarget }
+    }
+}
+
+/// The energy figures every readout shows, derived once from `EnergyStatus` so the number, its label
+/// and the ring agree wherever they appear.
+nonisolated struct EnergyReading: Equatable, Sendable {
+    let eaten: Double
+    let target: Double
+
+    var status: EnergyStatus { EnergyStatus(eaten: eaten, target: target) }
+    var remaining: Double { target - eaten }
+    var fraction: Double { target > 0 ? eaten / target : 0 }
+
+    /// A few kcal over closes the ring in the brand colour instead of drawing a warning lap.
+    var ringProgress: Double { status == .onTarget ? min(fraction, 1) : fraction }
+
+    /// The big figure: kcal left or over, or what was eaten when the day is on target.
+    var amount: String {
+        status == .onTarget ? Format.kcal(eaten) : Format.kcal(abs(remaining))
+    }
+
+    /// The label under `amount`.
+    var label: String {
+        switch status {
+        case .left: "kcal left"
+        case .onTarget: "kcal, on target"
+        case .over: "kcal over"
+        }
+    }
+
+    /// Spoken form for rings and gauges.
+    var spokenValue: String {
+        switch status {
+        case .onTarget: "On target, \(Format.kcal(eaten)) of \(Format.kcal(target)) kilocalories"
+        case .over: "\(Format.kcal(-remaining)) kilocalories over \(Format.kcal(target))"
+        case .left: "\(Format.kcal(abs(remaining))) kilocalories left of \(Format.kcal(target))"
+        }
+    }
+}
+
 extension Sequence where Element == Nutrition {
     nonisolated func total() -> Nutrition { reduce(.zero, +) }
 }

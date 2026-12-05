@@ -20,6 +20,7 @@ struct DaySummary {
     func eaten(in slot: MealSlot) -> Nutrition { logs(in: slot).map(\.nutrition).total() }
 
     var kcalRemaining: Double { targets.kcal - eaten.kcal }
+    var energy: EnergyReading { EnergyReading(eaten: eaten.kcal, target: targets.kcal) }
     var proteinRemaining: Double { targets.protein - eaten.protein }
     var waterMl: Int { record?.waterMl ?? 0 }
     var trained: Bool { workouts.contains { $0.kind.countsAsTraining } }

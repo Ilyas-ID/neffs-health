@@ -9,8 +9,12 @@ struct TodayWidgetView: View {
     var body: some View {
         switch family {
         case .accessoryInline:
-            let over = entry.kcalBalance < 0 ? " over" : ""
-            Text("\(entry.kcalAmount) kcal\(over) · \(entry.proteinAmount) g protein left")
+            let note = switch entry.energy.status {
+            case .left: ""
+            case .over: " over"
+            case .onTarget: " on target"
+            }
+            Text("\(entry.kcalAmount) kcal\(note) · \(entry.proteinAmount) g protein left")
                 .privacySensitive()
         case .accessoryCircular:
             Gauge(value: min(1, max(0, entry.energyFraction))) {
@@ -34,7 +38,7 @@ struct TodayWidgetView: View {
                     .widgetAccentable()
                 Text("\(entry.proteinAmount) g protein to go")
                     .font(.label)
-                ProgressBar(progress: entry.energyFraction, color: .primary, height: 3)
+                ProgressBar(progress: entry.energy.ringProgress, color: .primary, height: 3)
                     .accessibilityHidden(true)
             }
             .contentTransition(.numericText())
@@ -72,14 +76,14 @@ struct TodayWidgetView: View {
     }
 
     private var ring: some View {
-        ProgressRing(progress: entry.energyFraction, lineWidth: 8, overColor: .over)
+        ProgressRing(progress: entry.energy.ringProgress, lineWidth: 8, overColor: .over)
             .widgetAccentable()
             .aspectRatio(1, contentMode: .fit)
             .overlay {
                 VStack(spacing: 0) {
                     Text(entry.kcalAmount)
                         .font(.metric)
-                        .foregroundStyle(mode == .fullColor ? (entry.kcalBalance < 0 ? Color.over : .ink) : .primary)
+                        .foregroundStyle(mode == .fullColor ? (entry.energy.status == .over ? Color.over : .ink) : .primary)
                         .contentTransition(.numericText())
                     Text(entry.kcalLabel)
                         .font(.caption)
@@ -91,7 +95,7 @@ struct TodayWidgetView: View {
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Energy")
-            .accessibilityValue("\(entry.kcalAmount) \(entry.kcalLabel) of \(Format.kcal(entry.targets.kcal)) kcal")
+            .accessibilityValue(entry.energy.spokenValue)
             .privacySensitive()
     }
 

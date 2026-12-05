@@ -11,14 +11,14 @@ struct TodayFocus: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.m) {
-            let remaining = summary.kcalRemaining
+            let energy = summary.energy
             VStack(alignment: .leading, spacing: 0) {
-                Text(Format.kcal(abs(remaining)))
+                Text(energy.amount)
                     .font(.metricLarge)
-                    .foregroundStyle(remaining < 0 ? Color.over : Color.ink)
-                    .contentTransition(.numericText(value: remaining))
-                    .animation(.smooth, value: remaining)
-                Text(remaining < 0 ? "kcal over target" : "kcal left")
+                    .foregroundStyle(energy.status == .over ? Color.over : Color.ink)
+                    .contentTransition(.numericText(value: energy.status == .onTarget ? energy.eaten : energy.remaining))
+                    .animation(.smooth, value: energy.amount)
+                Text(energy.status == .over ? "kcal over target" : energy.label)
                     .font(.headline).foregroundStyle(.inkSecondary)
             }
             .accessibilityElement(children: .combine)
@@ -41,7 +41,7 @@ struct TodayFocus: View {
                     } label: {
                         VStack(spacing: Space.s) {
                             Image(systemName: "plus.circle").font(.title)
-                            Text("Add a meal").font(.headline)
+                            Text(summary.day.isAfterToday ? "Plan a meal" : "Add a meal").font(.headline)
                         }
                         .foregroundStyle(.brand)
                         .frame(maxWidth: .infinity, minHeight: 196, maxHeight: .infinity)
@@ -60,7 +60,8 @@ struct TodayFocus: View {
             HStack(spacing: Space.xs) {
                 TodayTrainingButton(week: training) {
                     rowLabel("dumbbell", "Training",
-                             training.preferredSession?.displayTitle ?? "Log a gym check-in")
+                             training.preferredSession?.displayTitle
+                             ?? (summary.day.isAfterToday ? "You can log training on the day" : "Log a gym check-in"))
                 }
                 Menu {
                     TodayTrainingOptions(week: training)
@@ -79,15 +80,17 @@ struct TodayFocus: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityHint("Log weight")
-                TodayWaterButton(day: summary.day) {
-                    Label(Format.water(ml: summary.waterMl), systemImage: "drop")
-                        .font(.metricCaption).foregroundStyle(.brand)
-                        .contentTransition(.numericText(value: Double(summary.waterMl)))
-                        .frame(minHeight: 44)
+                if !summary.day.isAfterToday {
+                    TodayWaterButton(day: summary.day) {
+                        Label(Format.water(ml: summary.waterMl), systemImage: "drop")
+                            .font(.metricCaption).foregroundStyle(.brand)
+                            .contentTransition(.numericText(value: Double(summary.waterMl)))
+                            .frame(minHeight: 44)
+                    }
+                    .contextMenu { TodayWaterOptions(day: summary.day) }
+                    .accessibilityLabel("Water")
+                    .accessibilityValue("\(Format.water(ml: summary.waterMl)) of \(Format.water(ml: summary.waterTargetMl))")
                 }
-                .contextMenu { TodayWaterOptions(day: summary.day) }
-                .accessibilityLabel("Water")
-                .accessibilityValue("\(Format.water(ml: summary.waterMl)) of \(Format.water(ml: summary.waterTargetMl))")
             }
         }
     }
@@ -123,7 +126,7 @@ private struct FocusMealCard: View {
         case .planned(let plan):
             if let meal = plan.meal {
                 card(image: MealImage(meal: meal), name: meal.name, kcal: plan.nutrition.kcal, plan: plan) {
-                    router.present(.meal(meal, day: plan.day, slot: plan.slot))
+                    router.present(.plannedMeal(plan))
                 }
                 .contextMenu { TodayPlanActions(plan: plan) }
             }
@@ -163,7 +166,7 @@ private struct FocusMealCard: View {
             .accessibilityValue("\(caption(plan)), \(Format.kcal(kcal)) kilocalories")
             .accessibilityHint(plan == nil ? "Edit this entry" : "Open meal details")
 
-            if let plan {
+            if let plan, !plan.day.isAfterToday {
                 TodayLogPlanButton(plan: plan)
                     .padding(.horizontal, Space.m)
                     .padding(.bottom, Space.s)

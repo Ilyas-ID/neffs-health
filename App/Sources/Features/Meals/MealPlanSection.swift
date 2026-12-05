@@ -96,8 +96,25 @@ struct MealPlanSection: View {
 
     // MARK: Day strip
 
+    @ViewBuilder
     private var strip: some View {
-        HStack(spacing: 0) {
+        if dynamicTypeSize.isAccessibilitySize {
+            // At accessibility sizes seven scaled rings are wider than the screen, so the row
+            // scrolls, as the week strip on Today does.
+            ScrollViewReader { proxy in
+                ScrollView(.horizontal) {
+                    stripRow
+                }
+                .scrollIndicators(.hidden)
+                .onChange(of: day, initial: true) { _, date in proxy.scrollTo(date, anchor: .center) }
+            }
+        } else {
+            stripRow
+        }
+    }
+
+    private var stripRow: some View {
+        HStack(alignment: .top, spacing: dynamicTypeSize.isAccessibilitySize ? Space.xs : 0) {
             ForEach(days, id: \.self) { date in
                 let kcal = DayPlan(day: date, logs: logs, planned: planned).total.kcal
                 PlanDayCell(
@@ -108,6 +125,7 @@ struct MealPlanSection: View {
                     withAnimation(.snappy) { day = date }
                 }
                 .frame(maxWidth: .infinity)
+                .id(date)
             }
         }
         // Matches the week strip on Today, so the two line up when switching tabs.
@@ -116,21 +134,43 @@ struct MealPlanSection: View {
 
     // MARK: Header
 
-    /// One plain sentence about how the day's plan sits against the targets.
+    /// One plain sentence about how the day sits against the targets. Today counts only what has been
+    /// eaten, so when planned meals are still open this sentence says what it is counting rather than
+    /// giving a second, larger "left" figure for the same day.
     private func summary(of plan: DayPlan) -> String {
         let total = plan.total
         let kcalLeft = targets.kcal - total.kcal
         let proteinLeft = targets.protein - total.protein
-        if kcalLeft < -50 {
-            return "\(Format.kcal(-kcalLeft)) kcal over target"
+        let status = EnergyStatus(eaten: total.kcal, target: targets.kcal)
+
+        // Eaten and still planned: give the two halves, so the eaten figure matches Today's.
+        if !plan.logs.isEmpty && !plan.open.isEmpty {
+            let eaten = plan.logs.map(\.nutrition).total()
+            let planned = plan.open.map(\.nutrition).total()
+            let rest = day < Date.now.dayStart ? "planned but not logged" : "still planned"
+            return "\(Format.kcal(eaten.kcal))\u{00A0}kcal eaten, \(Format.kcal(planned.kcal))\u{00A0}kcal \(rest)"
         }
-        if proteinLeft <= 0 {
-            return kcalLeft > 50 ? "Protein covered, \(Format.kcal(kcalLeft)) kcal still open" : "Right on target"
+
+        // Only planned (future days, or today before the first log): talk about the plan, never about
+        // what is left.
+        if plan.logs.isEmpty {
+            switch status {
+            case .over: return "Plan is \(Format.kcal(-kcalLeft))\u{00A0}kcal over target"
+            case .onTarget: return proteinLeft <= 0 ? "Plan is right on target" : "Plan is \(Format.grams(proteinLeft))\u{00A0}g short on protein"
+            case .left:
+                if proteinLeft <= 0 { return "Plan covers protein, \(Format.kcal(kcalLeft))\u{00A0}kcal under target" }
+                return "Plan is \(Format.kcal(kcalLeft))\u{00A0}kcal and \(Format.grams(proteinLeft))\u{00A0}g of protein short of target"
+            }
         }
-        if kcalLeft <= 50 {
-            return "\(Format.grams(proteinLeft)) g of protein still open"
+
+        // Everything eaten: the total is exactly Today's, so use Today's words and rule.
+        switch status {
+        case .over: return "\(Format.kcal(-kcalLeft))\u{00A0}kcal over target, with \(Format.grams(total.protein))\u{00A0}g of protein"
+        case .onTarget: return proteinLeft <= 0 ? "Right on target" : "\(Format.grams(proteinLeft))\u{00A0}g of protein to go"
+        case .left:
+            if proteinLeft <= 0 { return "Protein target met, with \(Format.kcal(kcalLeft))\u{00A0}kcal still to go" }
+            return "\(Format.kcal(kcalLeft))\u{00A0}kcal and \(Format.grams(proteinLeft))\u{00A0}g of protein to go"
         }
-        return "\(Format.kcal(kcalLeft)) kcal and \(Format.grams(proteinLeft)) g of protein still open"
     }
 
     private func dayMenu(_ plan: DayPlan) -> some View {
@@ -225,12 +265,14 @@ struct MealPlanSection: View {
 
     private func totals(_ plan: DayPlan) -> some View {
         let total = plan.total
+        // What the figures add up: only what was eaten, only what is planned, or both.
+        let basis = plan.open.isEmpty ? "eaten" : plan.logs.isEmpty ? "planned" : "eaten and planned"
         let energy = PlanTotal(title: "Energy", value: total.kcal, target: targets.kcal,
                                text: Format.kcal(total.kcal), targetText: "\(Format.kcal(targets.kcal)) kcal",
-                               color: .brand, warnsWhenOver: true)
+                               color: .brand, basis: basis, warnsWhenOver: true)
         let protein = PlanTotal(title: "Protein", value: total.protein, target: targets.protein,
                                 text: Format.grams(total.protein), targetText: "\(Format.grams(targets.protein)) g",
-                                color: .protein)
+                                color: .protein, basis: basis)
         return Group {
             if dynamicTypeSize.isAccessibilitySize {
                 VStack(spacing: Space.m) { energy; protein }
@@ -249,12 +291,17 @@ private struct PlanDayCell: View {
     var isSelected: Bool
     var action: () -> Void
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @ScaledMetric(relativeTo: .subheadline) private var scaledRing = 40.0
+
     var body: some View {
+        let ring = typeSize.isAccessibilitySize ? scaledRing : 40
         Button(action: action) {
             VStack(spacing: 6) {
                 Text(date.formatted(.dateTime.weekday(.abbreviated)))
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(date.isToday ? Color.brand : Color.inkTertiary)
+                    .lineLimit(1)
                 ZStack {
                     if isSelected {
                         Circle().fill(Color.brand)
@@ -262,10 +309,11 @@ private struct PlanDayCell: View {
                         ProgressRing(progress: min(progress, 1), color: .brand, lineWidth: 3)
                     }
                     Text(date.formatted(.dateTime.day()))
-                        .font(.system(.subheadline, design: .rounded, weight: .semibold))
+                        .font(.metricCaption.weight(.semibold))
                         .foregroundStyle(isSelected ? Color.onBrand : Color.ink)
+                        .lineLimit(1)
                 }
-                .frame(width: 40, height: 40)
+                .frame(width: ring, height: ring)
             }
             .frame(minHeight: 44)
             .contentShape(.rect)
@@ -278,7 +326,7 @@ private struct PlanDayCell: View {
     }
 }
 
-/// A planned amount against its target with a slim bar: "Energy  2,310 / 2,700 kcal".
+/// The day's amount (eaten, planned or both) against its target with a slim bar: "Energy  2,310 / 2,700 kcal".
 private struct PlanTotal: View {
     var title: String
     var value: Double
@@ -286,6 +334,8 @@ private struct PlanTotal: View {
     var text: String
     var targetText: String
     var color: Color
+    /// What the amount counts, for VoiceOver: "eaten", "planned" or "eaten and planned".
+    var basis: String
     /// Going past the energy target is worth flagging; extra protein is not.
     var warnsWhenOver = false
 
@@ -297,7 +347,7 @@ private struct PlanTotal: View {
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text(text)
                     .font(.metricSmall)
-                    .foregroundStyle(warnsWhenOver && value > target + 50 ? Color.over : Color.ink)
+                    .foregroundStyle(warnsWhenOver && EnergyStatus(eaten: value, target: target) == .over ? Color.over : Color.ink)
                     .contentTransition(.numericText(value: value))
                 Text("/ \(targetText)")
                     .font(.footnote)
@@ -310,7 +360,7 @@ private struct PlanTotal: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .animation(.snappy, value: value)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(title) planned")
+        .accessibilityLabel("\(title), \(basis)")
         .accessibilityValue("\(text) of \(targetText)")
     }
 }
@@ -319,6 +369,7 @@ private struct PlanTotal: View {
 private struct PlanSlotCard: View {
     @Environment(AppRouter.self) private var router
     @Environment(\.modelContext) private var context
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var day: Date
     var slot: MealSlot
@@ -330,6 +381,26 @@ private struct PlanSlotCard: View {
     private var open: [PlannedMeal] { plan.open(in: slot) }
     private var isEmpty: Bool { logs.isEmpty && open.isEmpty }
     private var canLog: Bool { day <= Date.now.dayStart }
+
+    /// The kcal and protein summary. No-break spaces keep each number on the same line as its unit;
+    /// the spaces around the dot and before "protein" can still break.
+    private static func summary(_ nutrition: Nutrition) -> String {
+        "\(Format.kcal(nutrition.kcal))\u{00A0}kcal · \(Format.grams(nutrition.protein))\u{00A0}g protein"
+    }
+
+    /// At accessibility sizes the one-line NutritionLine truncates every figure, so it becomes a single
+    /// wrapping Text, as MealRow does on Today.
+    @ViewBuilder
+    private func nutritionLine(_ nutrition: Nutrition) -> some View {
+        if typeSize.isAccessibilitySize {
+            Text(Self.summary(nutrition))
+                .font(.metricCaption)
+                .foregroundStyle(.inkSecondary)
+                .contentTransition(.numericText(value: nutrition.kcal))
+        } else {
+            NutritionLine(nutrition: nutrition)
+        }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.s) {
@@ -364,7 +435,7 @@ private struct PlanSlotCard: View {
                         .font(.subheadline)
                         .foregroundStyle(.inkTertiary)
                 } else {
-                    Text("\(Format.kcal(subtotal.kcal)) kcal · \(Format.grams(subtotal.protein)) g protein")
+                    Text(Self.summary(subtotal))
                         .font(.metricCaption)
                         .foregroundStyle(.inkSecondary)
                         .contentTransition(.numericText(value: subtotal.kcal))
@@ -401,9 +472,9 @@ private struct PlanSlotCard: View {
                     Text(log.title)
                         .font(.body.weight(.medium))
                         .foregroundStyle(.ink)
-                        .lineLimit(2)
+                        .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
                         .multilineTextAlignment(.leading)
-                    NutritionLine(nutrition: log.nutrition)
+                    nutritionLine(log.nutrition)
                 }
                 // Filling the width here, rather than with a spacer, saves one gap for the name.
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -411,7 +482,7 @@ private struct PlanSlotCard: View {
                     .font(.title3)
                     .foregroundStyle(.brand)
                     // Its edge lines up with the slot's add button; kept narrow so names fit on one line.
-                    .frame(width: 28, alignment: .trailing)
+                    .frame(minWidth: 28, alignment: .trailing)
                     .accessibilityLabel("Logged")
             }
             .contentShape(.rect)
@@ -427,8 +498,7 @@ private struct PlanSlotCard: View {
                 }
             } else {
                 Button("Delete", systemImage: "trash", role: .destructive) {
-                    withAnimation(.snappy) { context.delete(log) }
-                    context.saveQuietly()
+                    withAnimation(.snappy) { context.deleteLog(log) }
                 }
                 .tint(.destructive)
             }
@@ -439,8 +509,12 @@ private struct PlanSlotCard: View {
 
     private func plannedRow(_ planned: PlannedMeal, meal: Meal) -> some View {
         let zoomID = "plan-\(planned.persistentModelID.hashValue)"
-        return HStack(spacing: Space.s) {
-            NavigationLink(value: MealRoute(meal: meal, day: day, slot: slot, servings: planned.servings, zoomID: zoomID)) {
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.xs))
+            : AnyLayout(HStackLayout(spacing: Space.s))
+        return layout {
+            NavigationLink(value: MealRoute(meal: meal, day: day, slot: slot, servings: planned.servings,
+                                            plan: planned, zoomID: zoomID)) {
                 HStack(spacing: Space.s) {
                     MealThumbnail(image: MealImage(meal: meal), isMuted: true)
                         .matchedTransitionSource(id: zoomID, in: zoom)
@@ -454,9 +528,9 @@ private struct PlanSlotCard: View {
                         Text(meal.name)
                             .font(.body.weight(.medium))
                             .foregroundStyle(.ink)
-                            .lineLimit(2)
+                            .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
                             .multilineTextAlignment(.leading)
-                        NutritionLine(nutrition: planned.nutrition)
+                        nutritionLine(planned.nutrition)
                     }
                     Spacer(minLength: 0)
                 }
