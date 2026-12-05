@@ -5,7 +5,7 @@ private struct RoutineExerciseDraft: Identifiable, Equatable {
     let id = UUID()
     var exercise: Exercise
     var sets = 3
-    var repRange = "8-12"
+    var repRange = "8–12"
 }
 
 struct RoutineEditor: View {
@@ -24,11 +24,13 @@ struct RoutineEditor: View {
     @State private var isConfirmingDiscard = false
     @State private var adding = false
     @State private var editMode: EditMode = .inactive
+    @FocusState private var nameFocused: Bool
 
     init(routine: Routine?) {
         self.routine = routine
         let drafts: [RoutineExerciseDraft] = routine?.sortedItems.compactMap { item in
-            item.exercise.map { RoutineExerciseDraft(exercise: $0, sets: item.sets, repRange: item.repRange) }
+            item.exercise.map { RoutineExerciseDraft(exercise: $0, sets: item.sets,
+                                     repRange: TrainFormat.repRange(from: item.repRange) ?? item.repRange) }
         } ?? []
         _name = State(initialValue: routine?.name ?? "")
         _summary = State(initialValue: routine?.summary ?? "")
@@ -42,11 +44,19 @@ struct RoutineEditor: View {
         name != originalName || summary != originalSummary || items != originalItems
     }
 
+    private func tracksReps(_ item: RoutineExerciseDraft) -> Bool {
+        item.exercise.kind == .weightReps || item.exercise.kind == .bodyweightReps
+    }
+
+    private var hasInvalidRepRange: Bool {
+        items.contains { tracksReps($0) && TrainFormat.repRange(from: $0.repRange) == nil }
+    }
+
     var body: some View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("Routine name", text: $name)
+                    TextField("Routine name", text: $name).focused($nameFocused).submitLabel(.done)
                     TextField("Summary (optional)", text: $summary, axis: .vertical)
                 }
                 .listRowBackground(Color.surface)
@@ -56,10 +66,13 @@ struct RoutineEditor: View {
                             Text(item.exercise.name).font(.headline).foregroundStyle(.ink)
                             Stepper(TrainFormat.count(item.sets, "set"), value: $item.sets, in: 1...99)
                                 .font(.metricCaption).contentTransition(.numericText())
-                            if item.exercise.kind == .weightReps || item.exercise.kind == .bodyweightReps {
+                            if tracksReps(item) {
                                 LabeledContent("Rep range") {
-                                    TextField("6–10", text: $item.repRange)
+                                    TextField("8–12", text: $item.repRange)
+                                        .keyboardType(.numbersAndPunctuation)
                                         .multilineTextAlignment(.trailing)
+                                        .foregroundStyle(TrainFormat.repRange(from: item.repRange) == nil ? Color.over : Color.ink)
+                                        .onSubmit { if let clean = TrainFormat.repRange(from: item.repRange) { item.repRange = clean } }
                                         .accessibilityLabel("Rep range for \(item.exercise.name)")
                                 }
                             }
@@ -75,17 +88,21 @@ struct RoutineEditor: View {
                         Text("Exercises")
                         Spacer()
                         if items.count > 1 || editMode.isEditing {
-                            Button(editMode.isEditing ? "Done reordering" : "Reorder") {
-                                editMode = editMode.isEditing ? .inactive : .active
+                            Button(editMode.isEditing ? "Done" : "Reorder") {
+                                withAnimation(.snappy) { editMode = editMode.isEditing ? .inactive : .active }
                             }
+                            .font(.subheadline.weight(.medium))
                             .frame(minHeight: 44)
                         }
                     }
                     .textCase(nil)
+                } footer: {
+                    if hasInvalidRepRange { Text("Enter reps as a number or a range, such as 8–12.") }
                 }
                 .listRowBackground(Color.surface)
             }
             .environment(\.editMode, $editMode)
+            .onAppear { if routine == nil { nameFocused = true } }
             .scrollContentBackground(.hidden)
             .screenBackground()
             .navigationTitle(routine == nil ? "New routine" : "Edit routine")
@@ -103,7 +120,7 @@ struct RoutineEditor: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { save() }
-                        .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || items.isEmpty)
+                        .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || items.isEmpty || hasInvalidRepRange)
                 }
             }
             .sheet(isPresented: $adding) {
@@ -125,7 +142,7 @@ struct RoutineEditor: View {
         target.summary = summary.trimmingCharacters(in: .whitespacesAndNewlines)
         for item in target.items { context.delete(item) }
         for (order, draft) in items.enumerated() {
-            let item = RoutineItem(exercise: draft.exercise, sets: draft.sets, repRange: draft.repRange, order: order)
+            let item = RoutineItem(exercise: draft.exercise, sets: draft.sets, repRange: TrainFormat.repRange(from: draft.repRange) ?? draft.repRange, order: order)
             context.insert(item)
             item.routine = target
         }

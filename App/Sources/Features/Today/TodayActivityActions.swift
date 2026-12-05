@@ -41,6 +41,7 @@ struct TodayRemoveWorkoutButton: View {
 
     var body: some View {
         Button("Remove workout", systemImage: "trash", role: .destructive) {
+            RestAlert.cancel(workoutID: workout.id)
             context.delete(workout)
             context.saveQuietly()
             Haptics.tap()

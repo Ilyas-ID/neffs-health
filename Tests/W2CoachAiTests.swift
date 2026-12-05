@@ -47,11 +47,11 @@ struct W2CoachAiTests {
     }
 
     @Test func exerciseNamesLoseTheirCapitalMidSentence() {
-        #expect(Coach.inline("Barbell row") == "barbell row")
-        #expect(Coach.inline("Romanian deadlift") == "Romanian deadlift")
-        #expect(Coach.inline("T-bar row") == "T-bar row")
-        #expect(Coach.inline("Dumbbell Romanian deadlift") == "dumbbell Romanian deadlift")
-        #expect(Coach.inline("Farmer’s walk") == "farmer’s walk")
+        #expect(Coach.inSentence("Barbell row") == "barbell row")
+        #expect(Coach.inSentence("Romanian deadlift") == "Romanian deadlift")
+        #expect(Coach.inSentence("T-bar row") == "T-bar row")
+        #expect(Coach.inSentence("Dumbbell Romanian deadlift") == "dumbbell Romanian deadlift")
+        #expect(Coach.inSentence("Farmer’s walk") == "farmer’s walk")
         #expect(Coach.headline(["Overhead press", "Triceps pushdown"], noun: "lift", one: "may have stalled", many: "may have stalled")
                 == "Overhead press and triceps pushdown may have stalled")
         #expect(Coach.named(["Back squat", "Barbell row", "Bench press"], shown: 3) == "Back squat, barbell row and bench press. ")

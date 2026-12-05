@@ -41,12 +41,18 @@ struct CoachTargetLine: View {
                     Button {
                         withAnimation(reduceMotion ? nil : .snappy) { expanded.toggle() }
                     } label: {
-                        Label {
+                        // Not a Label: inside a list row it gets a fixed icon column, and a wrapped line then
+                        // sits under the icon. First-baseline alignment hangs it under "Aim" at every size.
+                        HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
+                            Image(systemName: "scope").foregroundStyle(.brand)
+                                .accessibilityHidden(true)
                             Text("Aim for \(target.headline)").foregroundStyle(.ink)
+                                .multilineTextAlignment(.leading)
                                 .contentTransition(.numericText())
-                        } icon: { Image(systemName: "scope").foregroundStyle(.brand) }
+                        }
                         .font(.footnote.weight(.medium))
                         .frame(minHeight: 44, alignment: .leading)
+                        .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
                     .accessibilityHint(expanded ? "Hide the reason" : "Show the reason")

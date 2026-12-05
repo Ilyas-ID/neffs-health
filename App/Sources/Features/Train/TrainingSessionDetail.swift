@@ -2,7 +2,10 @@ import SwiftData
 import SwiftUI
 
 struct TrainingSessionDetail: View {
+    @Environment(\.modelContext) private var context
+    @Environment(\.dismiss) private var dismiss
     var workout: Workout
+    @State private var confirmingDelete = false
     @State private var editing = false
     /// The logger opened over this page to correct the session. It is presented from here, so Save and
     /// Cancel land back on the summary and work the same whether this page is pushed or in a sheet.
@@ -35,7 +38,7 @@ struct TrainingSessionDetail: View {
                     VStack(alignment: .leading, spacing: Space.s) {
                         Text("Check-in").font(.sectionTitle)
                         LabeledContent("Activity", value: workout.kind.title)
-                        if let minutes = workout.trainingDuration { LabeledContent("Duration", value: "\(minutes) min") }
+                        if let minutes = workout.trainingDuration { LabeledContent("Duration", value: TrainFormat.minutes(minutes)) }
                     }
                     .card()
                 }
@@ -46,7 +49,10 @@ struct TrainingSessionDetail: View {
                     }
                     .card()
                 }
-                if !workout.isDetailed { Button("Add sets and reps") { correcting = true }.buttonStyle(.primary) }
+                if !workout.isDetailed { Button(workout.kind.detailActionTitle) { correcting = true }.buttonStyle(.primary) }
+                Button(role: .destructive) { confirmingDelete = true } label: {
+                    Text("Delete session").font(.subheadline).frame(maxWidth: .infinity, minHeight: 44).contentShape(.rect)
+                }
             }
             .foregroundStyle(.ink)
             .screenPadding()
@@ -60,8 +66,31 @@ struct TrainingSessionDetail: View {
             }
         }
         .sheet(isPresented: $editing) { CheckInEditor(workout: workout) }
+        .alert("Delete session?", isPresented: $confirmingDelete) {
+            Button("Delete session", role: .destructive, action: delete)
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text(workout.isDetailed ? "\(workout.displayTitle) and its logged sets will be removed from History."
+                 : "\(workout.displayTitle) will be removed from History.")
+        }
         .fullScreenCover(isPresented: $correcting) {
             WorkoutSessionView(workout: workout).tint(.brand)
+        }
+    }
+}
+
+extension TrainingSessionDetail {
+    /// Leave first, then remove, so this screen never reads a deleted session while it animates away.
+    fileprivate func delete() {
+        let target = workout
+        let container = context
+        RestAlert.cancel(workoutID: target.id)
+        dismiss()
+        Haptics.success()
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(500))
+            container.delete(target)
+            container.saveQuietly()
         }
     }
 }
@@ -73,12 +102,14 @@ private struct CheckInEditor: View {
     @State private var kind: WorkoutKind
     @State private var minutes: String
     @State private var note: String
+    @State private var date: Date
 
     init(workout: Workout) {
         self.workout = workout
         _kind = State(initialValue: workout.kind)
         _minutes = State(initialValue: workout.trainingDuration.map(String.init) ?? "")
         _note = State(initialValue: workout.note)
+        _date = State(initialValue: workout.day)
     }
 
     private var validDuration: Bool {
@@ -92,6 +123,7 @@ private struct CheckInEditor: View {
                     Picker("Activity", selection: $kind) {
                         ForEach(WorkoutKind.allCases) { Text($0.title).tag($0) }
                     }
+                    DatePicker("Date", selection: $date, in: ...Date.now, displayedComponents: .date)
                     LabeledContent("Duration (min)") {
                         TextField("Optional", text: $minutes).keyboardType(.numberPad).multilineTextAlignment(.trailing)
                     }
@@ -107,11 +139,8 @@ private struct CheckInEditor: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
-                        workout.kind = kind
-                        workout.durationMinutes = Int(minutes)
-                        workout.endedAt = workout.startedAt.addingTimeInterval(Double(Int(minutes) ?? 0) * 60)
-                        workout.note = note
-                        context.saveQuietly()
+                        context.updateCheckIn(workout, kind: kind, minutes: Int(minutes), day: date, note: note)
+                        Haptics.success()
                         dismiss()
                     }
                     .disabled(!validDuration)
@@ -122,11 +151,12 @@ private struct CheckInEditor: View {
 }
 
 struct WorkoutTotals: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     let workout: Workout
 
     var body: some View {
-        VStack(spacing: Space.s) {
-            if let minutes = workout.trainingDuration { total("Duration", "\(minutes) min") }
+        VStack(alignment: .leading, spacing: Space.s) {
+            if let minutes = workout.trainingDuration { total("Duration", TrainFormat.minutes(minutes)) }
             else { total("Duration", "Unrecorded") }
             total("Exercises", workout.exercises.count.formatted())
             total("Sets", workout.completedSets.count.formatted())
@@ -135,11 +165,16 @@ struct WorkoutTotals: View {
         .card()
     }
 
-    private func total(_ label: String, _ value: String) -> some View {
-        LabeledContent {
-            Text(value).font(.metricSmall).foregroundStyle(.ink).contentTransition(.numericText())
-        } label: {
-            Text(label).font(.subheadline).foregroundStyle(.inkSecondary)
+    @ViewBuilder private func total(_ label: String, _ value: String) -> some View {
+        let labelText = Text(label).font(.subheadline).foregroundStyle(.inkSecondary)
+        let valueText = Text(value).font(.metricSmall).foregroundStyle(.ink).contentTransition(.numericText())
+        if typeSize.isAccessibilitySize {
+            // Side by side, label and value each get half the width and both wrap mid-phrase.
+            VStack(alignment: .leading, spacing: Space.xxs) { labelText; valueText }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityElement(children: .combine)
+        } else {
+            LabeledContent { valueText } label: { labelText }
         }
     }
 }
@@ -160,7 +195,7 @@ struct TrainingFinishSummary: View {
                         VStack(alignment: .leading, spacing: Space.xs) {
                             Label(Format.longDate(workout.day), systemImage: workout.kind.symbol)
                             if let minutes = workout.trainingDuration {
-                                Text("\(minutes) min").font(.metricCaption).foregroundStyle(.inkSecondary)
+                                Text(TrainFormat.minutes(minutes)).font(.metricCaption).foregroundStyle(.inkSecondary)
                             }
                         }
                         .card()

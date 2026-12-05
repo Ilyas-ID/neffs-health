@@ -28,7 +28,7 @@ enum ReminderScheduler {
     /// Replaces every reminder this app has scheduled with the ones in `plan`.
     static func apply(_ plan: ReminderPlan) async {
         let center = UNUserNotificationCenter.current()
-        await removeAll()
+        await removeReminders()
         guard plan.anyOn else { return }
         for request in plan.requests {
             let content = UNMutableNotificationContent()
@@ -42,7 +42,14 @@ enum ReminderScheduler {
         }
     }
 
+    /// Removes every notification this app has scheduled: the daily reminders and any rest alert.
     static func removeAll() async {
+        await removeReminders()
+        await RestAlert.cancelAll()
+    }
+
+    /// Only the daily reminders, so changing them never cancels a rest alert that is counting down.
+    private static func removeReminders() async {
         let center = UNUserNotificationCenter.current()
         let pending = await center.pendingNotificationRequests()
         let ours = pending.map(\.identifier).filter { $0.hasPrefix(ReminderPlan.identifierPrefix) }

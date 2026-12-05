@@ -33,6 +33,7 @@ private struct CoachWeekContent<Content: View>: View {
 }
 
 struct CoachSummaryCard: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     private let rules = Coach.Rules.standard
 
     var body: some View {
@@ -48,8 +49,8 @@ struct CoachSummaryCard: View {
                         if let note = week.notes.first {
                             VStack(alignment: .leading, spacing: Space.xxs) {
                                 Text(note.title).font(.headline)
-                                // Shown whole: a note cut at one line loses the sentence that matters.
-                                Text(note.detail).font(.subheadline).foregroundStyle(.inkSecondary)
+                                Text(note.summary).font(.subheadline).foregroundStyle(.inkSecondary)
+                                    .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
                             }
                         } else { Text("Nothing needs attention this week.").font(.subheadline).foregroundStyle(.inkSecondary) }
                         Divider()
@@ -62,15 +63,19 @@ struct CoachSummaryCard: View {
                                     .font(.footnote).foregroundStyle(.inkSecondary)
                                     .contentTransition(.numericText())
                             }
-                            Spacer(minLength: 0)
-                            let peak = max(muscles.map(\.sets).max() ?? 0, 1)
-                            HStack(alignment: .bottom, spacing: Space.xxs) {
-                                ForEach(muscles) { load in
-                                    Capsule().fill(load.sets > 0 ? Color.brand : Color.sunken)
-                                        .frame(width: Space.xxs, height: max(Space.xxs, Space.l * load.sets / peak))
+                            // The fixed-size bars are decoration; the sentence beside them carries the value
+                            // and the full chart is on the Coach screen.
+                            if !typeSize.isAccessibilitySize {
+                                Spacer(minLength: 0)
+                                let peak = max(muscles.map(\.sets).max() ?? 0, 1)
+                                HStack(alignment: .bottom, spacing: Space.xxs) {
+                                    ForEach(muscles) { load in
+                                        Capsule().fill(load.sets > 0 ? Color.brand : Color.sunken)
+                                            .frame(width: Space.xxs, height: max(Space.xxs, Space.l * load.sets / peak))
+                                    }
                                 }
+                                .accessibilityHidden(true)
                             }
-                            .accessibilityHidden(true) // the sentence beside it carries the value
                         }
                     } else {
                         Text("Log sets and reps and suggestions will appear here.").font(.subheadline).foregroundStyle(.inkSecondary)

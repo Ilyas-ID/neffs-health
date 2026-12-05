@@ -25,7 +25,7 @@ nonisolated enum Coach {
         /// Load to take off per rep missed below the range (Helms' progression guidance), capped.
         var dropPerMissedRep = 0.04
         var maximumDrop = 0.10
-        /// Sessions without progress before a lift is called "possibly stalled", and the least time
+        /// Sessions without progress before a lift is called "may have stalled", and the least time
         /// they must span so three sessions in one week do not count. Convention.
         var stallSessions = 3
         var stallMinSpanDays = 8
@@ -132,14 +132,14 @@ nonisolated enum Coach {
         var headline: String {
             let repsText = reps.isEmpty ? "\(range.lowerBound)–\(range.upperBound)" : reps.map(String.init).joined(separator: ", ")
             guard weightKg > 0 else { return "\(repsText)\(Format.unitSpace)reps" }
-            return "\(Coach.weightText(weightKg, added: usesBodyweight))\(Format.unitSpace)× \(repsText)"
+            return "\(Coach.weightText(weightKg, added: usesBodyweight)) ×\(Format.unitSpace)\(repsText)"
         }
 
         /// What was done last time, e.g. "60 kg × 8, 8, 7".
         var lastTime: String {
             let repsText = lastReps.map(String.init).joined(separator: ", ")
             guard lastWeightKg > 0 else { return "\(repsText)\(Format.unitSpace)reps" }
-            return "\(Coach.weightText(lastWeightKg, added: usesBodyweight))\(Format.unitSpace)× \(repsText)"
+            return "\(Coach.weightText(lastWeightKg, added: usesBodyweight)) ×\(Format.unitSpace)\(repsText)"
         }
 
         /// The "because" shown under every suggestion.
@@ -274,7 +274,7 @@ nonisolated enum Coach {
             case .returning: "Back after a break"
             case .progressing: "Progressing"
             case .steady: "Steady"
-            case .possiblyStalled: "Possibly stalled"
+            case .possiblyStalled: "May have stalled"
             case .plateau: "Plateau"
             case .dropped: "Dipped"
             }
@@ -462,6 +462,8 @@ nonisolated enum Coach {
         var kind: Kind
         var tone: Tone
         var title: String
+        /// One short, complete sentence for the Coach card on the Train tab; `detail` has the full advice.
+        var summary: String
         var detail: String
         var id: String { kind.rawValue + title }
     }
@@ -479,25 +481,30 @@ nonisolated enum Coach {
         let fatigueSigns = [dropped.filter(\.isCompound).count >= 2, underRange.count >= 2, stalled.count >= 3].filter { $0 }.count
         if fatigueSigns >= 2 {
             notes.append(Note(kind: .lighterWeek, tone: .attention, title: "A lighter week is an option",
+                              summary: "Several lifts have slipped or stalled together.",
                               detail: "Several lifts have slipped or stalled together. One option is a week with about a third to half fewer sets at the same weights, then carry on."))
         }
 
         let foodIsLogged = week.foodDaysLogged >= rules.minLoggedDays
         if stalled.count + dropped.count >= 2, let rate = week.weightChangePerWeek, rate <= rules.fallingWeightPerWeek {
             notes.append(Note(kind: .energy, tone: .attention, title: "Lifts flat while weight falls",
-                              detail: "Your weight trend is down about \(percentText(-rate)) a week while \(brief(inline((stalled + dropped).map(\.name), startsSentence: false), shown: 3)) \(stalled.count + dropped.count == 1 ? "has" : "have") not moved. Eating less than you use is one possible reason."))
+                              summary: "Your weight trend is down about \(percentText(-rate)) a week.",
+                              detail: "Your weight trend is down about \(percentText(-rate)) a week while \(brief((stalled + dropped).map { inSentence($0.name) }, shown: 3)) \(stalled.count + dropped.count == 1 ? "has" : "have") not moved. Eating less than you use is one possible reason."))
         }
         if foodIsLogged, let protein = week.proteinPerKg, protein < rules.proteinPerKg {
             notes.append(Note(kind: .protein, tone: .attention, title: "Protein is on the low side",
+                              summary: "The last week averaged about \(protein.formatted(.number.precision(.fractionLength(1))))\(Format.unitSpace)g per kg.",
                               detail: "The last week averaged about \(protein.formatted(.number.precision(.fractionLength(1))))\(Format.unitSpace)g per kg of body weight. Research suggests muscle gain levels off at around \(rules.proteinPerKg.formatted(.number.precision(.fractionLength(1))))\(Format.unitSpace)g per kg, so there may be room here."))
         }
 
         if !dropped.isEmpty {
             notes.append(Note(kind: .dropped, tone: .attention, title: headline(dropped.map(\.name), noun: "lift", one: "dipped", many: "dipped"),
+                              summary: "The last two sessions were below your recent best.",
                               detail: named(dropped.map(\.name), shown: 2) + "The last two sessions were below your recent best. A single off week is common; sleep, food and a busy week are the usual suspects."))
         }
         if !stalled.isEmpty {
             notes.append(Note(kind: .stalled, tone: .neutral, title: headline(stalled.map(\.name), noun: "lift", one: "may have stalled", many: "may have stalled"),
+                              summary: "No new best in the last few sessions.",
                               detail: named(stalled.map(\.name), shown: 2) + "No new best in the last few sessions. Options people use: keep at it for another week or two, add a set, or switch the rep range for a while."))
         }
 
@@ -505,23 +512,27 @@ nonisolated enum Coach {
         let low = trained.filter { $0.band == .low }
         if week.sessionsDone >= 2, !low.isEmpty {
             notes.append(Note(kind: .lowVolume, tone: .neutral, title: "Light week for \(brief(low.map { $0.muscle.title.lowercased() }, shown: 3))",
+                              summary: "Under \(Int(rules.lowSets)) hard sets this week.",
                               detail: "Under \(Int(rules.lowSets)) hard sets this week. Around \(Int(rules.productiveSets)) or more a week is where growth tends to be better, though a few sets are enough to maintain."))
         }
         let high = week.muscles.filter { $0.band == .high }
         if !high.isEmpty {
             notes.append(Note(kind: .highVolume, tone: .neutral, title: "A lot of sets for \(brief(high.map { $0.muscle.title.lowercased() }, shown: 3))",
+                              summary: "More than \(Int(rules.highSets)) hard sets this week.",
                               detail: "More than \(Int(rules.highSets)) hard sets this week. That is fine if you are recovering well; the evidence for doing more than this is thin."))
         }
 
         if !progressing.isEmpty {
             let names = progressing.map(\.name)
+            let detail = names.count == 1 ? "You set a new best in the last two sessions."
+                : names.count == 2 ? "New bests on each within the last two sessions."
+                : "New bests within the last two sessions on \(brief(names.map(inSentence), shown: 3))."
             notes.append(Note(kind: .progress, tone: .positive, title: headline(names, noun: "lift", one: "is moving up", many: "are moving up"),
-                              detail: names.count == 1 ? "You set a new best in the last two sessions."
-                                  : names.count == 2 ? "New bests on each within the last two sessions."
-                                  : "New bests within the last two sessions on \(brief(inline(names, startsSentence: false), shown: 3))."))
+                              summary: detail, detail: detail))
         }
         if week.sessionsPlanned > 0, week.sessionsDone >= week.sessionsPlanned {
             notes.append(Note(kind: .consistency, tone: .positive, title: "Weekly target met",
+                              summary: "\(week.sessionsDone) session\(week.sessionsDone == 1 ? "" : "s") against a target of \(week.sessionsPlanned).",
                               detail: "\(week.sessionsDone) session\(week.sessionsDone == 1 ? "" : "s") this week against a target of \(week.sessionsPlanned). Turning up is most of it."))
         }
         return notes
@@ -566,7 +577,7 @@ nonisolated enum Coach {
     }
 
     static func weightText(_ kg: Double, added: Bool = false) -> String {
-        "\(added ? "+" : "")\(kg.formatted(.number.precision(.fractionLength(0...2))))\(Format.unitSpace)kg"
+        "\(added ? "+" : "")\(kg.formatted(.number.precision(.fractionLength(0...2))))\u{00A0}kg"
     }
 
     static func percentText(_ fraction: Double) -> String {
@@ -580,35 +591,39 @@ nonisolated enum Coach {
         return items.prefix(shown).joined(separator: ", ") + " and \(items.count - shown) more"
     }
 
+    /// Lift names are stored capitalised for titles and rows. Inside a sentence they read as ordinary
+    /// words ("bench press"), except names led by a proper noun or a letter code ("Romanian deadlift",
+    /// "T-bar row", "EZ-bar curl"), which keep their capitals. Custom exercises are user-typed, so the
+    /// proper-noun list is a best effort.
+    private static let properNameLeads: Set<String> = ["Arnold", "Bulgarian", "Copenhagen", "Jefferson", "JM", "Nordic", "Pallof", "Pendlay", "Romanian", "Russian", "Smith", "Turkish", "Zercher", "Zottman", "Larsen"]
+
+    static func inSentence(_ name: String) -> String {
+        guard let first = name.first, first.isUppercase else { return name }
+        let word = name.prefix(while: \.isLetter)
+        // A single capital ("T-bar") or a run of capitals ("EZ", "RDL") is a code, not a word.
+        guard word.count > 1, word.dropFirst().allSatisfy(\.isLowercase), !properNameLeads.contains(String(word)) else { return name }
+        return first.lowercased() + name.dropFirst()
+    }
+
+    /// Names that open a sentence: the first keeps its capital, the rest read mid-sentence.
+    static func opening(_ names: [String]) -> [String] {
+        Array(names.prefix(1)) + names.dropFirst().map(inSentence)
+    }
+
     /// A note title that names one or two lifts and counts any more: "Bench press may have
     /// stalled", "Squat and row are moving up", "5 lifts are moving up".
     static func headline(_ names: [String], noun: String, one: String, many: String) -> String {
+        let names = opening(names)
         switch names.count {
-        case 1: "\(names[0]) \(one)"
-        case 2: "\(list(inline(names, startsSentence: true))) \(many)"
-        default: "\(names.count) \(noun)s \(many)"
+        case 1: return "\(names[0]) \(one)"
+        case 2: return "\(list(names)) \(many)"
+        default: return "\(names.count) \(noun)s \(many)"
         }
     }
 
     /// When a title only counts lifts, the detail starts by naming them.
     static func named(_ names: [String], shown: Int) -> String {
-        names.count > 2 ? "\(brief(inline(names, startsSentence: true), shown: shown)). " : ""
-    }
-
-    /// Names of people and places that keep their capital mid-sentence ("Romanian deadlift").
-    private static let properWords: Set<String> = ["Arnold", "Bulgarian", "Romanian", "Turkish", "Smith", "Zottman", "Pallof", "Jefferson", "Zercher", "Nordic", "Copenhagen", "Larsen"]
-
-    /// An exercise name as it reads inside a sentence: "Barbell row" becomes "barbell row", while proper
-    /// nouns ("Romanian deadlift") and letter prefixes or acronyms ("T-bar row", "EZ-bar curl") keep their capitals.
-    static func inline(_ name: String) -> String {
-        let first = name.prefix { $0.isLetter }
-        guard first.count > 1, !properWords.contains(String(first)), first.dropFirst().allSatisfy(\.isLowercase) else { return name }
-        return name.prefix(1).lowercased() + name.dropFirst()
-    }
-
-    /// Names for running text. If the list opens the sentence, the first name keeps its capital.
-    static func inline(_ names: [String], startsSentence: Bool) -> [String] {
-        names.enumerated().map { startsSentence && $0.offset == 0 ? $0.element : inline($0.element) }
+        names.count > 2 ? "\(brief(opening(names), shown: shown)). " : ""
     }
 
     /// "Bench press", "Bench press and squat", "Bench press, squat and row".

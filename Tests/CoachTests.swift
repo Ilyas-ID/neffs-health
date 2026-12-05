@@ -23,8 +23,8 @@ struct CoachTests {
         #expect(target.action == .addReps)
         #expect(target.weightKg == 60)
         #expect(target.reps == [8, 8, 8])
-        #expect(target.headline == "60\u{00A0}kg\u{00A0}× 8, 8, 8")
-        #expect(target.lastTime == "60\u{00A0}kg\u{00A0}× 8, 8, 7")
+        #expect(target.headline == "60\u{00A0}kg ×\u{00A0}8, 8, 8")
+        #expect(target.lastTime == "60\u{00A0}kg ×\u{00A0}8, 8, 7")
     }
 
     @Test func topOfRangeOnEverySetAddsWeight() throws {
@@ -32,7 +32,7 @@ struct CoachTests {
         #expect(target.action == .addWeight)
         #expect(target.weightKg == 62.5)
         #expect(target.reps.isEmpty)
-        #expect(target.headline == "62.5\u{00A0}kg\u{00A0}× 6–10")
+        #expect(target.headline == "62.5\u{00A0}kg ×\u{00A0}6–10")
     }
 
     @Test func oneSetShortOfTopDoesNotAddWeight() throws {
