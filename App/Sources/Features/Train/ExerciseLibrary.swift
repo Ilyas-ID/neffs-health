@@ -2,8 +2,12 @@ import SwiftData
 import SwiftUI
 
 /// The library and the logger share the same filters. Selection order becomes workout order.
+///
+/// In browse mode the rows are value links, and the screen that hosts the library registers
+/// `navigationDestination(for: Exercise.self)`. Eager destination links rebuilt an
+/// `ExerciseDetailView` (and its query) for every row on every pass, and together with reading
+/// `dismiss` here that kept the body re-running for ever as the push began, freezing the app.
 struct ExerciseLibrary: View {
-    @Environment(\.dismiss) private var dismiss
     @Query(filter: #Predicate<Exercise> { !$0.isArchived }, sort: \Exercise.name) private var exercises: [Exercise]
     @Query(sort: \Workout.startedAt, order: .reverse) private var workouts: [Workout]
     @State private var search = ""
@@ -73,7 +77,7 @@ struct ExerciseLibrary: View {
                         .buttonStyle(.plain)
                         .accessibilityAddTraits(selection.contains(exercise) ? .isSelected : [])
                     } else {
-                        NavigationLink { ExerciseDetailView(exercise: exercise) } label: { exerciseLabel(exercise) }
+                        NavigationLink(value: exercise) { exerciseLabel(exercise) }
                     }
                 }
                 .listRowBackground(Color.surface)
@@ -86,7 +90,7 @@ struct ExerciseLibrary: View {
         .searchable(text: $search, prompt: "Name or equipment")
         .toolbar {
             if onAdd != nil {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { DismissingButton(title: "Cancel") }
             }
             ToolbarItem(placement: .topBarTrailing) {
                 Button("New exercise", systemImage: "plus") { creating = true }
@@ -94,9 +98,8 @@ struct ExerciseLibrary: View {
         }
         .safeAreaInset(edge: .bottom) {
             if let onAdd {
-                Button(singleSelection ? "Replace" : (selection.isEmpty ? "Add exercises" : "Add \(TrainFormat.count(selection.count, "exercise"))")) {
+                DismissingButton(title: singleSelection ? "Replace" : (selection.isEmpty ? "Add exercises" : "Add \(TrainFormat.count(selection.count, "exercise"))")) {
                     onAdd(selection)
-                    dismiss()
                 }
                 .buttonStyle(.primary)
                 .disabled(selection.isEmpty)
@@ -135,6 +138,20 @@ struct ExerciseLibrary: View {
         }
         .frame(minHeight: 44)
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// Reads `dismiss` in its own view so the library's body does not depend on the stack's presentation state.
+private struct DismissingButton: View {
+    @Environment(\.dismiss) private var dismiss
+    let title: String
+    var action: () -> Void = {}
+
+    var body: some View {
+        Button(title) {
+            action()
+            dismiss()
+        }
     }
 }
 

@@ -95,7 +95,30 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         TEST_HOST: $(BUILT_PRODUCTS_DIR)/Neffs Health.app/Neffs Health
         BUNDLE_LOADER: $(TEST_HOST)
+  NeffsHealthUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: UITests
+    dependencies:
+      - target: NeffsHealth
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: NeffsHealth
+        SWIFT_DEFAULT_ACTOR_ISOLATION: nonisolated
 schemes:
+  NeffsHealthUI:
+    build:
+      targets:
+        NeffsHealth: all
+        NeffsHealthWidgets: all
+        NeffsHealthUITests: [test]
+    test:
+      config: Debug
+      targets:
+        - NeffsHealthUITests
   NeffsHealth:
     build:
       targets:

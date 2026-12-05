@@ -30,6 +30,7 @@ private struct ProgressContent: View {
     @Query private var logs: [FoodLog]
     @Query private var workouts: [Workout]
     @Query private var weights: [WeightEntry]
+    @State private var openExercise: Exercise?
 
     let today: Date
 
@@ -71,11 +72,14 @@ private struct ProgressContent: View {
             case .nutrition:
                 NutritionProgressView(today: today, foods: foods, logs: logs, targets: profile?.targets ?? Profile().targets)
             case .training:
-                TrainingProgressView(today: today, workouts: workouts, target: profile?.weeklyWorkoutTarget ?? 3)
+                TrainingProgressView(today: today, workouts: workouts, target: profile?.weeklyWorkoutTarget ?? 3,
+                                     openExercise: $openExercise)
             }
         }
         .listStyle(.plain)
         .listRowSpacing(0)
+        // One destination for every strength row, on the List rather than inside its lazy rows.
+        .navigationDestination(item: $openExercise) { ExerciseDetailView(exercise: $0) }
         .scrollContentBackground(.hidden)
         // Keeps the last card clear of the tab bar.
         .contentMargins(.bottom, Space.l, for: .scrollContent)

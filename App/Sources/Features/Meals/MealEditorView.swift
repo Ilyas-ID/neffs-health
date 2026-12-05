@@ -75,17 +75,19 @@ struct MealEditorView: View {
                         .disabled(!draft.canSave)
                 }
             }
-            .navigationDestination(isPresented: $isAddingIngredient) {
-                // The picker dismisses itself once a food and an amount have been chosen.
-                FoodPickerView { food, grams in
-                    withAnimation(.snappy) {
-                        draft.ingredients.append(MealDraft.Ingredient(food: food, grams: grams))
-                    }
-                }
-            }
         }
         // Unsaved work should not vanish on a stray swipe; with nothing changed the sheet swipes away.
         .interactiveDismissDisabled(hasChanges)
+        // A sheet, not a push: the picker dismisses itself after Add, and when it was pushed inside
+        // this sheet that dismiss closed the whole editor and threw the draft away.
+        .sheet(isPresented: $isAddingIngredient) {
+            FoodPickerView { food, grams in
+                withAnimation(.snappy) {
+                    draft.ingredients.append(MealDraft.Ingredient(food: food, grams: grams))
+                }
+            }
+            .tint(.brand)
+        }
         .photosPicker(isPresented: $isChoosingPhoto, selection: $photoItem, matching: .images)
         .onChange(of: photoItem) { _, item in
             guard let item else { return }

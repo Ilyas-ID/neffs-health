@@ -5,6 +5,7 @@ struct TrainingProgressView: View {
     let today: Date
     let workouts: [Workout]
     let target: Int
+    @Binding var openExercise: Exercise?
 
     var body: some View {
         var exercises: [String: Exercise] = [:]
@@ -27,15 +28,15 @@ struct TrainingProgressView: View {
                 } else {
                     ForEach(history.strength) { series in
                         if let exercise = exercises[series.id] {
-                            NavigationLink {
-                                ExerciseDetailView(exercise: exercise)
+                            // A Button, not a NavigationLink: the whole card is one List row, and a row
+                            // holding several links fires every one of them on a single tap.
+                            Button {
+                                openExercise = exercise
                             } label: {
                                 StrengthRow(name: exercise.name, series: series)
                             }
                             .buttonStyle(.plain)
-                            // The list adds its own disclosure arrow to a link; the row draws the one
-                            // that lines up with the exercise name.
-                            .navigationLinkIndicatorVisibility(.hidden)
+                            .accessibilityHint("Shows exercise details")
                             if series.id != history.strength.last?.id { Divider() }
                         }
                     }

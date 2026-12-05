@@ -146,9 +146,8 @@ struct CoachView: View {
             }
             ForEach(week.outlooks, id: \.exercise.slug) { exercise, outlook in
                 Divider()
-                NavigationLink {
-                    ExerciseDetailView(exercise: exercise)
-                } label: {
+                // A value link: the Train stack that hosts the coach registers the exercise destination.
+                NavigationLink(value: exercise) {
                     HStack(spacing: Space.s) {
                         VStack(alignment: .leading, spacing: Space.xxs) {
                             Text(exercise.name).font(.headline).foregroundStyle(.ink)

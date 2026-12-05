@@ -1,6 +1,11 @@
 import SwiftData
 import SwiftUI
 
+/// Pushes within the Train stack that are not a model value.
+enum TrainRoute: Hashable {
+    case library
+}
+
 struct TrainView: View {
     @Environment(AppRouter.self) private var router
     @Environment(\.modelContext) private var context
@@ -13,7 +18,6 @@ struct TrainView: View {
     @State private var routineToDelete: Routine?
     @State private var workoutToDelete: Workout?
     @State private var selectedWorkout: Workout?
-    @State private var libraryPresented = false
 
     var body: some View {
         NavigationStack {
@@ -64,14 +68,17 @@ struct TrainView: View {
             .navigationTitle("Train")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Exercises") { libraryPresented = true }
+                    NavigationLink("Exercises", value: TrainRoute.library)
                         .accessibilityHint("Open the exercise library")
                 }
             }
             .navigationDestination(item: $selectedWorkout) { workout in
                 TrainingSessionDetail(workout: workout)
             }
-            .navigationDestination(isPresented: $libraryPresented) { ExerciseLibrary() }
+            // Registered once at the root of the Train stack: the library's rows and the coach's
+            // lift rows push exercises by value instead of building detail views eagerly.
+            .navigationDestination(for: TrainRoute.self) { _ in ExerciseLibrary() }
+            .navigationDestination(for: Exercise.self) { ExerciseDetailView(exercise: $0) }
             .sheet(isPresented: $editorPresented) { RoutineEditor(routine: routineToEdit) }
             .alert("Delete routine?", isPresented: hasRoutineToDelete, presenting: routineToDelete) { routine in
                 Button("Delete routine", role: .destructive) {

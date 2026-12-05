@@ -2,8 +2,9 @@ import SwiftData
 import SwiftUI
 
 /// Search the food list and choose an amount of one food. Used wherever an ingredient is needed
-/// (building a custom meal, adding an item to a logged entry). Push it inside a navigation stack or
-/// present it in a sheet; it calls `onPick` with the food and the amount in grams, then dismisses.
+/// (building a custom meal, adding an item to a logged entry). Present it in a sheet: it brings its own
+/// navigation stack and Cancel, calls `onPick` with the food and the amount in grams, then dismisses
+/// itself. Do not push it from inside another sheet; that dismiss would close the host sheet.
 struct FoodPickerView: View {
     var onPick: (Food, Double) -> Void
 
