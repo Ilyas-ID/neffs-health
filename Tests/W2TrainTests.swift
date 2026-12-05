@@ -159,4 +159,13 @@ import Testing
             #expect(note.summary.count <= note.detail.count)
         }
     }
+
+    @MainActor @Test func theSummaryMarksSetsThatWereNeverTicked() {
+        let done = WorkoutSet(order: 0); done.weightKg = 80; done.reps = 5; done.isDone = true
+        let planned = WorkoutSet(order: 1); planned.weightKg = 80; planned.reps = 5
+        let empty = WorkoutSet(order: 2)
+        #expect(done.summaryText(for: .weightReps) == "80\u{00A0}kg ×\u{00A0}5")
+        #expect(planned.summaryText(for: .weightReps) == "Planned\u{00A0}· 80\u{00A0}kg ×\u{00A0}5")
+        #expect(empty.summaryText(for: .weightReps) == "Planned")
+    }
 }

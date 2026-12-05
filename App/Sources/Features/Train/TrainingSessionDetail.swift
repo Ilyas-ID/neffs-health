@@ -26,7 +26,8 @@ struct TrainingSessionDetail: View {
                                 HStack(spacing: Space.s) {
                                     Text(set.isWarmup ? "Warm-up" : "Set \(sets.kindNumber(at: index))").foregroundStyle(.inkSecondary)
                                     Spacer()
-                                    Text(set.performance(for: entry.exercise?.kind ?? .weightReps)).font(.metricCaption)
+                                    Text(set.summaryText(for: entry.exercise?.kind ?? .weightReps)).font(.metricCaption)
+                                        .foregroundStyle(set.isDone ? Color.ink : .inkTertiary)
                                 }
                                 .accessibilityElement(children: .combine)
                             }

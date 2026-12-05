@@ -15,6 +15,14 @@ extension WorkoutSet {
         case .distance: "\(TrainFormat.number(distanceMetres ?? 0))\(TrainFormat.unitSpace)m · \(TrainFormat.time(seconds ?? 0))"
         }
     }
+
+    /// A set as the session summary shows it. Today's check-in logged set by set keeps its planned sets
+    /// until the day is over, so a set that was never ticked must not read as done.
+    @MainActor func summaryText(for kind: ExerciseKind) -> String {
+        if isDone { return performance(for: kind) }
+        let filled = SetMeasurement.required(for: kind).value(in: self) > 0
+        return filled ? "Planned\(TrainFormat.separator)\(performance(for: kind))" : "Planned"
+    }
 }
 
 extension Array where Element == WorkoutSet {
