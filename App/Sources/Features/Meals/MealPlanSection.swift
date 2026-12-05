@@ -46,6 +46,7 @@ struct MealPlanSection: View {
     @Environment(AppRouter.self) private var router
     @Environment(\.modelContext) private var context
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @State private var isConfirmingClear = false
 
     @Binding var day: Date
     let days: [Date]
@@ -175,16 +176,20 @@ struct MealPlanSection: View {
 
     private func dayMenu(_ plan: DayPlan) -> some View {
         Menu {
-            Button("Suggest a day", systemImage: "wand.and.stars", action: suggest)
-                .disabled(plan.emptySlots.isEmpty)
+            Button(action: suggest) {
+                Label("Suggest a day", systemImage: "wand.and.stars")
+                // Suggestions only fill empty meals, so a dimmed item says why instead of leaving a guess.
+                if plan.emptySlots.isEmpty {
+                    Text("Every meal is planned")
+                }
+            }
+            .disabled(plan.emptySlots.isEmpty)
             // "Copy to tomorrow" from today; from any other day the target is named ("Copy to Monday").
             Button("Copy to \(day.addingDays(1).planPhrase)", systemImage: "doc.on.doc", action: copyToTomorrow)
                 .disabled(plan.isEmpty)
             Section {
-                Button("Clear plan", systemImage: "trash", role: .destructive) {
-                    withAnimation(.smooth) { context.clearPlan(on: day) }
-                }
-                .tint(.destructive)
+                Button("Clear plan", systemImage: "trash", role: .destructive) { isConfirmingClear = true }
+                    .tint(.destructive)
                 .disabled(plan.open.isEmpty)
             }
         } label: {
@@ -194,6 +199,19 @@ struct MealPlanSection: View {
                 .contentShape(.rect)
         }
         .accessibilityLabel("Day options")
+        // Attached here so the question rises from the button that raised it.
+        .confirmationDialog("Clear \(day.planPhrase)\u{2019}s plan?", isPresented: $isConfirmingClear,
+                            titleVisibility: .visible) {
+            Button("Clear plan", role: .destructive, action: clearPlan)
+        } message: {
+            let count = plan.open.count
+            Text("\(count) planned \(count == 1 ? "meal" : "meals") will be removed. Meals you have already logged stay.")
+        }
+    }
+
+    private func clearPlan() {
+        withAnimation(.smooth) { context.clearPlan(on: day) }
+        Haptics.tap()
     }
 
     private func suggest() {
@@ -255,7 +273,12 @@ struct MealPlanSection: View {
             Button(action: suggest) {
                 Label("Suggest a day", systemImage: "wand.and.stars")
                     .font(.subheadline.weight(.medium))
-                    .frame(minHeight: 28)
+                    .frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
+                    // Looks like a 28 pt text row, answers to a 44 pt touch; the extra reaches into the
+                    // gap below the hairline and the card's bottom padding, so the card keeps its rhythm.
+                    .padding(.vertical, Space.xs)
+                    .contentShape(.rect)
+                    .padding(.vertical, -Space.xs)
             }
         }
         .card()
@@ -298,7 +321,7 @@ private struct PlanDayCell: View {
         let ring = typeSize.isAccessibilitySize ? scaledRing : 40
         Button(action: action) {
             VStack(spacing: 6) {
-                Text(date.formatted(.dateTime.weekday(.abbreviated)))
+                Text(date.formatted(.dateTime.weekday(.narrow)))
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(date.isToday ? Color.brand : Color.inkTertiary)
                     .lineLimit(1)
@@ -370,6 +393,8 @@ private struct PlanSlotCard: View {
     @Environment(AppRouter.self) private var router
     @Environment(\.modelContext) private var context
     @Environment(\.dynamicTypeSize) private var typeSize
+    /// The icon column grows with the glyph, so a scaled icon never runs into the slot's name.
+    @ScaledMetric(relativeTo: .subheadline) private var iconWidth = 24.0
 
     var day: Date
     var slot: MealSlot
@@ -380,6 +405,8 @@ private struct PlanSlotCard: View {
     private var logs: [FoodLog] { plan.logs(in: slot) }
     private var open: [PlannedMeal] { plan.open(in: slot) }
     private var isEmpty: Bool { logs.isEmpty && open.isEmpty }
+    /// With one row the subtotal is that row's own numbers, so it only earns its place from two up.
+    private var showsSubtotal: Bool { logs.count + open.count > 1 }
     private var canLog: Bool { day <= Date.now.dayStart }
 
     /// The kcal and protein summary. No-break spaces keep each number on the same line as its unit;
@@ -425,7 +452,7 @@ private struct PlanSlotCard: View {
             Image(systemName: slot.symbol)
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(.brand)
-                .frame(width: 24)
+                .frame(width: iconWidth)
             VStack(alignment: .leading, spacing: 1) {
                 Text(slot.title)
                     .font(.headline)
@@ -434,11 +461,12 @@ private struct PlanSlotCard: View {
                     Text("Nothing planned")
                         .font(.subheadline)
                         .foregroundStyle(.inkTertiary)
-                } else {
+                } else if showsSubtotal {
                     Text(Self.summary(subtotal))
                         .font(.metricCaption)
                         .foregroundStyle(.inkSecondary)
                         .contentTransition(.numericText(value: subtotal.kcal))
+                        .transition(.opacity)
                 }
             }
             Spacer(minLength: Space.xs)
@@ -507,6 +535,14 @@ private struct PlanSlotCard: View {
 
     // MARK: Planned
 
+    /// Today and past days mix eaten and planned rows in one card, as Today does, so planned ones say
+    /// so. Every row on a future day is planned, so there the caption carries only the servings.
+    private func caption(for planned: PlannedMeal) -> String? {
+        let parts = [canLog ? "Planned" : nil,
+                     planned.servings != 1 ? MealFormat.servings(planned.servings) : nil].compactMap { $0 }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
     private func plannedRow(_ planned: PlannedMeal, meal: Meal) -> some View {
         let zoomID = "plan-\(planned.persistentModelID.hashValue)"
         let layout = typeSize.isAccessibilitySize
@@ -519,8 +555,8 @@ private struct PlanSlotCard: View {
                     MealThumbnail(image: MealImage(meal: meal), isMuted: true)
                         .matchedTransitionSource(id: zoomID, in: zoom)
                     VStack(alignment: .leading, spacing: 3) {
-                        if planned.servings != 1 {
-                            Text(MealFormat.servings(planned.servings))
+                        if let caption = caption(for: planned) {
+                            Text(caption)
                                 .font(.caption.weight(.medium))
                                 .foregroundStyle(.brand)
                                 .contentTransition(.numericText(value: planned.servings))

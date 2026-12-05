@@ -14,6 +14,8 @@ struct MealPickerSheet: View {
 
     @Query(filter: #Predicate<Meal> { !$0.isArchived }) private var meals: [Meal]
     @Query private var recentLogs: [FoodLog]
+    @Query private var dayPlans: [PlannedMeal]
+    @Query private var dayLogs: [FoodLog]
     @State private var query = ""
     @State private var detail: Meal?
 
@@ -28,6 +30,10 @@ struct MealPickerSheet: View {
         )
         descriptor.fetchLimit = 40
         _recentLogs = Query(descriptor)
+        // Compared against a captured day start: callers do not promise to pass one.
+        let start = day.dayStart
+        _dayPlans = Query(filter: #Predicate<PlannedMeal> { $0.day == start })
+        _dayLogs = Query(filter: #Predicate<FoodLog> { $0.day == start })
     }
 
     /// "breakfast", "lunch", "dinner", "snacks" — the slot as a plain word.
@@ -35,12 +41,30 @@ struct MealPickerSheet: View {
     private var title: String { replacing == nil ? "Plan \(slot.phrase)" : "Swap \(slot == .snack ? "snack" : slot.phrase)" }
     private var isSearching: Bool { !query.trimmingCharacters(in: .whitespaces).isEmpty }
 
-    /// Favourites that suit the slot, then what was most recently eaten in it.
+    /// The amount the slot will hold after a swap; a swap keeps the planned servings.
+    private var servings: Double { replacing?.servings ?? 1 }
+    /// "Tomorrow", or "Tomorrow · 1.5 servings" when the swap keeps a non-default amount, so the scaled
+    /// figures in the rows are never shown without their amount.
+    private var subtitle: String {
+        servings == 1 ? day.planTitle : "\(day.planTitle) · \(MealFormat.servings(servings))"
+    }
+
+    /// The library without the meal being swapped out. Offering it as its own replacement would close
+    /// the sheet as if something had changed when nothing did.
+    private var candidates: [Meal] {
+        guard let current = replacing?.meal?.persistentModelID else { return meals }
+        return meals.filter { $0.persistentModelID != current }
+    }
+
+    /// Favourites that suit the slot, then what was most recently eaten in it. Meals already planned or
+    /// eaten that day are left out, as the day planner does, so a tap does not repeat food; they stay
+    /// under "More for" and in search for a deliberate repeat such as leftovers.
     private var suggested: [Meal] {
-        var seen = Set<PersistentIdentifier>()
+        var seen = Set(dayPlans.compactMap { $0.meal?.persistentModelID }
+                       + dayLogs.compactMap { $0.meal?.persistentModelID })
         if let current = replacing?.meal { seen.insert(current.persistentModelID) }
         var result: [Meal] = []
-        let favourites = meals.filter { $0.isFavourite && $0.slots.contains(slot) }.sorted(by: MealLibrary.precedes)
+        let favourites = candidates.filter { $0.isFavourite && $0.slots.contains(slot) }.sorted(by: MealLibrary.precedes)
         let recent = recentLogs.compactMap(\.meal).filter { !$0.isArchived }
         for meal in favourites + recent where seen.insert(meal.persistentModelID).inserted {
             result.append(meal)
@@ -53,7 +77,7 @@ struct MealPickerSheet: View {
         NavigationStack {
             List {
                 if isSearching {
-                    let found = MealLibrary.meals(from: meals, query: query)
+                    let found = MealLibrary.meals(from: candidates, query: query)
                     let fitting = found.filter { $0.slots.contains(slot) }
                     let others = found.filter { !$0.slots.contains(slot) }
                     if found.isEmpty {
@@ -65,7 +89,7 @@ struct MealPickerSheet: View {
                 } else {
                     let suggested = suggested
                     let shown = Set(suggested.map(\.persistentModelID))
-                    let fitting = MealLibrary.meals(from: meals).filter {
+                    let fitting = MealLibrary.meals(from: candidates).filter {
                         $0.slots.contains(slot) && !shown.contains($0.persistentModelID)
                     }
                     section("Suggested", suggested)
@@ -81,7 +105,7 @@ struct MealPickerSheet: View {
             .scrollContentBackground(.hidden)
             .screenBackground()
             .navigationTitle(title)
-            .navigationSubtitle(day.planTitle)
+            .navigationSubtitle(subtitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -90,7 +114,7 @@ struct MealPickerSheet: View {
             }
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search meals")
             .navigationDestination(item: $detail) { meal in
-                MealDetailView(meal: meal, day: day, slot: slot, servings: replacing?.servings ?? 1)
+                MealDetailView(meal: meal, day: day, slot: slot, servings: servings)
                     .environment(\.mealDetailStyle, MealDetailStyle(
                         isPushed: true,
                         choiceTitle: replacing == nil ? "Plan for \(slot.phrase)" : "Swap in",
@@ -116,6 +140,8 @@ struct MealPickerSheet: View {
         // At accessibility sizes the photo moves above the text so the name and figures, which are what
         // a meal is chosen by, get most of the row and wrap in full instead of being cut off.
         let stacked = typeSize.isAccessibilitySize
+        // A swap keeps the planned servings, so the figures are the ones the slot will show.
+        let nutrition = meal.nutrition.scaled(by: servings)
         let content = stacked
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.xs))
             : AnyLayout(HStackLayout(spacing: Space.s))
@@ -134,11 +160,11 @@ struct MealPickerSheet: View {
                         if stacked {
                             // NutritionLine stays on one line; here the figures must wrap, as in MealRow.
                             // No-break spaces keep each number with its unit.
-                            Text("\(Format.kcal(meal.nutrition.kcal))\u{00A0}kcal · \(Format.grams(meal.nutrition.protein))\u{00A0}g protein")
+                            Text("\(Format.kcal(nutrition.kcal))\u{00A0}kcal · \(Format.grams(nutrition.protein))\u{00A0}g protein")
                                 .font(.metricCaption)
                                 .foregroundStyle(.inkSecondary)
                         } else {
-                            NutritionLine(nutrition: meal.nutrition)
+                            NutritionLine(nutrition: nutrition)
                         }
                     }
                 }
@@ -147,7 +173,7 @@ struct MealPickerSheet: View {
             }
             .buttonStyle(.plain)
             .accessibilityElement(children: .combine)
-            .accessibilityHint(replacing == nil ? "Adds it to the plan" : "Swaps it in")
+            .accessibilityHint(replacing == nil ? "Adds it to the plan" : servings == 1 ? "Swaps it in" : "Swaps it in at \(MealFormat.servings(servings))")
 
             Button {
                 detail = meal

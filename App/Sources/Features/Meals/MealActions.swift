@@ -47,7 +47,7 @@ extension ModelContext {
     @discardableResult
     func removeMeal(_ meal: Meal) -> Bool {
         let id = meal.persistentModelID
-        let plans = ((try? fetch(FetchDescriptor<PlannedMeal>())) ?? []).filter { $0.meal?.persistentModelID == id }
+        let plans = plans(of: meal)
         let wasLogged = meal.timesLogged > 0
             || ((try? fetch(FetchDescriptor<FoodLog>())) ?? []).contains { $0.meal?.persistentModelID == id }
         // Plans that were never eaten are not history; a removed meal should not linger in them.
@@ -83,9 +83,25 @@ extension ModelContext {
         return markEaten(planned)
     }
 
-    /// Removes everything planned for a day that has not been eaten.
+    /// Every planned entry that uses a meal, eaten or not.
+    func plans(of meal: Meal) -> [PlannedMeal] {
+        let id = meal.persistentModelID
+        return ((try? fetch(FetchDescriptor<PlannedMeal>())) ?? []).filter { $0.meal?.persistentModelID == id }
+    }
+
+    /// How many planned entries removing a meal would clear: the ones not yet eaten. The delete
+    /// question uses it so the plan never loses meals without warning.
+    func uneatenPlanCount(of meal: Meal) -> Int {
+        plans(of: meal).count { $0.log == nil }
+    }
+
+    /// Removes everything planned for a day that has not been eaten. A plan whose log was moved to
+    /// another day counts as not eaten, matching what the plan screen shows.
     func clearPlan(on day: Date) {
-        for planned in plannedMeals(on: day) where planned.log == nil { delete(planned) }
+        let start = day.dayStart
+        for planned in plannedMeals(on: start) where planned.log.map({ $0.day != start }) ?? true {
+            delete(planned)
+        }
         saveQuietly()
     }
 

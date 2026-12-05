@@ -71,7 +71,12 @@ private struct MealsContent: View {
 
     @Query(filter: #Predicate<Meal> { !$0.isArchived }) private var meals: [Meal]
 
-    private var results: [Meal] { MealLibrary.meals(from: meals, filter: filter, query: query) }
+    /// The favourites as they stood when the library was last arranged. The grid sorts by this rather
+    /// than the live flag, so a meal favourited from its menu keeps its place (its heart appears on the
+    /// card) and moves up the next time the library is arranged.
+    @State private var pinned: Set<PersistentIdentifier>?
+
+    private var results: [Meal] { MealLibrary.meals(from: meals, filter: filter, query: query, pinned: pinned) }
     private var isFiltering: Bool { isSearching || !query.isEmpty }
 
     var body: some View {
@@ -84,7 +89,7 @@ private struct MealsContent: View {
                 }
                 VStack(alignment: .leading, spacing: Space.s) {
                     if !isFiltering {
-                        SectionHeader("Library", subtitle: results.isEmpty ? nil : countText(results.count))
+                        SectionHeader("Library", subtitle: countText(results.count))
                             .screenPadding()
                     }
                     filters
@@ -105,25 +110,45 @@ private struct MealsContent: View {
         .scrollDismissesKeyboard(.immediately)
         .screenBackground()
         .animation(.smooth, value: isFiltering)
+        .onAppear(perform: arrange)
+        .onChange(of: filter) { arrange() }
+        .onChange(of: isFiltering) { arrange() }
+    }
+
+    private func arrange() {
+        pinned = Set(meals.lazy.filter(\.isFavourite).map(\.persistentModelID))
     }
 
     private func countText(_ count: Int) -> String {
-        count == 1 ? "1 meal" : "\(count) meals"
+        switch count {
+        case 0: "No meals"
+        case 1: "1 meal"
+        default: "\(count) meals"
+        }
     }
 
     private var filters: some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: Space.xs) {
-                ForEach(MealFilter.allCases) { option in
-                    Chip(option.title, symbol: chipSymbol(option), isSelected: filter == option) {
-                        withAnimation(.snappy) { filter = option }
+        ScrollViewReader { proxy in
+            ScrollView(.horizontal) {
+                HStack(spacing: Space.xs) {
+                    ForEach(MealFilter.allCases) { option in
+                        Chip(option.title, symbol: chipSymbol(option), isSelected: filter == option) {
+                            withAnimation(.snappy) { filter = option }
+                        }
+                        // The enum itself is the scroll target; ForEach's own identity is its raw string.
+                        .id(option)
                     }
                 }
+                // The chip carries its own 44 pt touch band, so the hairline needs no extra room here.
+                .padding(.horizontal, Space.screen)
             }
-            .padding(.horizontal, Space.screen)
-            .padding(.vertical, 2)
+            .scrollIndicators(.hidden)
+            // Centring keeps the chosen chip off the screen edge and shows its neighbours, so the row
+            // still reads as scrollable.
+            .onChange(of: filter) { _, selected in
+                withAnimation(.snappy) { proxy.scrollTo(selected, anchor: .center) }
+            }
         }
-        .scrollIndicators(.hidden)
     }
 
     /// Outline in the row, filled once the chip itself is filled.
@@ -144,7 +169,18 @@ private struct MealsContent: View {
                         .matchedTransitionSource(id: zoomID, in: zoom)
                 }
                 .buttonStyle(.plain)
-                .contextMenu { cardActions(meal) }
+                // The card is bare in the grid; lifted on its own it needs a raised surface to read as one
+                // object above the dimmed screen, most of all in dark mode.
+                .contentShape(.contextMenuPreview, .rect(cornerRadius: Radius.tile, style: .continuous))
+                .contextMenu {
+                    cardActions(meal)
+                } preview: {
+                    // The photograph has no size of its own, so the preview needs a fixed width.
+                    MealCard(meal: meal)
+                        .frame(width: 280)
+                        .padding(Space.m)
+                        .background(.surface)
+                }
             }
         }
         .animation(.snappy, value: meals.map(\.slug))
@@ -156,15 +192,31 @@ private struct MealsContent: View {
                systemImage: meal.isFavourite ? "heart.slash" : "heart") {
             withAnimation(.snappy) { meal.isFavourite.toggle() }
             context.saveQuietly()
+            Haptics.tap()
         }
-        Menu("Plan for \(day.planPhrase)", systemImage: "calendar.badge.plus") {
-            ForEach(MealSlot.allCases) { slot in
-                Button(slot.title, systemImage: slot.symbol) {
-                    withAnimation(.smooth) { _ = context.plan(meal: meal, slot: slot, day: day) }
-                    Haptics.tap()
+        Menu("Plan", systemImage: "calendar.badge.plus") {
+            // The strip's day stays one tap away and is named here, because the strip is often scrolled
+            // out of sight (or hidden while searching). Every other day of the week is offered too.
+            Section(day.planTitle) {
+                ForEach(MealSlot.allCases) { slot in
+                    Button(slot.title, systemImage: slot.symbol) { plan(meal, slot: slot, on: day) }
+                }
+            }
+            Section("Another day") {
+                ForEach(days.filter { $0 != day }, id: \.self) { date in
+                    Menu(date.planMenuTitle) {
+                        ForEach(MealSlot.allCases) { slot in
+                            Button(slot.title, systemImage: slot.symbol) { plan(meal, slot: slot, on: date) }
+                        }
+                    }
                 }
             }
         }
+    }
+
+    private func plan(_ meal: Meal, slot: MealSlot, on date: Date) {
+        withAnimation(.smooth) { _ = context.plan(meal: meal, slot: slot, day: date) }
+        Haptics.tap()
     }
 
     @ViewBuilder
@@ -175,7 +227,7 @@ private struct MealsContent: View {
             switch filter {
             case .favourites:
                 ContentUnavailableView("No favourites yet", systemImage: "heart",
-                                       description: Text("Tap the heart on any meal to keep it here."))
+                                       description: Text("Open a meal and tap the heart, or touch and hold its card, to keep it here."))
             case .mine:
                 ContentUnavailableView {
                     Label("No meals of your own yet", systemImage: "square.and.pencil")
