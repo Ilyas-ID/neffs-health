@@ -74,6 +74,27 @@ extension ModelContext {
         saveQuietly()
     }
 
+    /// Finished sessions only ever hold ticked sets: finishing and saving drop the rest. Unticked rows in one are
+    /// left from an edit that never reached Save or Cancel (the app was closed, or a link replaced the sheet).
+    func pruneAbandonedTrainingEdits() {
+        let finished = ((try? fetch(FetchDescriptor<Workout>())) ?? []).filter { $0.endedAt != nil }
+        for workout in finished where workout.exercises.contains(where: { $0.sets.contains { !$0.isDone } }) {
+            saveTrainingEdit(workout)
+        }
+    }
+
+    /// Older versions wrote the rep range into the exercise note ("5-8 reps per working set"). It now lives in
+    /// `repRange`, so those machine-written notes are cleared.
+    func clearMachineWrittenTrainingNotes() {
+        var changed = false
+        for entry in (try? fetch(FetchDescriptor<WorkoutExercise>())) ?? []
+        where entry.note.range(of: #"^\d+\s*[-–]\s*\d+ reps per working set$"#, options: .regularExpression) != nil {
+            entry.note = ""
+            changed = true
+        }
+        if changed { saveQuietly() }
+    }
+
     /// Puts a session back as it was when editing began. Entries that are still there are restored
     /// in place; ones added during the edit are removed and ones removed during it are recreated.
     func restoreTraining(_ workout: Workout, to snapshot: TrainingEditSnapshot) {

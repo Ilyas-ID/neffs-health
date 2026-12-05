@@ -177,4 +177,44 @@ import Testing
         let chart = TrainingMetrics(sets: reps.map { TrainingSetValue(kg: 8, reps: $0) }).estimatedMax
         #expect(chart != nil && Coach.strengthIndex(of: session, lift: lift) == chart)
     }
+
+    // MARK: Abandoned edits and routing
+
+    @Test func pruningAbandonedEditsRemovesUntickedRowsOnly() throws {
+        let (_, context) = store()
+        let (session, _) = try loggedSession(context)
+        let checkIn = context.checkIn(.gym, day: Date.now.dayStart)
+        let started = session.startedAt, ended = session.endedAt, minutes = session.durationMinutes
+        let extra = Exercise(name: "Row \(UUID().uuidString)")
+        context.insert(extra)
+        context.addExercise(extra, to: checkIn, plannedSets: 2)
+        context.addExercise(extra, to: session, plannedSets: 2)
+        context.appendTrainingSet(to: session.sortedExercises[0])
+        context.saveQuietly()
+
+        context.pruneAbandonedTrainingEdits()
+
+        #expect(checkIn.exercises.isEmpty)
+        #expect(session.exercises.count == 1)
+        #expect(session.sortedExercises[0].sets.count == 3)
+        #expect(session.sortedExercises[0].sets.allSatisfy { $0.isDone })
+        #expect(session.startedAt == started && session.endedAt == ended && session.durationMinutes == minutes)
+    }
+
+    @MainActor @Test func routerSendsLiveSessionsToTheLoggerAndFinishedOnesToTheSummary() {
+        let (_, context) = store()
+        let router = AppRouter()
+        let live = context.startWorkout()
+        router.showWorkout(live)
+        #expect(router.activeWorkout === live)
+        #expect(router.sheet == nil)
+
+        router.activeWorkout = nil
+        let checkIn = context.checkIn(.gym)
+        let ended = checkIn.endedAt
+        router.showWorkout(checkIn)
+        #expect(router.sheet?.id == "workout-\(checkIn.id)")
+        #expect(router.activeWorkout == nil)
+        #expect(checkIn.endedAt == ended)
+    }
 }

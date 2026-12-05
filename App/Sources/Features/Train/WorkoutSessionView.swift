@@ -64,12 +64,17 @@ struct WorkoutSessionView: View {
     /// saving an edit must not turn the screen into a live logger halfway through.
     @State private var isEditing: Bool
     @State private var snapshot: TrainingEditSnapshot?
+    /// Today's bare check-in is still a live session: it keeps the rest timer and coaching target even though
+    /// it is saved like an edit. Fixed when the logger opens.
+    @State private var coachesLive: Bool
     @State private var rest: TrainingRestClock
     private let restKey: String
 
     init(workout: Workout) {
         self.workout = workout
         _isEditing = State(initialValue: workout.endedAt != nil)
+        _coachesLive = State(initialValue: workout.endedAt == nil
+            || (!workout.isDetailed && Calendar.current.isDateInToday(workout.day)))
         restKey = "training.rest.\(workout.id.uuidString)"
         let saved = AppStore.defaults.data(forKey: restKey).flatMap { try? JSONDecoder().decode(TrainingRestClock.self, from: $0) }
         _rest = State(initialValue: saved ?? TrainingRestClock())
@@ -116,7 +121,7 @@ struct WorkoutSessionView: View {
                 .sensoryFeedback(.warning, trigger: refusedTick)
                 .safeAreaInset(edge: .bottom, spacing: 0) {
                     VStack(spacing: 0) {
-                        if rest.deadline != nil && !isEditing {
+                        if rest.deadline != nil && coachesLive {
                             RestTimerBar(rest: rest, adjust: { amount in
                                 updateRest { $0.adjust(by: amount, at: .now) }
                                 expireIfDue()
@@ -149,7 +154,11 @@ struct WorkoutSessionView: View {
             if !didOpen {
                 didOpen = true
                 context.renumberTrainingExercises(workout)
-                if isEditing { snapshot = TrainingEditSnapshot(workout) }
+                if isEditing {
+                    // Anything left by an earlier edit that never finished is filed first, so Cancel starts clean.
+                    context.saveTrainingEdit(workout)
+                    snapshot = TrainingEditSnapshot(workout)
+                }
             }
             expireIfDue()
         }
@@ -268,7 +277,7 @@ struct WorkoutSessionView: View {
                 if let exercise = entry.exercise {
                     LastPerformanceLine(exercise: exercise, before: workout.startedAt)
                     // Targets are for the next session; a finished one has nothing to aim for.
-                    if !isEditing { CoachTargetLine(entry: entry) }
+                    if coachesLive { CoachTargetLine(entry: entry) }
                 }
                 if !entry.note.isEmpty { Text(entry.note).font(.subheadline).foregroundStyle(.inkSecondary) }
             }
@@ -309,7 +318,7 @@ struct WorkoutSessionView: View {
             context.toggleTrainingSet(set, at: now)
         }
         Haptics.tap()
-        if set.isDone && !set.isWarmup && !isEditing {
+        if set.isDone && !set.isWarmup && coachesLive {
             updateRest { $0.start(compound: entry.exercise?.isCompound == true, at: now) }
         } else if let previousCompletion, previousCompletion == rest.startedAt {
             updateRest { $0.skip() }

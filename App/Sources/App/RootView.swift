@@ -21,6 +21,10 @@ struct RootView: View {
             sheetContent(sheet)
                 .tint(.brand)
         }
+        .task {
+            context.pruneAbandonedTrainingEdits()
+            context.clearMachineWrittenTrainingNotes()
+        }
         .fullScreenCover(item: $router.activeWorkout) { workout in
             WorkoutSessionView(workout: workout)
                 .tint(.brand)

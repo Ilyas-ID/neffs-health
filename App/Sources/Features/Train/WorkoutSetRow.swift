@@ -81,6 +81,8 @@ struct SetInputBar: View {
     /// True until the first accepted keystroke or step. `.id(input)` in the logger gives each field a
     /// fresh bar, so this resets per field.
     @State private var untouched = true
+    /// True once the select-all really landed on the whole value.
+    @State private var selectionLanded = false
     @FocusState private var focused: Bool
 
     init(input: SetInput, done: @escaping () -> Void) {
@@ -115,6 +117,10 @@ struct SetInputBar: View {
         .padding(.vertical, Space.xs)
         .background(.bar)
         .onAppear { focused = true }
+        .onChange(of: selection) { _, value in
+            if let value, case .selection(let range) = value.indices, !draft.isEmpty,
+               range == draft.startIndex..<draft.endIndex { selectionLanded = true }
+        }
         .onChange(of: focused) { _, isFocused in
             guard isFocused, untouched else { return }
             // A selection made in the same pass as the focus request is lost, because the field puts the
@@ -148,8 +154,11 @@ struct SetInputBar: View {
     /// If that selection did not land, the caret sits after the value and the first key arrives
     /// appended (70 becomes 705): treat exactly that case as a replacement, so a wrong load is never saved.
     private func type(_ text: String) {
-        guard text != draft else { return }
-        let appendedToOpening = untouched && text.count == draft.count + 1 && text.hasPrefix(draft)
+        guard text != draft else {
+            if selectionLanded { untouched = false }
+            return
+        }
+        let appendedToOpening = untouched && !selectionLanded && text.count == draft.count + 1 && text.hasPrefix(draft)
         if write(appendedToOpening ? String(text.suffix(1)) : text) { untouched = false }
     }
 
