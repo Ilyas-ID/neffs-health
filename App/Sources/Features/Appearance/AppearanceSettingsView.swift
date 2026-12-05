@@ -3,16 +3,23 @@ import SwiftUI
 /// Settings › Appearance: the colour theme, the typeface and the Today layout.
 ///
 /// The previews are drawn from each option's own values, so they are accurate before anything is
-/// applied. The choice is saved at once and the rest of the app is redrawn when Settings closes.
+/// applied. The pick is saved at once for the next launch and for widgets, and applied across the app when Settings closes.
 struct AppearanceSettingsView: View {
     @Environment(AppRouter.self) private var router
     @Environment(\.colorScheme) private var scheme
 
-    @State private var theme = AppearanceStore.theme
-    @State private var typeface = AppearanceStore.typeface
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    // Picks wait on the router until Settings closes. Writing the live store now would redraw only the
+    // views that happen to refresh, leaving the screen half in the old style and half in the new.
+    private var theme: AppTheme { router.pendingTheme ?? AppearanceStore.theme }
+    private var typeface: AppTypeface { router.pendingTypeface ?? AppearanceStore.typeface }
     @AppStorage("todayLayout", store: AppStore.defaults) private var layout = TodayLayout.classic
 
-    private let columns = [GridItem(.flexible(), spacing: Space.s), GridItem(.flexible(), spacing: Space.s)]
+    /// One column at accessibility sizes, so names and summaries are never squeezed or cut.
+    private var columns: [GridItem] {
+        Array(repeating: GridItem(.flexible(), spacing: Space.s), count: typeSize.isAccessibilitySize ? 1 : 2)
+    }
 
     var body: some View {
         ScrollView {
@@ -21,15 +28,14 @@ struct AppearanceSettingsView: View {
                     LazyVGrid(columns: columns, spacing: Space.s) {
                         ForEach(AppTheme.allCases) { option in
                             Button {
-                                theme = option
-                                AppearanceStore.theme = option
-                                router.appearanceChanged = true
+                                router.pendingTheme = option == AppearanceStore.theme ? nil : option
+                                AppearanceStore.save(option)
                                 Haptics.tap()
                             } label: {
                                 ThemeSwatch(theme: option, isSelected: option == theme, dark: scheme == .dark)
                             }
                             .buttonStyle(.plain)
-                            .accessibilityLabel("\(option.title), \(option.summary)")
+                            .accessibilityLabel("\(option.title), \(option.summary(dark: scheme == .dark))")
                             .accessibilityAddTraits(option == theme ? .isSelected : [])
                         }
                     }
@@ -39,9 +45,8 @@ struct AppearanceSettingsView: View {
                     VStack(spacing: 0) {
                         ForEach(AppTypeface.allCases) { option in
                             choiceRow(isSelected: option == typeface, isLast: option == AppTypeface.allCases.last) {
-                                typeface = option
-                                AppearanceStore.typeface = option
-                                router.appearanceChanged = true
+                                router.pendingTypeface = option == AppearanceStore.typeface ? nil : option
+                                AppearanceStore.save(option)
                             } label: {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(option.title)
@@ -126,6 +131,7 @@ private struct ThemeSwatch: View {
     let theme: AppTheme
     let isSelected: Bool
     let dark: Bool
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private func color(_ tone: Tone) -> Color { Color(uiColor: UIColor(hex: dark ? tone.dark : tone.light)) }
 
@@ -153,13 +159,18 @@ private struct ThemeSwatch: View {
             .padding(Space.s)
             .background(color(t.surface), in: .rect(cornerRadius: Radius.small))
 
-            HStack {
+            HStack(alignment: .top, spacing: Space.xs) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(theme.title).font(.subheadline.weight(.semibold)).foregroundStyle(color(t.ink))
-                    Text(theme.summary).font(.caption).foregroundStyle(color(t.inkSecondary))
-                        .lineLimit(2, reservesSpace: true)
+                    if typeSize.isAccessibilitySize {
+                        summary(t).fixedSize(horizontal: false, vertical: true)
+                    } else {
+                        // Reserved space keeps the two-column cards the same height.
+                        summary(t).lineLimit(2, reservesSpace: true)
+                    }
                 }
                 Spacer(minLength: 0)
+                if isSelected && typeSize.isAccessibilitySize { checkmark(t) }
             }
         }
         .padding(Space.s)
@@ -169,12 +180,38 @@ private struct ThemeSwatch: View {
                 .strokeBorder(isSelected ? color(t.brand) : Color.hairline, lineWidth: isSelected ? 2.5 : 1)
         }
         .overlay(alignment: .topTrailing) {
-            if isSelected {
-                Image(systemName: "checkmark.circle.fill")
-                    .font(.title3)
-                    .foregroundStyle(color(t.onBrand), color(t.brand))
-                    .padding(8)
-            }
+            // At accessibility sizes the tick moves beside the name, where it cannot cover the preview.
+            if isSelected && !typeSize.isAccessibilitySize { checkmark(t).padding(Space.xs) }
+        }
+    }
+
+    private func summary(_ t: ThemeTokens) -> some View {
+        Text(theme.summary(dark: dark)).font(.caption).foregroundStyle(color(t.inkSecondary))
+    }
+
+    private func checkmark(_ t: ThemeTokens) -> some View {
+        Image(systemName: "checkmark.circle.fill")
+            .font(.title3)
+            .foregroundStyle(color(t.onBrand), color(t.brand))
+    }
+}
+
+nonisolated extension AppTheme {
+    /// One line on the theme's look. It names colours, so it follows the appearance the swatch is drawn
+    /// in: "Warm paper" would contradict a dark preview.
+    func summary(dark: Bool) -> String {
+        switch (self, dark) {
+        case (.evergreen, false): "Warm paper and deep green"
+        case (.evergreen, true): "Charcoal and soft mint green"
+        case (.graphite, _): "Neutral greys, black and white"
+        case (.cobalt, false): "Cool white and strong blue"
+        case (.cobalt, true): "Midnight navy and bright blue"
+        case (.clay, false): "Cream and terracotta"
+        case (.clay, true): "Espresso and soft terracotta"
+        case (.plum, false): "Soft lilac and aubergine"
+        case (.plum, true): "Deep aubergine and soft lilac"
+        case (.volt, false): "Off-white with an olive accent"
+        case (.volt, true): "Near black with a lime accent"
         }
     }
 }

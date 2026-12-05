@@ -67,16 +67,20 @@ enum ExportBuilder {
         return ExportDocument(
             exportedAt: now,
             appVersion: appVersion,
-            profile: .init(
-                name: profile.name, heightCm: profile.heightCm, birthYear: profile.birthYear, sex: profile.sexRaw,
-                weightUnit: profile.bodyWeightUnitRaw, kcalTarget: profile.kcalTarget, proteinTarget: profile.proteinTarget,
-                carbsTarget: profile.carbsTarget, fatTarget: profile.fatTarget, fibreTarget: profile.fibreTarget,
-                waterTargetMl: profile.waterTargetMl, weeklyWorkoutTarget: profile.weeklyWorkoutTarget,
-                goalWeightKg: profile.goalWeightKg, onboardedAt: profile.onboardedAt
-            ),
+            profile: profileRecord(profile),
             weights: weights, foodLogs: logs, plannedMeals: planned, customFoods: foods, customMeals: meals,
             workouts: workouts, dayRecords: records
         )
+    }
+
+    /// The profile part of the export. Settings keys its export file on this, so "what the export
+    /// contains" has one definition.
+    static func profileRecord(_ profile: Profile) -> ExportDocument.ProfileRecord {
+        .init(name: profile.name, heightCm: profile.heightCm, birthYear: profile.birthYear, sex: profile.sexRaw,
+              weightUnit: profile.bodyWeightUnitRaw, kcalTarget: profile.kcalTarget, proteinTarget: profile.proteinTarget,
+              carbsTarget: profile.carbsTarget, fatTarget: profile.fatTarget, fibreTarget: profile.fibreTarget,
+              waterTargetMl: profile.waterTargetMl, weeklyWorkoutTarget: profile.weeklyWorkoutTarget,
+              goalWeightKg: profile.goalWeightKg, onboardedAt: profile.onboardedAt)
     }
 
     /// Writes the export to a temporary file and returns its location.

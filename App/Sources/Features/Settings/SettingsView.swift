@@ -33,6 +33,7 @@ private struct SettingsForm: View {
     @Environment(\.modelContext) private var context
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(AppRouter.self) private var router
 
     @Bindable var profile: Profile
     @Query(sort: \WeightEntry.day, order: .reverse) private var weights: [WeightEntry]
@@ -43,14 +44,13 @@ private struct SettingsForm: View {
     @State private var recalculated = 0
     @State private var targetsSetFromData = 0
     @State private var recalculation: TargetRecalculation?
-    @State private var targetNotice: String?
-    @State private var noticeCount = 0
     @FocusState private var focus: SettingsFocus?
 
     @State private var plan = ReminderPlan.load()
     @State private var permission: ReminderScheduler.Permission = .undecided
 
     @State private var exportURL: URL?
+    @State private var keyRemovalFailed = false
     @State private var confirmingDelete = false
     @State private var confirmingDeleteAgain = false
     @State private var deleted = 0
@@ -96,12 +96,23 @@ private struct SettingsForm: View {
         }
         .onDisappear { context.saveQuietly() }
         .task {
+            // Older builds let every training day be unticked, which silently stopped that reminder.
+            if plan.trainingWeekdays.isEmpty {
+                plan.training.isOn = false
+                plan.trainingWeekdays = ReminderPlan().trainingWeekdays
+            }
             permission = await ReminderScheduler.permission()
-            exportURL = try? ExportBuilder.writeFile(from: context)
         }
         .task(id: weights.count) { figures = context.maintenanceEstimate().map(EnergyFigures.init) }
+        // The shared file must match what this screen shows, so it is rewritten whenever an exported
+        // profile field or target changes. The stale file is withdrawn at once, and the short pause lets
+        // typing settle before the file is written.
+        .task(id: ExportBuilder.profileRecord(profile)) {
+            exportURL = nil
+            guard (try? await Task.sleep(for: .seconds(1))) != nil else { return }
+            exportURL = try? ExportBuilder.writeFile(from: context)
+        }
         .sensoryFeedback(.success, trigger: recalculated)
-        .sensoryFeedback(.warning, trigger: noticeCount)
         .sensoryFeedback(.success, trigger: targetsSetFromData)
         .sensoryFeedback(.warning, trigger: deleted)
     }
@@ -116,26 +127,28 @@ private struct SettingsForm: View {
                     .multilineTextAlignment(.trailing)
                     .textContentType(.givenName)
             }
-            LabeledContent("Height") {
-                numberField(value: $profile.heightCm, unit: "cm", fractionDigits: 0...1)
-                    .focused($focus, equals: .height)
-            }
-            LabeledContent("Birth year") {
-                TextField("Not set", value: $profile.birthYear, format: .number.grouping(.never))
-                    .keyboardType(.numberPad)
-                    .focused($focus, equals: .birthYear)
-                    .multilineTextAlignment(.trailing)
-            }
+            ProfileNumberField(title: "Height", focusID: .height, value: $profile.heightCm,
+                               range: ProfileLimits.heightCm, problem: ProfileLimits.heightProblem,
+                               unit: "cm", allowsDecimal: true, focus: $focus)
+            ProfileNumberField(title: "Birth year", focusID: .birthYear, value: birthYearValue,
+                               range: Double(years.lowerBound)...Double(years.upperBound),
+                               problem: ProfileLimits.birthYearProblem(), focus: $focus)
             Picker("Sex", selection: $profile.sexRaw) {
-                Text("Not set").tag("")
                 Text("Male").tag("male")
                 Text("Female").tag("female")
+                Text("Not given").tag("")
             }
             Picker("Weight unit", selection: $profile.bodyWeightUnitRaw) {
                 ForEach(WeightUnit.allCases) { Text($0.title).tag($0.rawValue) }
             }
         }
         .listRowBackground(Color.surface)
+    }
+
+    private var years: ClosedRange<Int> { ProfileLimits.birthYears() }
+
+    private var birthYearValue: Binding<Double?> {
+        Binding(get: { profile.birthYear.map(Double.init) }, set: { profile.birthYear = $0.map { Int($0) } })
     }
 
     // MARK: - Targets
@@ -154,8 +167,9 @@ private struct SettingsForm: View {
                 targetField(.protein, value: $profile.proteinTarget)
                 targetField(.carbs, value: $profile.carbsTarget)
                 targetField(.fat, value: $profile.fatTarget)
+                if macrosDisagree { macroMismatchRow }
                 targetField(.fibre, value: $profile.fibreTarget)
-                targetField(.water, value: waterTarget, idleText: { Format.water(ml: Int($0.rounded())) })
+                targetField(.water, value: waterTarget, idleParts: { Format.waterParts(ml: Int($0.rounded())) })
                 Stepper(value: $profile.weeklyWorkoutTarget, in: 0...7) {
                     LabeledContent("Sessions per week", value: "\(profile.weeklyWorkoutTarget)")
                 }
@@ -171,22 +185,54 @@ private struct SettingsForm: View {
             } header: {
                 Text("Targets")
             } footer: {
-                if let targetNotice {
-                    Text(targetNotice).foregroundStyle(Color.over)
-                } else {
-                    Text(inputs.canCalculate
-                         ? "Recalculating shows what would change first, using your height, latest weight, activity, sessions and goal. Fibre and water stay as they are."
-                         : "To recalculate, add your height above and record at least one weigh-in.")
-                }
+                Text(targetsFooter)
             }
+            .animation(.snappy, value: macrosDisagree)
             .listRowBackground(Color.surface)
         }
+    }
+
+    private var targetsFooter: String {
+        guard inputs.canCalculate else {
+            return "To recalculate, add a height between \(Int(ProfileLimits.heightCm.lowerBound)) and \(Int(ProfileLimits.heightCm.upperBound))\u{00A0}cm above, and record a weigh-in."
+        }
+        if figures != nil {
+            return "Recalculating shows what would change first. Calories start from the maintenance estimate above and your goal; protein and fat come from your latest weight. Fibre and water stay as they are."
+        }
+        return "Recalculating shows what would change first, using your height, latest weight, activity, sessions and goal. Fibre and water stay as they are."
+    }
+
+    private var macrosDisagree: Bool {
+        TargetLimits.macrosDisagree(kcal: profile.kcalTarget, protein: profile.proteinTarget,
+                                    carbs: profile.carbsTarget, fat: profile.fatTarget)
+    }
+
+    private var macroMismatchRow: some View {
+        let total = TargetLimits.macroKcal(protein: profile.proteinTarget, carbs: profile.carbsTarget, fat: profile.fatTarget)
+        return VStack(alignment: .leading, spacing: Space.xs) {
+            Label("Protein, carbs and fat add up to about \(MaintenanceCopy.tight("\(Format.kcal(total)) kcal")), not \(MaintenanceCopy.tight("\(Format.kcal(profile.kcalTarget)) kcal")).",
+                  systemImage: "exclamationmark.circle")
+                .font(.subheadline)
+                .foregroundStyle(Color.inkSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+            if let carbs = TargetLimits.balancedCarbs(kcal: profile.kcalTarget, protein: profile.proteinTarget,
+                                                      fat: profile.fatTarget) {
+                Button("Set carbs to \(Format.grams(carbs)) g") {
+                    profile.carbsTarget = carbs
+                    context.saveQuietly()
+                    targetsSetFromData += 1
+                }
+            }
+        }
+        .padding(.vertical, Space.xxs)
     }
 
     @ViewBuilder
     private var maintenanceRow: some View {
         if let figures {
             let newTarget = MaintenanceCopy.suggestedTarget(figures, goal: goal)
+            // setKcal clamps, so compare with the clamped value or the button would never settle.
+            let matches = abs(profile.kcalTarget - TargetLimits.clamp(newTarget, for: .kcal)) < 1
             VStack(alignment: .leading, spacing: Space.xs) {
                 Text(MaintenanceCopy.headline(figures))
                     .font(.headline)
@@ -198,15 +244,20 @@ private struct SettingsForm: View {
             .padding(.vertical, Space.xxs)
             .accessibilityElement(children: .combine)
             VStack(alignment: .leading, spacing: Space.xs) {
-                Button("Set target to \(Format.kcal(newTarget)) kcal") {
-                    setKcal(newTarget)
+                if matches {
+                    Label("Your calorie target matches this", systemImage: "checkmark")
+                        .foregroundStyle(Color.inkSecondary)
+                } else {
+                    Button(MaintenanceCopy.tight("Set target to \(Format.kcal(newTarget)) kcal")) {
+                        setKcal(newTarget)
+                    }
                 }
-                .disabled(abs(profile.kcalTarget - newTarget) < 1)
                 Text(MaintenanceCopy.targetNote(figures, goal: goal))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            .animation(.snappy, value: matches)
         } else {
             VStack(alignment: .leading, spacing: Space.xs) {
                 Text("Not enough data yet")
@@ -233,8 +284,15 @@ private struct SettingsForm: View {
     /// Works out the new targets and shows them against the current ones. Nothing is saved until Apply.
     private func previewRecalculation() {
         focus = nil
-        let suggestion = TargetCalculator.suggest(inputs, defaults: GuidanceStore.shared.defaults)
-        recalculation = TargetRecalculation(current: profile.targets, suggestion: suggestion)
+        var suggestion = TargetCalculator.suggest(inputs, defaults: GuidanceStore.shared.defaults)
+        var basis = TargetRecalculation.Basis.details
+        // The maintenance card already shows a figure worked out from logged data, so the preview uses
+        // the same one; two different "suggested" calorie targets on one screen would contradict each other.
+        if let figures, let weight = latestKg {
+            suggestion = suggestion.rebased(on: figures, weightKg: weight, goal: goal)
+            basis = .loggedData(maintenanceKcal: figures.maintenanceKcal)
+        }
+        recalculation = TargetRecalculation(current: profile.targets, suggestion: suggestion, basis: basis)
     }
 
     private func applyRecalculation(_ pending: TargetRecalculation) {
@@ -251,26 +309,8 @@ private struct SettingsForm: View {
     }
 
     private func targetField(_ field: TargetLimits.Field, value: Binding<Double>,
-                             idleText: ((Double) -> String)? = nil) -> some View {
-        TargetField(field: field, value: value, focus: $focus, idleText: idleText, onNotice: showNotice)
-    }
-
-    private func showNotice(_ text: String) {
-        targetNotice = text
-        noticeCount += 1
-        Task {
-            try? await Task.sleep(for: .seconds(6))
-            if targetNotice == text { targetNotice = nil }
-        }
-    }
-
-    private func numberField(value: Binding<Double?>, unit: String, fractionDigits: ClosedRange<Int>) -> some View {
-        HStack(spacing: Space.xxs) {
-            TextField("Not set", value: value, format: .number.precision(.fractionLength(fractionDigits)))
-                .keyboardType(.decimalPad)
-                .multilineTextAlignment(.trailing)
-            Text(unit).foregroundStyle(.secondary)
-        }
+                             idleParts: ((Double) -> (value: String, unit: String))? = nil) -> some View {
+        TargetField(field: field, value: value, focus: $focus, idleParts: idleParts)
     }
 
     // MARK: - Appearance
@@ -280,7 +320,7 @@ private struct SettingsForm: View {
             NavigationLink {
                 AppearanceSettingsView()
             } label: {
-                LabeledContent("Appearance", value: AppearanceStore.theme.title)
+                LabeledContent("Appearance", value: (router.pendingTheme ?? AppearanceStore.theme).title)
             }
         } footer: {
             Text("Colour theme, typeface and the layout of the Today screen.")
@@ -303,23 +343,7 @@ private struct SettingsForm: View {
 
     private var remindersSection: some View {
         Section {
-            reminderToggle("Morning weigh-in", entry: \.weighIn)
-            if plan.weighIn.isOn {
-                DatePicker("Time", selection: $plan.weighIn.date, displayedComponents: .hourAndMinute)
-            }
-            reminderToggle("Log your meals", entry: \.meals)
-            if plan.meals.isOn {
-                DatePicker("Time", selection: $plan.meals.date, displayedComponents: .hourAndMinute)
-            }
-            reminderToggle("Training days", entry: \.training)
-            if plan.training.isOn {
-                DatePicker("Time", selection: $plan.training.date, displayedComponents: .hourAndMinute)
-                NavigationLink {
-                    WeekdayPicker(selection: $plan.trainingWeekdays)
-                } label: {
-                    LabeledContent("Days", value: weekdaySummary)
-                }
-            }
+            // The reason the switches are dimmed comes first, not after them.
             if permission == .denied {
                 VStack(alignment: .leading, spacing: Space.xs) {
                     Text("Notifications are switched off for Neffs Health.")
@@ -328,6 +352,29 @@ private struct SettingsForm: View {
                     Button("Open Settings") {
                         if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
                     }
+                }
+            }
+            reminderToggle("Morning weigh-in", entry: \.weighIn)
+            if plan.weighIn.isOn {
+                DatePicker("Time", selection: $plan.weighIn.date, displayedComponents: .hourAndMinute)
+                    .accessibilityLabel("Weigh-in time")
+                    .accessibilityInputLabels(["Weigh-in time", "Time"])
+            }
+            reminderToggle("Log your meals", entry: \.meals)
+            if plan.meals.isOn {
+                DatePicker("Time", selection: $plan.meals.date, displayedComponents: .hourAndMinute)
+                    .accessibilityLabel("Meal reminder time")
+                    .accessibilityInputLabels(["Meal reminder time", "Time"])
+            }
+            reminderToggle("Training days", entry: \.training)
+            if plan.training.isOn {
+                DatePicker("Time", selection: $plan.training.date, displayedComponents: .hourAndMinute)
+                    .accessibilityLabel("Training reminder time")
+                    .accessibilityInputLabels(["Training reminder time", "Time"])
+                NavigationLink {
+                    WeekdayPicker(selection: $plan.trainingWeekdays)
+                } label: {
+                    LabeledContent("Days", value: weekdaySummary)
                 }
             }
         } header: {
@@ -344,6 +391,10 @@ private struct SettingsForm: View {
             set: { isOn in
                 plan[keyPath: entry].isOn = isOn
                 guard isOn else { return }
+                // A weekly reminder with no days would never fire, so switching it on restores a schedule.
+                if entry == \.training, plan.trainingWeekdays.isEmpty {
+                    plan.trainingWeekdays = ReminderPlan().trainingWeekdays
+                }
                 Task {
                     // Permission is asked for only when the first reminder is switched on.
                     let allowed = await ReminderScheduler.requestPermissionIfNeeded()
@@ -352,6 +403,8 @@ private struct SettingsForm: View {
                 }
             }
         ))
+        // While notifications are denied a reminder cannot be switched on; one already on can be switched off.
+        .disabled(permission == .denied && !plan[keyPath: entry].isOn)
     }
 
     private var weekdaySummary: String {
@@ -388,7 +441,7 @@ private struct SettingsForm: View {
                 Button("Continue", role: .destructive) { confirmingDeleteAgain = true }
                 Button("Cancel", role: .cancel) {}
             } message: {
-                Text("This removes your meals, weight, workouts and targets from this iPhone. The foods, meals and exercises that come with the app are kept.")
+                Text("This removes your meals, weight, workouts, targets and saved AI keys from this iPhone. The foods, meals and exercises that come with the app are kept.")
             }
             #if DEBUG
             Button("Load demo data", systemImage: "wand.and.stars") {
@@ -403,6 +456,11 @@ private struct SettingsForm: View {
             Text("The export is one JSON file with your profile, weigh-ins, meals, workouts and custom foods. Everything is stored on this iPhone.")
         }
         .listRowBackground(Color.surface)
+        .alert("Your AI key could not be removed", isPresented: $keyRemovalFailed) {
+            Button("OK") { dismiss() }
+        } message: {
+            Text("Your other data is deleted. Remove the key in AI features.")
+        }
         .alert("This cannot be undone", isPresented: $confirmingDeleteAgain) {
             Button("Delete everything", role: .destructive, action: deleteEverything)
             Button("Cancel", role: .cancel) {}
@@ -416,9 +474,10 @@ private struct SettingsForm: View {
         TargetPreferences.clear()
         ReminderPlan.clear()
         AppStore.defaults.removeObject(forKey: "insightDismissedOn")
+        let keysRemoved = AIDataCleaner.removeAll()
         Task { await ReminderScheduler.removeAll() }
         deleted += 1
-        dismiss()
+        if keysRemoved { dismiss() } else { keyRemovalFailed = true }
     }
 
     // MARK: - About
@@ -450,22 +509,36 @@ private struct WeekdayPicker: View {
             Section {
                 ForEach(weekdays, id: \.self) { weekday in
                     Button {
-                        if selection.contains(weekday) { selection.remove(weekday) } else { selection.insert(weekday) }
+                        if selection.contains(weekday) {
+                            // A weekly reminder with no days would never fire, so the last day stays ticked.
+                            guard selection.count > 1 else { return }
+                            selection.remove(weekday)
+                        } else {
+                            selection.insert(weekday)
+                        }
                     } label: {
                         HStack {
+                            // A fixed token: inside a Button, .primary would take the brand tint.
                             Text(Calendar.current.weekdaySymbols[weekday - 1])
-                                .foregroundStyle(.primary)
+                                .foregroundStyle(.ink)
                             Spacer()
                             if selection.contains(weekday) {
-                                Image(systemName: "checkmark").foregroundStyle(.tint)
+                                Image(systemName: "checkmark")
+                                    .font(.body.weight(.semibold))
+                                    .foregroundStyle(.brand)
                             }
                         }
+                        .frame(minHeight: 44)
                         .contentShape(.rect)
                     }
+                    .buttonStyle(.plain)
                     .accessibilityAddTraits(selection.contains(weekday) ? .isSelected : [])
+                    .accessibilityHint(selection == [weekday]
+                                       ? Text("At least one day stays selected. Switch Training days off to stop these reminders.")
+                                       : Text(""))
                 }
             } footer: {
-                Text("You get a reminder at the chosen time on these days.")
+                Text("You get a reminder at the chosen time on these days. To stop them, switch Training days off.")
             }
             .listRowBackground(Color.surface)
         }

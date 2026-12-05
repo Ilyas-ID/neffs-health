@@ -243,6 +243,11 @@ nonisolated enum AppearanceStore {
         }
     }
 
+    /// Writes a pick to the shared defaults without changing the live theme, so a pick made in Settings
+    /// survives a relaunch and reaches widgets before the app redraws.
+    static func save(_ theme: AppTheme) { defaults.set(theme.rawValue, forKey: themeKey) }
+    static func save(_ typeface: AppTypeface) { defaults.set(typeface.rawValue, forKey: typefaceKey) }
+
     private static func load() -> Choice {
         var theme = defaults.string(forKey: themeKey).flatMap(AppTheme.init) ?? .evergreen
         var typeface = defaults.string(forKey: typefaceKey).flatMap(AppTypeface.init) ?? .system

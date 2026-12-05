@@ -29,6 +29,10 @@ struct RootView: View {
             WorkoutSessionView(workout: workout)
                 .tint(.brand)
         }
+        // Worked out again on every redraw, and RootView re-runs when appearanceRevision changes, so a
+        // typeface chosen in Settings reaches inherited text (form rows, toggles, pickers, headers) and
+        // every sheet. Set once on the App it would stay in the launch typeface.
+        .font(.body)
     }
 
     private var tabs: some View {

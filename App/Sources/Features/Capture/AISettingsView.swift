@@ -4,6 +4,8 @@ import SwiftUI
 struct AISettingsView: View {
     @Environment(\.modelContext) private var context
     @Query private var profiles: [Profile]
+    // Held here, above the .id below, so the open state survives a provider change.
+    @State private var advancedExpanded = false
 
     private var provider: Binding<AIProvider> {
         Binding {
@@ -15,7 +17,7 @@ struct AISettingsView: View {
     }
 
     var body: some View {
-        ProviderSettings(provider: provider.wrappedValue, selection: provider)
+        ProviderSettings(provider: provider.wrappedValue, selection: provider, advancedExpanded: $advancedExpanded)
             .id(provider.wrappedValue)
             .navigationTitle("AI features")
             .navigationBarTitleDisplayMode(.inline)
@@ -25,6 +27,7 @@ struct AISettingsView: View {
 private struct ProviderSettings: View {
     let provider: AIProvider
     @Binding var selection: AIProvider
+    @Binding var advancedExpanded: Bool
     @AppStorage private var model: String
     @State private var saved = false
     @State private var replacing = false
@@ -34,8 +37,9 @@ private struct ProviderSettings: View {
     @State private var testMessage: String?
     @State private var test: Task<Void, Never>?
 
-    init(provider: AIProvider, selection: Binding<AIProvider>) {
+    init(provider: AIProvider, selection: Binding<AIProvider>, advancedExpanded: Binding<Bool>) {
         _selection = selection
+        _advancedExpanded = advancedExpanded
         self.provider = provider
         _model = AppStorage(wrappedValue: "", provider.modelPreference, store: AppStore.defaults)
     }
@@ -104,14 +108,21 @@ private struct ProviderSettings: View {
 
     private var connectionSection: some View {
         Section {
-            DisclosureGroup("Advanced") {
-                TextField("Model name", text: $model, prompt: Text(provider.defaultModel))
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .onChange(of: model) { clearTest() }
-                Text("Leave blank to use \(provider.defaultModel).")
-                    .font(.footnote)
-                    .foregroundStyle(.inkSecondary)
+            DisclosureGroup("Advanced", isExpanded: $advancedExpanded) {
+                // One row: a Form turns each child of a DisclosureGroup into its own row, and never draws
+                // a field's title, so the label and the hint are built in here.
+                VStack(alignment: .leading, spacing: Space.xxs) {
+                    LabeledContent("Model") {
+                        TextField("Model name", text: $model, prompt: Text(provider.defaultModel))
+                            .multilineTextAlignment(.trailing)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .onChange(of: model) { clearTest() }
+                    }
+                    Text("Leave blank to use \(provider.defaultModel).")
+                        .font(.footnote)
+                        .foregroundStyle(.inkSecondary)
+                }
             }
             Button {
                 testConnection()

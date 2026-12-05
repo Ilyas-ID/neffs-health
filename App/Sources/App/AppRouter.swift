@@ -62,14 +62,18 @@ final class AppRouter {
     var sheet: AppSheet?
     /// A workout session shown full screen while it is being logged.
     var activeWorkout: Workout?
-    /// Set when the theme or typeface is changed in Settings. The app is redrawn once the sheet
-    /// closes, by giving the root a new identity.
-    var appearanceChanged = false
+    /// A theme or typeface picked in Settings. Nothing is applied until the sheet closes, so every
+    /// Settings screen keeps drawing in one style meanwhile; then the root gets a new identity.
+    var pendingTheme: AppTheme?
+    var pendingTypeface: AppTypeface?
     private(set) var appearanceRevision = 0
 
     func applyAppearanceIfNeeded() {
-        guard appearanceChanged else { return }
-        appearanceChanged = false
+        guard pendingTheme != nil || pendingTypeface != nil else { return }
+        if let pendingTheme { AppearanceStore.theme = pendingTheme }
+        if let pendingTypeface { AppearanceStore.typeface = pendingTypeface }
+        pendingTheme = nil
+        pendingTypeface = nil
         Appearance.apply()
         appearanceRevision += 1
     }
