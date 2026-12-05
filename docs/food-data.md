@@ -58,5 +58,7 @@ its counts and quality checks. It exits non-zero if a check fails.
 - CoFID energy uses its own factors, so a few high-fibre foods (bran, dried seaweed, dried herbs)
   sit below the usual 4/4/9/2 sum. This is genuine, not an error.
 - A missing saturated fat, sodium or sugar value is stored as 0, which means unknown, not zero.
-- Portions are typical UK household amounts; most homemade dishes and recipes simply use 100 g.
+- Portions are typical UK household amounts. Porridge, soft cheeses, cheese-sauce dishes, soups (dried and
+  condensed ones get a sachet or half a can), mayonnaise and pesto, avocado and fats now have household
+  portions; "100 g" remains only as the fallback for raw ingredients and most homemade dishes.
 - Potatoes are in the "veg" category here; the original 162 file puts them under "grain".

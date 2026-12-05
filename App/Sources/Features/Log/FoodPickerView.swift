@@ -97,10 +97,7 @@ private struct FoodPickerContent: View {
 
     @ViewBuilder
     private var results: some View {
-        let candidates = foods.map {
-            SearchCandidate(id: $0.slug, kind: .food, name: $0.name, secondary: $0.detail + " " + $0.brand,
-                            isFavourite: $0.isFavourite, lastUsed: $0.lastUsedAt)
-        }
+        let candidates = foods.map { $0.searchCandidate(id: $0.slug) }
         let ranked = FoodSearch.rank(query: trimmedQuery, in: candidates).prefix(40)
         let bySlug = Dictionary(foods.map { ($0.slug, $0) }, uniquingKeysWith: { first, _ in first })
         let matches = ranked.compactMap { bySlug[$0.id] }
@@ -131,8 +128,8 @@ private struct FoodPickerContent: View {
             HStack(spacing: Space.xs) {
                 LogRowLabel(
                     thumb: FoodTile(category: food.category),
-                    title: food.name,
-                    caption: [food.brand, food.detail].filter { !$0.isEmpty }.joined(separator: " \u{00B7} "),
+                    title: food.fullName,
+                    caption: food.brand,
                     nutrition: nil
                 )
                 VStack(alignment: .trailing, spacing: 1) {
@@ -362,19 +359,16 @@ private struct FoodForm: View {
                 .onDelete { draft.portions.remove(atOffsets: $0) }
                 HStack(spacing: Space.xs) {
                     TextField("e.g. 1 slice", text: $portionLabel)
+                        .onSubmit(addPendingPortion)
                     AmountField(value: $portionGrams)
                         .multilineTextAlignment(.trailing)
                         .frame(maxWidth: 70)
                     Text("g").foregroundStyle(.inkTertiary)
-                    Button("Add portion", systemImage: "plus.circle.fill") {
-                        draft.portions.append(FoodPortion(label: portionLabel.trimmingCharacters(in: .whitespaces), grams: portionGrams ?? 0))
-                        portionLabel = ""
-                        portionGrams = nil
-                    }
+                    Button("Add portion", systemImage: "plus.circle.fill") { addPendingPortion() }
                     .labelStyle(.iconOnly)
                     .font(.title3)
                     .foregroundStyle(.brand)
-                    .disabled(portionLabel.trimmingCharacters(in: .whitespaces).isEmpty || (portionGrams ?? 0) <= 0)
+                    .disabled(pendingPortion == nil)
                 }
             } header: {
                 Text("Portions")
@@ -417,8 +411,21 @@ private struct FoodForm: View {
         .accessibilityElement(children: .combine)
     }
 
+    private var pendingPortion: FoodPortion? {
+        FoodDraft.pendingPortion(label: portionLabel, grams: portionGrams)
+    }
+
+    private func addPendingPortion() {
+        guard let portion = pendingPortion else { return }
+        withAnimation(.snappy) { draft.portions.append(portion) }
+        portionLabel = ""
+        portionGrams = nil
+    }
+
     private func save() {
-        let values = current
+        var values = current
+        // A portion typed but not added with + is still what the user meant to keep.
+        if let pending = pendingPortion { values.portions.append(pending) }
         let name = values.name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty else { return }
         let saved: Food

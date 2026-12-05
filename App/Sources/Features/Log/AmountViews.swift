@@ -29,16 +29,35 @@ private struct BottomAction: ViewModifier {
     var title: String
     var isEnabled: Bool
     var action: () -> Void
+    @State private var keyboardShown = false
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     func body(content: Content) -> some View {
-        content.safeAreaInset(edge: .bottom) {
-            Button(title, action: action)
-                .buttonStyle(.primary)
-                .disabled(!isEnabled)
+        // At accessibility sizes the two buttons stack, so the primary title is never squeezed.
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: Space.xs))
+            : AnyLayout(HStackLayout(spacing: Space.xs))
+        return content
+            .safeAreaInset(edge: .bottom) {
+                layout {
+                    Button(title, action: action)
+                        .buttonStyle(.primary)
+                        .disabled(!isEnabled)
+                    // While typing, Done shares the row, so nothing floats over the primary action.
+                    if keyboardShown {
+                        Button(action: Keyboard.dismiss) {
+                            Text("Done").padding(.horizontal, Space.l)
+                        }
+                        .buttonStyle(.secondary)
+                        .fixedSize(horizontal: true, vertical: false)
+                        .transition(.opacity)
+                    }
+                }
                 .padding(.horizontal, Space.screen)
                 .padding(.bottom, Space.xs)
                 .padding(.top, Space.xs)
-        }
+            }
+            .modifier(KeyboardVisibility(isShown: $keyboardShown))
     }
 }
 
@@ -74,8 +93,8 @@ struct FoodAmountView: View {
 
     /// The food's own portions first, then round amounts that are not already covered.
     private var presets: [(title: String, grams: Double)] {
-        var result = food.portions.map { (title: "\($0.label) · \(Format.grams($0.grams)) g", grams: $0.grams) }
-        for round in [50.0, 100, 150, 200] where !food.portions.contains(where: { abs($0.grams - round) < 0.01 }) {
+        var result = food.portions.map { (title: $0.displayTitle, grams: $0.grams) }
+        for round in [50.0, 100, 150, 200] where !food.portions.contains(where: { abs($0.grams - round) < 0.5 }) {
             result.append((title: "\(Format.grams(round)) g", grams: round))
         }
         return result
@@ -97,7 +116,6 @@ struct FoodAmountView: View {
             .padding(.bottom, Space.l)
         }
         .scrollDismissesKeyboard(.interactively)
-        .keyboardDoneButton()
         .screenBackground()
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -109,6 +127,8 @@ struct FoodAmountView: View {
             ToolbarItem(placement: .topBarTrailing) {
                 Button(food.isFavourite ? "Remove favourite" : "Add favourite",
                        systemImage: food.isFavourite ? "heart.fill" : "heart") {
+                    // Favouriting is an explicit save, so a food opened from online results is kept here.
+                    if food.modelContext == nil { context.insert(food) }
                     food.isFavourite.toggle()
                     context.saveQuietly()
                 }
@@ -209,7 +229,7 @@ struct MealAmountView: View {
         self.confirmTitle = confirmTitle
         self.onConfirm = onConfirm
         self.onShowMeal = onShowMeal
-        _servings = State(initialValue: initialServings)
+        _servings = State(initialValue: min(max(initialServings, 0.5), 4))
     }
 
     private var nutrition: Nutrition { meal.nutrition.scaled(by: servings) }
@@ -232,9 +252,9 @@ struct MealAmountView: View {
                             .foregroundStyle(.inkSecondary)
                     }
                 }
-                Stepper(value: $servings, in: 0.5...20, step: 0.5) {
+                Stepper(value: $servings, in: 0.5...4, step: 0.5) {
                     HStack(spacing: 6) {
-                        Text(Format.grams(servings))
+                        Text(MealFormat.number(servings))
                             .font(.metricSmall)
                             .contentTransition(.numericText(value: servings))
                         Text(servings == 1 ? "serving" : "servings")
@@ -302,7 +322,6 @@ struct QuickAddView: View {
         }
         .scrollContentBackground(.hidden)
         .scrollDismissesKeyboard(.interactively)
-        .keyboardDoneButton()
         .screenBackground()
         .navigationTitle("Quick add")
         .navigationBarTitleDisplayMode(.inline)

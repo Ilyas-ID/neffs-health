@@ -3,12 +3,37 @@ import Observation
 import SwiftData
 
 /// Where the log sheet can go next.
+///
+/// Equality and hashing use object identity for models: a SwiftData model's hash changes when it is
+/// first saved, and online results are pushed unsaved then saved from the heart button, which would
+/// otherwise change the route's identity while it is on the NavigationStack.
 enum LogRoute: Hashable {
     case food(Food, source: LogSource, grams: Double?)
     case meal(Meal, servings: Double)
     case quickAdd(QuickAddDraft?)
     case barcode
     case newFood(FoodDraft)
+
+    static func == (a: LogRoute, b: LogRoute) -> Bool {
+        switch (a, b) {
+        case let (.food(f1, s1, g1), .food(f2, s2, g2)): f1 === f2 && s1 == s2 && g1 == g2
+        case let (.meal(m1, s1), .meal(m2, s2)): m1 === m2 && s1 == s2
+        case let (.quickAdd(d1), .quickAdd(d2)): d1 == d2
+        case (.barcode, .barcode): true
+        case let (.newFood(d1), .newFood(d2)): d1 == d2
+        default: false
+        }
+    }
+
+    func hash(into h: inout Hasher) {
+        switch self {
+        case let .food(f, s, g): h.combine(0); h.combine(ObjectIdentifier(f)); h.combine(s); h.combine(g)
+        case let .meal(m, s): h.combine(1); h.combine(ObjectIdentifier(m)); h.combine(s)
+        case let .quickAdd(d): h.combine(2); h.combine(d)
+        case .barcode: h.combine(3)
+        case let .newFood(d): h.combine(4); h.combine(d)
+        }
+    }
 }
 
 /// What has been added since the sheet opened: drives the summary bar and the Undo toast.

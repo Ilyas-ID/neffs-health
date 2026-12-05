@@ -175,9 +175,8 @@ struct BarcodeScreen: View {
             do {
                 let product = try await OpenFoodFactsClient().product(barcode: code)
                 if product.isComplete {
+                    // Not inserted here: logging or favouriting it saves it, so backing out leaves the library alone.
                     let food = product.makeFood()
-                    context.insert(food)
-                    context.saveQuietly()
                     Haptics.success()
                     onResult(.food(food))
                 } else {
