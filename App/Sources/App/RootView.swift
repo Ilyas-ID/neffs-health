@@ -16,7 +16,8 @@ struct RootView: View {
             }
         }
         .animation(.smooth, value: profiles.first?.isOnboarded)
-        .sheet(item: $router.sheet) { sheet in
+        .id(router.appearanceRevision)
+        .sheet(item: $router.sheet, onDismiss: { router.applyAppearanceIfNeeded() }) { sheet in
             sheetContent(sheet)
                 .tint(.brand)
         }

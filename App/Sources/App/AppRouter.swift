@@ -53,6 +53,17 @@ final class AppRouter {
     var sheet: AppSheet?
     /// A workout session shown full screen while it is being logged.
     var activeWorkout: Workout?
+    /// Set when the theme or typeface is changed in Settings. The app is redrawn once the sheet
+    /// closes, by giving the root a new identity.
+    var appearanceChanged = false
+    private(set) var appearanceRevision = 0
+
+    func applyAppearanceIfNeeded() {
+        guard appearanceChanged else { return }
+        appearanceChanged = false
+        Appearance.apply()
+        appearanceRevision += 1
+    }
 
     init() {
         #if DEBUG

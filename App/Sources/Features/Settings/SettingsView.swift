@@ -67,6 +67,7 @@ private struct SettingsForm: View {
         Form {
             youSection
             targetsSection
+            appearanceSection
             estimationSection
             remindersSection
             dataSection
@@ -272,13 +273,28 @@ private struct SettingsForm: View {
         }
     }
 
-    // MARK: - Meal estimation
+    // MARK: - Appearance
+
+    private var appearanceSection: some View {
+        Section {
+            NavigationLink {
+                AppearanceSettingsView()
+            } label: {
+                LabeledContent("Appearance", value: AppearanceStore.theme.title)
+            }
+        } footer: {
+            Text("Colour theme, typeface and the layout of the Today screen.")
+        }
+        .listRowBackground(Color.surface)
+    }
+
+    // MARK: - AI features
 
     private var estimationSection: some View {
         Section {
             NavigationLink("AI features") { AISettingsView() }
         } footer: {
-            Text("Choose how photos and descriptions are turned into calories and macros.")
+            Text("Meal estimates from photos and descriptions, and the training coach\u{2019}s written reviews.")
         }
         .listRowBackground(Color.surface)
     }
@@ -366,7 +382,7 @@ private struct SettingsForm: View {
                 confirmingDelete = true
             } label: {
                 Label("Delete all my data", systemImage: "trash")
-                    .foregroundStyle(.red)
+                    .foregroundStyle(Color.over)
             }
             .confirmationDialog("Delete all your data?", isPresented: $confirmingDelete, titleVisibility: .visible) {
                 Button("Continue", role: .destructive) { confirmingDeleteAgain = true }
