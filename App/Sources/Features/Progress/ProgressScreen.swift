@@ -1,11 +1,98 @@
 import SwiftData
 import SwiftUI
 
-/// Placeholder until this feature is built.
 struct ProgressScreen: View {
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var today = Date.now.dayStart
 
     var body: some View {
-        ContentUnavailableView("Progress", systemImage: "chart.line.uptrend.xyaxis", description: Text("Coming soon"))
-            .screenBackground()
+        NavigationStack {
+            ProgressContent(today: today)
+                .navigationTitle("Progress")
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { today = Date.now.dayStart }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
+            today = Date.now.dayStart
+        }
+    }
+}
+
+private enum ProgressSection: String, CaseIterable {
+    case body = "Body", nutrition = "Nutrition", training = "Training"
+}
+
+private struct ProgressContent: View {
+    @Environment(\.modelContext) private var context
+    @AppStorage("progress.section") private var selection = ProgressSection.body
+    @Query private var profiles: [Profile]
+    @Query private var logs: [FoodLog]
+    @Query private var workouts: [Workout]
+    @Query private var weights: [WeightEntry]
+
+    let today: Date
+
+    init(today: Date) {
+        self.today = today
+        let start = today.addingDays(-89)
+        _logs = Query(filter: #Predicate<FoodLog> { $0.day >= start && $0.day <= today }, sort: \.loggedAt, order: .reverse)
+        _weights = Query(filter: #Predicate<WeightEntry> { $0.day <= today }, sort: \.day)
+        _workouts = Query(filter: #Predicate<Workout> { $0.day <= today }, sort: \.startedAt)
+    }
+
+    var body: some View {
+        let profile = profiles.first
+        let unit = profile?.bodyWeightUnit ?? .kg
+        let foods = logs.map { ProgressFood(day: $0.day, nutrition: $0.nutrition, mealKey: $0.progressMealKey) }
+        let trend = WeightTrend.points(from: weights.map { ($0.day, $0.kg) })
+        let sessions = workouts.map { TrainingSession(id: $0.id, day: $0.day, start: $0.startedAt, kind: $0.kind) }
+        let estimate = context.maintenanceEstimate()
+        let overview = ProgressSummary.overview(foods: foods, sessions: sessions, trend: trend, end: today,
+                                                unit: unit, maintenance: estimate?.maintenanceKcal)
+        List {
+            VStack(alignment: .leading, spacing: Space.s) {
+                SectionHeader("Overview")
+                Text(overview)
+                    .font(.body)
+                    .foregroundStyle(.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                Picker("Progress section", selection: $selection) {
+                    ForEach(ProgressSection.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                .padding(.top, Space.xs)
+            }
+            .progressRow()
+            switch selection {
+            case .body:
+                BodyProgressView(today: today, entries: weights, trend: trend, unit: unit,
+                                 goal: profile?.goalWeightKg, estimate: estimate)
+            case .nutrition:
+                NutritionProgressView(today: today, foods: foods, logs: logs, targets: profile?.targets ?? Profile().targets)
+            case .training:
+                TrainingProgressView(today: today, workouts: workouts, target: profile?.weeklyWorkoutTarget ?? 3)
+            }
+        }
+        .listStyle(.plain)
+        .listRowSpacing(0)
+        .scrollContentBackground(.hidden)
+        .screenBackground()
+    }
+}
+
+extension FoodLog {
+    var progressMealKey: String? {
+        guard source == .meal else { return nil }
+        if let meal { return "meal-" + meal.slug }
+        return "snapshot-" + (imageName ?? title)
+    }
+}
+
+extension View {
+    func progressRow() -> some View {
+        listRowInsets(EdgeInsets(top: Space.xs, leading: Space.screen, bottom: Space.xs, trailing: Space.screen))
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
     }
 }
