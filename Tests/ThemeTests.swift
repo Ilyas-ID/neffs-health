@@ -32,6 +32,8 @@ struct ThemeTests {
             #expect(contrast(hex(t.brand), hex(t.surface)) >= 4.5, "brand on surface, \(mode)")
             #expect(contrast(hex(t.brand), hex(t.brandWash)) >= 4.5, "brand on its wash, \(mode)")
             #expect(contrast(hex(t.onBrand), hex(t.brand)) >= 4.5, "text on brand, \(mode)")
+            #expect(contrast(hex(t.over), hex(t.surface)) >= 4.5, "over on surface, \(mode)")
+            #expect(contrast(hex(t.over), hex(t.canvas)) >= 4.5, "over on canvas, \(mode)")
             for data in [t.protein, t.carbs, t.fat, t.fibre, t.water, t.over] {
                 #expect(contrast(hex(data), hex(t.surface)) >= 2.4, "data colour on surface, \(mode)")
             }

@@ -1,4 +1,4 @@
-import Foundation
+import SwiftUI
 import Testing
 @testable import NeffsHealth
 
@@ -51,5 +51,21 @@ struct W2DesignSystemTests {
             let gap = abs(hue(over) - hue(protein))
             #expect(min(gap, 360 - gap) >= 20, "\(theme.rawValue) over vs protein hue")
         }
+    }
+
+    @MainActor
+    @Test func macroTripletWrapsInsteadOfClippingAtAX5() {
+        let n = Nutrition(kcal: 615, protein: 34.5, carbs: 52, fat: 21, fibre: 6)
+        let host = UIHostingController(rootView: MacroTriplet(nutrition: n).environment(\.dynamicTypeSize, .accessibility5))
+        let narrow = host.sizeThatFits(in: CGSize(width: 60, height: CGFloat.greatestFiniteMagnitude))
+        let wide = host.sizeThatFits(in: CGSize(width: 313, height: CGFloat.greatestFiniteMagnitude))
+        #expect(narrow.width <= 60.5)
+        #expect(narrow.height > wide.height)
+    }
+
+    @MainActor
+    @Test func chipMeetsTheMinimumTouchHeight() {
+        let host = UIHostingController(rootView: Chip("Banana", isSelected: false) {})
+        #expect(host.sizeThatFits(in: CGSize(width: 400, height: CGFloat.greatestFiniteMagnitude)).height >= 44)
     }
 }

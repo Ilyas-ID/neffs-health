@@ -39,7 +39,7 @@ struct NutritionLine: View {
         // rows beside a thumbnail) the parts flow as a paragraph and wrap between amounts, so a
         // value is never cut to "66…".
         ViewThatFits(in: .horizontal) {
-            HStack(spacing: Space.xxs * 1.5) {
+            HStack(spacing: Space.xxs) {
                 Text(verbatim: "\(Format.kcal(nutrition.kcal)) kcal")
                     .foregroundStyle(.ink)
                 dot
@@ -135,11 +135,11 @@ struct MacroTriplet: View {
     @ScaledMetric(relativeTo: .caption) private var dotSize: CGFloat = 7
 
     private func label(_ macro: Macro, wraps: Bool = false) -> some View {
-        HStack(spacing: Space.xxs * 1.25) {
+        HStack(spacing: Space.xxs) {
             // Only the macros MacroSplitBar draws get a swatch, so the markers read as its legend.
-            if macro != .fibre {
-                Circle().fill(macro.color).frame(width: dotSize, height: dotSize)
-            }
+            // Fibre keeps the slot, invisible, so every title lines up in the stacked layouts.
+            Circle().fill(macro.color).frame(width: dotSize, height: dotSize)
+                .opacity(macro == .fibre ? 0 : 1)
             Text(macro.title)
                 .font(.caption)
                 .foregroundStyle(.inkSecondary)
