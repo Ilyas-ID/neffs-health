@@ -17,11 +17,11 @@ struct ProgressTests {
         calendar.date(from: DateComponents(year: 2026, month: 3, day: 2))!
     }
 
-    private func session(_ offset: Int, _ kind: WorkoutKind = .gym, volume: Double = 0,
+    private func session(_ offset: Int, _ kind: WorkoutKind = .gym, sets: Int = 0,
                          lifts: [SessionLift] = []) -> TrainingSession {
         let day = monday.addingDays(offset)
         return TrainingSession(id: UUID(), day: day, start: day.addingTimeInterval(36000),
-                               kind: kind, volume: volume, lifts: lifts)
+                               kind: kind, sets: sets, lifts: lifts)
     }
 
     @Test func nutritionCountsDaysOnceAndHonoursTheSelectedRange() throws {
@@ -74,12 +74,13 @@ struct ProgressTests {
     }
 
     @Test func weeklyTrainingDistinguishesActivityAndIgnoresFutureLogs() {
-        let sessions = [session(-1, .gym, volume: 50), session(0, .gym, volume: 200), session(0, .boxing),
-                        session(1, .walk), session(2, .football), session(6, .gym, volume: 90)]
+        let sessions = [session(-1, .gym, sets: 5), session(0, .gym, sets: 20), session(0, .boxing),
+                        session(1, .walk), session(2, .football), session(6, .gym, sets: 9)]
         let history = TrainingHistory(sessions: sessions, through: monday.addingDays(2), target: 3, calendar: calendar)
         #expect(history.weeks.count == 12)
         #expect(history.weeks.suffix(2).map(\.count) == [1, 3])
-        #expect(history.weeks.last?.volume == 200)
+        #expect(history.weeks.last?.sets == 20)
+        #expect(history.weeks.dropLast().last?.sets == 5)
         #expect(history.days[monday] == [.gym, .boxing])
         #expect(history.days[monday.addingDays(1)] == [.walk])
         #expect(history.days[monday.addingDays(6)] == nil)

@@ -11,7 +11,7 @@ Native SwiftUI for iOS 26, with SwiftData storage on the device, Swift Charts an
 - **Log food**: about 2,350 UK foods (162 hand-checked everyday foods plus about 2,200 from McCance and Widdowson's CoFID 2021), realistic default portions, barcode scanning, online search through Open Food Facts, quick add and custom foods. A logged entry keeps its own nutrition, so editing a meal later never changes your history.
 - **Train**: a one-tap gym check-in for days you don't want to log sets, plus optional set-by-set logging with routines, a rest timer, warm-up sets and a library of about 100 exercises. Finished sessions open as a summary and are edited in place.
 - **Coach**: rule-based weekly notes, sets per muscle against evidence-based ranges, and a status for each lift (progressing, worth a look, steady). It runs on the device.
-- **Progress**: weight trend and maintenance estimate, nutrition averages, and training volume and strength charts.
+- **Progress**: weight trend and maintenance estimate, nutrition averages, and weekly sessions, weekly sets and strength charts.
 - **Optional AI**: snap a meal for an estimate, describe a workout to log it, get a weekly review or ask a question. You add your own OpenAI or Anthropic key in Settings, where it is stored in the Keychain. Nothing is sent until you tap Send, and each request shows what is included.
 - **Widgets and controls**: Today, Gym week, Weight and Water widgets, plus Control Centre controls to mark the gym done and capture a meal.
 - **Appearance**: six colour themes and a choice of typefaces, in light and dark mode.

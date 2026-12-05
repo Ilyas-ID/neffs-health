@@ -9,7 +9,6 @@ private extension TrainingMetric {
         case .distance: "\(TrainFormat.number(value))\(TrainFormat.unitSpace)m"
         case .reps: TrainFormat.count(Int(value), "rep")
         case .estimate: TrainFormat.estimate(value)
-        case .volume: TrainFormat.volume(value)
         case .weight: TrainFormat.load(value)
         }
     }
@@ -39,7 +38,7 @@ struct ExerciseDetailView: View {
 
     private var metrics: [TrainingMetric] {
         switch exercise.kind {
-        case .weightReps, .bodyweightReps: [.estimate, .weight, .volume, .reps]
+        case .weightReps, .bodyweightReps: [.estimate, .weight, .reps]
         case .timed: [.time]
         case .distance: [.distance, .time]
         }
@@ -148,7 +147,7 @@ struct ExerciseDetailView: View {
     }
 
     private func recordCard(_ history: [TrainingExerciseSession]) -> some View {
-        let options: [TrainingMetric] = exercise.kind == .weightReps ? [.estimate, .weight, .volume] : metrics
+        let options: [TrainingMetric] = exercise.kind == .weightReps ? [.estimate, .weight] : metrics
         return VStack(alignment: .leading, spacing: Space.m) {
             Text("Personal records").font(.sectionTitle)
             ViewThatFits(in: .horizontal) {
@@ -159,20 +158,29 @@ struct ExerciseDetailView: View {
         .card()
     }
 
-    private func recordValues(_ options: [TrainingMetric], _ history: [TrainingExerciseSession]) -> some View {
+    @ViewBuilder private func recordValues(_ options: [TrainingMetric], _ history: [TrainingExerciseSession]) -> some View {
         ForEach(options) { option in
             let best = history.compactMap { session in option.value(session.metrics).map { (session.date, $0) } }
                 .max { $0.1 < $1.1 }
-            VStack(alignment: .leading, spacing: Space.xxs) {
-                Text(option.rawValue).font(.label).foregroundStyle(.inkSecondary)
-                Text(best.map { option.format($0.1) } ?? "—").font(.metricSmall).contentTransition(.numericText())
-                if let best {
-                    Text(Format.shortDate(best.0))
-                        .font(.caption).foregroundStyle(.inkSecondary)
-                }
-            }
-            .accessibilityElement(children: .combine)
+            recordTile(option.rawValue, best.map { option.format($0.1) }, best?.0)
         }
+        if exercise.kind == .weightReps {
+            let best = TrainingMetrics.bestSet(across: history.map { (date: $0.date, metrics: $0.metrics) })
+            // Same text as a row in the set history, so the record reads as the set it came from.
+            recordTile("Best set", best.map { "\(TrainFormat.load($0.kg)) ×\(TrainFormat.unitSpace)\($0.reps)" }, best?.date)
+        }
+    }
+
+    private func recordTile(_ label: String, _ value: String?, _ date: Date?) -> some View {
+        VStack(alignment: .leading, spacing: Space.xxs) {
+            Text(label).font(.label).foregroundStyle(.inkSecondary)
+            Text(value ?? "—").font(.metricSmall).contentTransition(.numericText())
+            if let date {
+                Text(Format.shortDate(date))
+                    .font(.caption).foregroundStyle(.inkSecondary)
+            }
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 

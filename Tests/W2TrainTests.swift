@@ -62,7 +62,8 @@ import Testing
         #expect(lines.count == 2)
         #expect(lines[0].contains("60\u{00A0}min"))
         #expect(lines[1].contains("1\u{00A0}exercise"))
-        #expect(lines[1].contains("500\u{00A0}kg"))
+        #expect(lines[1] == "1\u{00A0}exercise\(TrainFormat.separator)1\u{00A0}set")
+        #expect(!lines[1].contains("kg"))
 
         let bare = context.checkIn(.run, day: Date.now.dayStart)
         #expect(!bare.trainingDetail.contains("\n"))

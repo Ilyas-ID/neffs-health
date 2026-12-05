@@ -10,14 +10,15 @@ nonisolated struct TrainingSession {
     var day: Date
     var start: Date
     var kind: WorkoutKind
-    var volume: Double = 0
+    /// Completed working sets, warm-ups left out.
+    var sets: Int = 0
     var lifts: [SessionLift] = []
 }
 
 nonisolated struct TrainingWeek: Identifiable {
     var date: Date
     var count: Int
-    var volume: Double
+    var sets: Int
     var id: Date { date }
 }
 
@@ -52,8 +53,8 @@ nonisolated struct TrainingHistory {
         let counts = byWeek.mapValues { $0.count { $0.kind.countsAsTraining } }
         weeks = (-11...0).compactMap { offset in
             guard let date = calendar.date(byAdding: .weekOfYear, value: offset, to: lastWeek) else { return nil }
-            let volume = byWeek[date, default: []].reduce(0) { $0 + $1.volume }
-            return TrainingWeek(date: date, count: counts[date, default: 0], volume: volume)
+            let sets = byWeek[date, default: []].reduce(0) { $0 + $1.sets }
+            return TrainingWeek(date: date, count: counts[date, default: 0], sets: sets)
         }
         days = Dictionary(grouping: recorded) { calendar.startOfDay(for: $0.day) }
             .mapValues { Set($0.map(\.kind)) }

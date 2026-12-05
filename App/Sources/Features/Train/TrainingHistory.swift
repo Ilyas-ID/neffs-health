@@ -39,7 +39,7 @@ nonisolated enum TrainFormat {
         value.formatted(.number.precision(.fractionLength(0...3)))
     }
 
-    /// Keeps a number on the same line as its unit ("7,960 kg", "7 exercises").
+    /// Keeps a number on the same line as its unit ("82.5 kg", "21 sets").
     static let unitSpace = "\u{00A0}"
 
     /// Separator for detail lines. The no-break space before the dot keeps it on the earlier line, so a
@@ -54,11 +54,6 @@ nonisolated enum TrainFormat {
     /// Estimates carry no real precision past a tenth, and the Progress tab shows the same estimate
     /// with `Format.kg`, so both screens read "88.7 kg".
     static func estimate(_ kg: Double) -> String { "\(Format.kg(kg))\(unitSpace)kg" }
-
-    /// Volume adds up many sets, so it is shown in whole kilograms, as on the Progress tab.
-    static func volume(_ kg: Double) -> String {
-        "\(kg.rounded().formatted(.number.precision(.fractionLength(0))))\(unitSpace)kg"
-    }
 
     static func time(_ seconds: Int) -> String {
         Duration.seconds(max(0, seconds)).formatted(.time(pattern: seconds >= 3600 ? .hourMinuteSecond : .minuteSecond))
@@ -113,8 +108,7 @@ extension Workout {
             if when.count == 1 { when.append("Check-in") }
             return when.joined(separator: TrainFormat.separator)
         }
-        var stats = [TrainFormat.count(exercises.count, "exercise"), TrainFormat.count(completedSets.count, "set")]
-        if volumeKg > 0 { stats.append(TrainFormat.volume(volumeKg)) }
+        let stats = [TrainFormat.count(exercises.count, "exercise"), TrainFormat.count(workingSets.count, "set")]
         return when.joined(separator: TrainFormat.separator) + "\n" + stats.joined(separator: TrainFormat.separator)
     }
 }

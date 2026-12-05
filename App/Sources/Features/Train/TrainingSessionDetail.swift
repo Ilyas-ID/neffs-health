@@ -162,8 +162,7 @@ struct WorkoutTotals: View {
             if let minutes = workout.trainingDuration { total("Duration", TrainFormat.minutes(minutes)) }
             else { total("Duration", "Unrecorded") }
             total("Exercises", workout.exercises.count.formatted())
-            total("Sets", workout.completedSets.count.formatted())
-            total("Total volume", TrainFormat.volume(workout.volumeKg))
+            total("Sets", workout.workingSets.count.formatted())
         }
         .card()
     }

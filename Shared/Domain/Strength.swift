@@ -15,11 +15,6 @@ nonisolated enum Strength {
         return weightKg * (1 + Double(min(reps, maximumEstimateReps)) / 30)
     }
 
-    /// Total load moved: sum of weight × reps.
-    static func volume(_ sets: [(weightKg: Double, reps: Int)]) -> Double {
-        sets.reduce(0) { $0 + $1.weightKg * Double($1.reps) }
-    }
-
     /// Rounds to the nearest loadable step (2.5 kg by default).
     static func rounded(_ kg: Double, step: Double = 2.5) -> Double {
         (kg / step).rounded() * step

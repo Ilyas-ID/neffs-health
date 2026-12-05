@@ -18,7 +18,7 @@ nonisolated enum TrainingRecord: Equatable {
 nonisolated struct TrainingMetrics {
     let estimatedMax: Double?
     let heaviest: Double?
-    let volume: Double
+    let bestSet: (kg: Double, reps: Int)?
     let bestReps: Int?
     let seconds: Int
     let metres: Double
@@ -29,11 +29,36 @@ nonisolated struct TrainingMetrics {
         let lifts = working.filter { $0.reps > 0 }
         estimatedMax = lifts.compactMap { Strength.estimatedOneRepMax(weightKg: $0.kg, reps: $0.reps) }.max()
         heaviest = lifts.map(\.kg).filter { $0 > 0 }.max()
-        volume = Strength.volume(lifts.map { (weightKg: $0.kg, reps: $0.reps) })
+        bestSet = lifts.filter { $0.kg > 0 }
+            .map { (kg: $0.kg, reps: $0.reps) }
+            .reduce(nil) { best, set in Self.isBetter(set, than: best) ? set : best }
         bestReps = lifts.map(\.reps).max()
         repsByWeight = Dictionary(grouping: lifts, by: \.kg).mapValues { $0.map(\.reps).max() ?? 0 }
         seconds = working.reduce(0) { $0 + $1.seconds }
         metres = working.reduce(0) { $0 + $1.metres }
+    }
+
+    /// Highest estimated one-rep max wins; a tie goes to the heavier weight, then to more reps. Both the
+    /// session's best set and the best-ever tile use this, so they can never disagree.
+    static func isBetter(_ set: (kg: Double, reps: Int), than best: (kg: Double, reps: Int)?) -> Bool {
+        guard let best else { return true }
+        let new = Strength.estimatedOneRepMax(weightKg: set.kg, reps: set.reps) ?? 0
+        let old = Strength.estimatedOneRepMax(weightKg: best.kg, reps: best.reps) ?? 0
+        // Equal estimates can differ in the last bit (100 kg × 3 works out a hair above 110 kg × 1), and real
+        // differences are never smaller than about 0.08 kg, so anything closer is a tie.
+        if abs(new - old) > 1e-6 { return new > old }
+        if set.kg != best.kg { return set.kg > best.kg }
+        return set.reps > best.reps
+    }
+
+    /// The best set across sessions and the session it came from. On a full tie the earlier entry in the list
+    /// keeps the record, as the other record tiles do.
+    static func bestSet(across sessions: [(date: Date, metrics: TrainingMetrics)]) -> (date: Date, kg: Double, reps: Int)? {
+        sessions.reduce(nil) { best, session in
+            guard let set = session.metrics.bestSet,
+                  isBetter(set, than: best.map { (kg: $0.kg, reps: $0.reps) }) else { return best }
+            return (date: session.date, kg: set.kg, reps: set.reps)
+        }
     }
 
     /// The first observation is a baseline. Ties and first attempts at a new load are not rep records.
@@ -103,7 +128,6 @@ nonisolated struct TrainingRestClock: Equatable, Codable {
 nonisolated enum TrainingMetric: String, Identifiable {
     case estimate = "Est. 1RM"
     case weight = "Heaviest"
-    case volume = "Volume"
     case reps = "Reps"
     case time = "Time"
     case distance = "Distance"
@@ -114,7 +138,6 @@ nonisolated enum TrainingMetric: String, Identifiable {
         switch self {
         case .estimate: metrics.estimatedMax
         case .weight: metrics.heaviest
-        case .volume: metrics.volume > 0 ? metrics.volume : nil
         case .reps: metrics.bestReps.map(Double.init)
         case .time: metrics.seconds > 0 ? Double(metrics.seconds) : nil
         case .distance: metrics.metres > 0 ? metrics.metres : nil

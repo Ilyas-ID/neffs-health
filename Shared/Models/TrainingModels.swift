@@ -197,9 +197,9 @@ final class Workout {
 
     var completedSets: [WorkoutSet] { exercises.flatMap(\.sets).filter(\.isDone) }
 
-    var volumeKg: Double {
-        completedSets.filter { !$0.isWarmup }.reduce(0) { $0 + $1.weightKg * Double($1.reps) }
-    }
+    // Warm-ups are not counted as training volume, so the set counts on Today, Train and Progress use this list
+    // and a week's total always equals the sum of its sessions.
+    var workingSets: [WorkoutSet] { completedSets.filter { !$0.isWarmup } }
 }
 
 @Model

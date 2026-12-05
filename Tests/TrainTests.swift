@@ -26,7 +26,8 @@ import Testing
         ])
         #expect(metrics.heaviest == 65)
         #expect(metrics.estimatedMax == Strength.estimatedOneRepMax(weightKg: 65, reps: 13))
-        #expect(metrics.volume == 1325)
+        #expect(metrics.bestSet?.kg == 65)
+        #expect(metrics.bestSet?.reps == 13)
         #expect(metrics.bestReps == 13)
     }
 
@@ -222,7 +223,8 @@ import Testing
         context.saveQuietly()
         let points = TrainingExerciseSession.history(context.history(for: exercise))
         #expect(points.count == 1)
-        #expect(points.first?.metrics.volume == 700)
+        #expect(points.first?.metrics.heaviest == 40)
+        #expect(points.first?.metrics.bestSet?.kg == 40)
         #expect(points.first?.sets.count == 2)
     }
 

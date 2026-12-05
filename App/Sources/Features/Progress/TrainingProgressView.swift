@@ -19,7 +19,7 @@ struct TrainingProgressView: View {
                 return SessionLift(exerciseID: exercise.slug, bestKg: entry.bestEstimatedOneRepMax)
             }
             return TrainingSession(id: workout.id, day: workout.day, start: workout.startedAt, kind: workout.kind,
-                                   volume: workout.volumeKg, lifts: lifts)
+                                   sets: workout.workingSets.count, lifts: lifts)
         }
         let history = TrainingHistory(sessions: sessions, through: today, target: target)
         return Group {
@@ -65,8 +65,8 @@ struct TrainingProgressView: View {
                 }
             }
             .progressRow()
-            if !history.strength.isEmpty || history.weeks.contains(where: { $0.volume > 0 }) {
-                volumeCard(history).progressRow()
+            if !history.strength.isEmpty || history.weeks.contains(where: { $0.sets > 0 }) {
+                setsCard(history).progressRow()
             }
         }
     }
@@ -75,7 +75,7 @@ struct TrainingProgressView: View {
         let sum = history.weeks.reduce(0) { $0 + $1.count }
         return ProgressCard(title: "Weekly training", detail: "Training sessions each week for the past 12 weeks.") {
             if sum > 0 {
-                weeklyChart(history.weeks, volume: false, templates: axisTemplates(history))
+                weeklyChart(history.weeks, sets: false, templates: axisTemplates(history))
                 if target > 0 {
                     let streak = history.streak
                     ProgressFact(label: "Current streak", value: "\(streak) \(streak == 1 ? "week" : "weeks") at target")
@@ -86,50 +86,50 @@ struct TrainingProgressView: View {
         }
     }
 
-    private func volumeCard(_ history: TrainingHistory) -> some View {
-        ProgressCard(title: "Weekly volume", detail: "Kilograms lifted each week, from weight × reps in completed working sets.") {
-            if history.weeks.contains(where: { $0.volume > 0 }) {
-                weeklyChart(history.weeks, volume: true, templates: axisTemplates(history))
+    private func setsCard(_ history: TrainingHistory) -> some View {
+        ProgressCard(title: "Weekly sets", detail: "Working sets completed each week, warm-ups left out. Research links muscle growth to sets per muscle, not kilograms lifted.") {
+            if history.weeks.contains(where: { $0.sets > 0 }) {
+                weeklyChart(history.weeks, sets: true, templates: axisTemplates(history))
             } else {
-                ProgressEmpty(message: "Log a working set with weight and reps to see volume for the past 12 weeks.")
+                ProgressEmpty(message: "Log sets in a workout to see your weekly sets for the past 12 weeks.")
             }
         }
     }
 
-    private func barAxis(_ weeks: [TrainingWeek], volume: Bool) -> (high: Double, levels: [Double]) {
-        let largest = weeks.map { volume ? $0.volume : Double($0.count) }.max() ?? 0
-        return ProgressAxes.barScale(max(largest, volume ? 0 : Double(target)), integral: !volume)
+    private func barAxis(_ weeks: [TrainingWeek], sets: Bool) -> (high: Double, levels: [Double]) {
+        let largest = weeks.map { Double(sets ? $0.sets : $0.count) }.max() ?? 0
+        return ProgressAxes.barScale(max(largest, sets ? 0 : Double(target)), integral: true)
     }
 
     /// The widest label of each weekly chart, shared so the stacked plots are the same width.
     private func axisTemplates(_ history: TrainingHistory) -> [String] {
-        [ProgressAxes.label(barAxis(history.weeks, volume: true).high, unit: "kg"),
-         ProgressAxes.label(barAxis(history.weeks, volume: false).high, unit: nil)]
+        [ProgressAxes.label(barAxis(history.weeks, sets: true).high, unit: nil),
+         ProgressAxes.label(barAxis(history.weeks, sets: false).high, unit: nil)]
     }
 
-    private func weeklyChart(_ weeks: [TrainingWeek], volume: Bool, templates: [String]) -> some View {
+    private func weeklyChart(_ weeks: [TrainingWeek], sets: Bool, templates: [String]) -> some View {
         let first = weeks.first?.date ?? today, last = weeks.last?.date ?? today
-        let axis = barAxis(weeks, volume: volume)
-        let total = volume ? "\(Format.kcal(weeks.reduce(0) { $0 + $1.volume })) kg" :
-            "\(weeks.reduce(0) { $0 + $1.count }) sessions"
+        let axis = barAxis(weeks, sets: sets)
+        let total = sets ? TrainFormat.count(weeks.reduce(0) { $0 + $1.sets }, "set") :
+            TrainFormat.count(weeks.reduce(0) { $0 + $1.count }, "session")
         return VStack(alignment: .leading, spacing: Space.s) {
             Chart {
                 ForEach(weeks) { week in
                     BarMark(x: .value("Week", week.date, unit: .weekOfYear),
-                            y: .value(volume ? "Kilograms" : "Sessions", volume ? week.volume : Double(week.count)))
+                            y: .value(sets ? "Sets" : "Sessions", sets ? week.sets : week.count))
                         .foregroundStyle(Color.brand)
                 }
-                if !volume, target > 0 {
+                if !sets, target > 0 {
                     ProgressTarget(value: Double(target))
                 }
             }
             .chartXScale(domain: first...last.addingDays(7))
             .chartYScale(domain: 0...axis.high)
             .modifier(ProgressAxes(dates: ProgressAxes.ticks(in: first...last, by: .weekOfYear), levels: axis.levels,
-                                   unit: volume ? "kg" : nil, bars: .weekOfYear, labelTemplates: templates))
-            .accessibilityLabel(volume ? "Weekly training volume in kilograms" : "Weekly training sessions")
+                                   unit: nil, bars: .weekOfYear, labelTemplates: templates))
+            .accessibilityLabel(sets ? "Weekly working sets" : "Weekly training sessions")
             .accessibilityValue("\(total) across the last 12 weeks.")
-            if !volume, target > 0 {
+            if !sets, target > 0 {
                 TargetKey(label: "Target · \(target) \(target == 1 ? "session" : "sessions") a week")
             }
         }

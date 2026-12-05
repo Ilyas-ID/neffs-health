@@ -183,7 +183,7 @@ struct WorkoutSummaryRow: View {
         if workout.isDetailed {
             // Shared with the Train tab, so a single exercise or set is never "1 exercises · 1 sets".
             parts.append(TrainFormat.count(workout.exercises.count, "exercise"))
-            parts.append(TrainFormat.count(workout.completedSets.count, "set"))
+            parts.append(TrainFormat.count(workout.workingSets.count, "set"))
         }
         if !workout.kind.countsAsTraining { parts.append("Not counted towards training") }
         return parts.isEmpty ? "Check-in" : parts.joined(separator: " · ")

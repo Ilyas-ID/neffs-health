@@ -149,10 +149,9 @@ import Testing
         #expect(numbers([true, true, false]) == [1, 2, 1])
     }
 
-    @Test func estimatesAndVolumeAreRoundedButLoggedLoadsAreNot() {
+    @Test func estimatesAreRoundedButLoggedLoadsAreNot() {
         #expect(TrainFormat.estimate(88.6667) == "88.7\u{00A0}kg")
         #expect(TrainFormat.estimate(93.3333) == "93.3\u{00A0}kg")
-        #expect(TrainFormat.volume(1325.4) == "1,325\u{00A0}kg" || TrainFormat.volume(1325.4) == "1325\u{00A0}kg")
         #expect(TrainFormat.load(21.25) == "21.25\u{00A0}kg")
     }
 
