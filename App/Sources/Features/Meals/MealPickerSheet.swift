@@ -1,13 +1,163 @@
 import SwiftData
 import SwiftUI
 
-/// Placeholder until this feature is built.
+/// Choose a meal for a day and slot. One tap plans it; the info button shows the meal first.
+/// With `replacing`, the chosen meal takes the place of an existing planned meal instead.
 struct MealPickerSheet: View {
+    @Environment(\.modelContext) private var context
+    @Environment(\.dismiss) private var dismiss
+
     var day: Date
     var slot: MealSlot
+    var replacing: PlannedMeal?
+
+    @Query(filter: #Predicate<Meal> { !$0.isArchived }) private var meals: [Meal]
+    @Query private var recentLogs: [FoodLog]
+    @State private var query = ""
+    @State private var detail: Meal?
+
+    init(day: Date, slot: MealSlot, replacing: PlannedMeal? = nil) {
+        self.day = day
+        self.slot = slot
+        self.replacing = replacing
+        let raw = slot.rawValue
+        var descriptor = FetchDescriptor<FoodLog>(
+            predicate: #Predicate { $0.slotRaw == raw },
+            sortBy: [SortDescriptor(\.loggedAt, order: .reverse)]
+        )
+        descriptor.fetchLimit = 40
+        _recentLogs = Query(descriptor)
+    }
+
+    /// "breakfast", "lunch", "dinner", "snacks" — the slot as a plain word.
+    private var slotWord: String { slot.title.lowercased() }
+    private var title: String { replacing == nil ? "Plan \(slot.phrase)" : "Swap \(slot == .snack ? "snack" : slot.phrase)" }
+    private var isSearching: Bool { !query.trimmingCharacters(in: .whitespaces).isEmpty }
+
+    /// Favourites that suit the slot, then what was most recently eaten in it.
+    private var suggested: [Meal] {
+        var seen = Set<PersistentIdentifier>()
+        if let current = replacing?.meal { seen.insert(current.persistentModelID) }
+        var result: [Meal] = []
+        let favourites = meals.filter { $0.isFavourite && $0.slots.contains(slot) }.sorted(by: MealLibrary.precedes)
+        let recent = recentLogs.compactMap(\.meal).filter { !$0.isArchived }
+        for meal in favourites + recent where seen.insert(meal.persistentModelID).inserted {
+            result.append(meal)
+            if result.count == 6 { break }
+        }
+        return result
+    }
 
     var body: some View {
-        ContentUnavailableView("Choose a meal", systemImage: "fork.knife", description: Text("Coming soon"))
+        NavigationStack {
+            List {
+                if isSearching {
+                    let found = MealLibrary.meals(from: meals, query: query)
+                    let fitting = found.filter { $0.slots.contains(slot) }
+                    let others = found.filter { !$0.slots.contains(slot) }
+                    if found.isEmpty {
+                        ContentUnavailableView.search(text: query)
+                            .listRowBackground(Color.clear)
+                    }
+                    section(slot.title, fitting)
+                    section("Other meals", others)
+                } else {
+                    let suggested = suggested
+                    let shown = Set(suggested.map(\.persistentModelID))
+                    let fitting = MealLibrary.meals(from: meals).filter {
+                        $0.slots.contains(slot) && !shown.contains($0.persistentModelID)
+                    }
+                    section("Suggested", suggested)
+                    section(suggested.isEmpty ? slot.title : "More for \(slotWord)", fitting)
+                    if suggested.isEmpty && fitting.isEmpty {
+                        ContentUnavailableView("No meals for \(slotWord) yet", systemImage: slot.symbol,
+                                               description: Text("Search to choose from the whole library."))
+                            .listRowBackground(Color.clear)
+                    }
+                }
+            }
+            .listStyle(.insetGrouped)
+            .scrollContentBackground(.hidden)
             .screenBackground()
+            .navigationTitle(title)
+            .navigationSubtitle(day.planTitle)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel", systemImage: "xmark") { dismiss() }
+                }
+            }
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search meals")
+            .navigationDestination(item: $detail) { meal in
+                MealDetailView(meal: meal, day: day, slot: slot, servings: replacing?.servings ?? 1)
+                    .environment(\.mealDetailStyle, MealDetailStyle(
+                        isPushed: true,
+                        choiceTitle: replacing == nil ? "Plan for \(slot.phrase)" : "Swap in",
+                        choose: { meal, servings in choose(meal, servings: servings) }
+                    ))
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func section(_ title: String, _ meals: [Meal]) -> some View {
+        if !meals.isEmpty {
+            Section(title) {
+                ForEach(meals) { meal in
+                    row(meal)
+                }
+            }
+            .listRowBackground(Color.surface)
+        }
+    }
+
+    private func row(_ meal: Meal) -> some View {
+        HStack(spacing: Space.xs) {
+            Button {
+                choose(meal, servings: nil)
+            } label: {
+                HStack(spacing: Space.s) {
+                    MealThumbnail(image: MealImage(meal: meal))
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(meal.name)
+                            .font(.body.weight(.medium))
+                            .foregroundStyle(.ink)
+                            .lineLimit(2)
+                            .multilineTextAlignment(.leading)
+                        NutritionLine(nutrition: meal.nutrition)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .combine)
+            .accessibilityHint(replacing == nil ? "Adds it to the plan" : "Swaps it in")
+
+            Button {
+                detail = meal
+            } label: {
+                Image(systemName: "info.circle")
+                    .font(.title3)
+                    .frame(width: 44, height: 44)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.borderless)
+            .accessibilityLabel("About \(meal.name)")
+        }
+        .listRowInsets(EdgeInsets(top: Space.xs, leading: Space.m, bottom: Space.xs, trailing: Space.xs))
+    }
+
+    /// Plans the meal (or swaps it in) and closes the sheet. `servings` is only given when the choice
+    /// was made from the meal's detail, where the amount can be changed.
+    private func choose(_ meal: Meal, servings: Double?) {
+        if let replacing {
+            if let servings { replacing.servings = servings }
+            context.replace(replacing, with: meal)
+        } else {
+            context.plan(meal: meal, slot: slot, day: day, servings: servings ?? 1)
+        }
+        Haptics.tap()
+        dismiss()
     }
 }
