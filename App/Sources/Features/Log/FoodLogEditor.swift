@@ -1,12 +1,335 @@
 import SwiftData
 import SwiftUI
 
-/// Placeholder until this feature is built.
+/// View and edit something already logged. Every change is saved as it is made.
 struct FoodLogEditor: View {
+    @Environment(\.modelContext) private var context
+    @Environment(\.dismiss) private var dismiss
+
     var log: FoodLog
 
+    @State private var title: String
+    @State private var day: Date
+    @State private var note: String
+    @State private var kcal: Double?
+    @State private var protein: Double?
+    @State private var carbs: Double?
+    @State private var fat: Double?
+    @State private var showsPicker = false
+    @State private var confirmsDelete = false
+    @State private var isRemoved = false
+    @State private var savedAsMeal = false
+
+    init(log: FoodLog) {
+        self.log = log
+        _title = State(initialValue: log.title)
+        _day = State(initialValue: log.day)
+        _note = State(initialValue: log.note)
+        _kcal = State(initialValue: log.kcal.rounded())
+        _protein = State(initialValue: log.protein)
+        _carbs = State(initialValue: log.carbs)
+        _fat = State(initialValue: log.fat)
+    }
+
+    private var hasItems: Bool { !log.items.isEmpty }
+    /// Only lead with a picture when there is a real one; an empty placeholder would just waste space.
+    private var hasPicture: Bool {
+        log.photo != nil || (log.imageName.map { UIImage(named: $0) != nil } ?? false)
+    }
+    private var canSaveAsMeal: Bool { log.items.contains { $0.food != nil } }
+
     var body: some View {
-        ContentUnavailableView("Edit entry", systemImage: "pencil", description: Text("Coming soon"))
-            .screenBackground()
+        NavigationStack {
+            if isRemoved {
+                Color.clear.screenBackground()
+            } else {
+                list
+                    .navigationTitle("Edit entry")
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Done") { dismiss() }
+                        }
+                    }
+            }
+        }
+        .sheet(isPresented: $showsPicker) {
+            FoodPickerView { food, grams in addItem(food, grams: grams) }
+                .tint(.brand)
+        }
+        .confirmationDialog("Delete this entry?", isPresented: $confirmsDelete, titleVisibility: .visible) {
+            Button("Delete entry", role: .destructive) { delete() }
+        } message: {
+            Text("It will be removed from \(day.relativeDayTitle.lowercased()). This cannot be undone.")
+        }
+    }
+
+    private var list: some View {
+        List {
+            if hasPicture {
+                Section {
+                    Color.clear
+                        .aspectRatio(1.5, contentMode: .fit)
+                        .overlay { MealImage(log: log) }
+                        .clipShape(.rect(cornerRadius: Radius.tile, style: .continuous))
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
+                }
+            }
+
+            Section {
+                TextField("Name", text: $title, axis: .vertical)
+                    .font(.heroTitle)
+                    .textInputAutocapitalization(.sentences)
+                    .onChange(of: title) { _, new in
+                        let trimmed = new.trimmingCharacters(in: .whitespacesAndNewlines)
+                        guard !trimmed.isEmpty else { return }
+                        log.title = trimmed
+                        context.saveQuietly()
+                    }
+                Picker("Meal", selection: Binding(get: { log.slot }, set: { log.slot = $0; context.saveQuietly() })) {
+                    ForEach(MealSlot.allCases) { Label($0.title, systemImage: $0.symbol).tag($0) }
+                }
+                DatePicker("Day", selection: $day, displayedComponents: .date)
+                    .onChange(of: day) { _, new in
+                        log.day = new.dayStart
+                        context.saveQuietly()
+                    }
+            }
+            .listRowBackground(Color.surface)
+
+            Section {
+                totals
+            } header: {
+                Text("Total")
+            } footer: {
+                if !hasItems, log.source == .photoAI || log.source == .textAI {
+                    Text("This is an estimate. Change the numbers if they look off.")
+                }
+            }
+            .listRowBackground(Color.surface)
+
+            if hasItems {
+                Section {
+                    ForEach(log.sortedItems) { item in
+                        ItemRow(item: item, canRemove: log.items.count > 1) { changed in
+                            log.recalculateFromItems()
+                            context.saveQuietly()
+                            _ = changed
+                        } onRemove: { remove(item) }
+                    }
+                    Button("Add an item", systemImage: "plus") { showsPicker = true }
+                        .foregroundStyle(.brand)
+                        .frame(minHeight: 44)
+                } header: {
+                    Text("What was in it")
+                } footer: {
+                    if log.items.count == 1 { Text("To remove the only item, delete the entry instead.") }
+                }
+                .listRowBackground(Color.surface)
+            }
+
+            Section("Note") {
+                TextField("Add a note", text: $note, axis: .vertical)
+                    .lineLimit(1...5)
+                    .onChange(of: note) { _, new in
+                        log.note = new
+                        context.saveQuietly()
+                    }
+            }
+            .listRowBackground(Color.surface)
+
+            Section {
+                if canSaveAsMeal {
+                    Button(savedAsMeal ? "Saved to Meals" : "Save as meal", systemImage: savedAsMeal ? "checkmark" : "bookmark") {
+                        saveAsMeal()
+                    }
+                    .foregroundStyle(savedAsMeal ? .inkSecondary : .brand)
+                    .disabled(savedAsMeal)
+                }
+                Button("Delete entry", systemImage: "trash", role: .destructive) { confirmsDelete = true }
+            }
+            .listRowBackground(Color.surface)
+        }
+        .scrollContentBackground(.hidden)
+        .scrollDismissesKeyboard(.interactively)
+        .keyboardDoneButton()
+        .screenBackground()
+    }
+
+    // MARK: Totals
+
+    @ViewBuilder
+    private var totals: some View {
+        if hasItems {
+            VStack(alignment: .leading, spacing: Space.m) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(Format.kcal(log.kcal))
+                        .font(.metricLarge)
+                        .contentTransition(.numericText(value: log.kcal))
+                    Text("kcal").font(.headline).foregroundStyle(.inkSecondary)
+                }
+                MacroTriplet(nutrition: log.nutrition, includesFibre: false)
+            }
+            .animation(.snappy, value: log.kcal)
+            .padding(.vertical, Space.xxs)
+            .accessibilityElement(children: .combine)
+        } else {
+            totalRow("Calories", unit: "kcal", value: $kcal) { log.kcal = $0 }
+            totalRow("Protein", unit: "g", value: $protein, color: .protein) { log.protein = $0 }
+            totalRow("Carbs", unit: "g", value: $carbs, color: .carbs) { log.carbs = $0 }
+            totalRow("Fat", unit: "g", value: $fat, color: .fat) { log.fat = $0 }
+        }
+    }
+
+    private func totalRow(_ title: String, unit: String, value: Binding<Double?>, color: Color? = nil,
+                          apply: @escaping (Double) -> Void) -> some View {
+        HStack(spacing: Space.xs) {
+            if let color { Circle().fill(color).frame(width: 8, height: 8) }
+            Text(title)
+            Spacer(minLength: Space.s)
+            AmountField(value: value)
+                .multilineTextAlignment(.trailing)
+                .font(.metricSmall)
+                .frame(maxWidth: 110)
+                .onChange(of: value.wrappedValue) { _, new in
+                    apply(max(0, new ?? 0))
+                    context.saveQuietly()
+                }
+            Text(unit)
+                .font(.subheadline)
+                .foregroundStyle(.inkTertiary)
+                .frame(minWidth: 28, alignment: .leading)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    // MARK: Changes
+
+    private func addItem(_ food: Food, grams: Double) {
+        let item = FoodLogItem(name: food.name, grams: grams, nutrition: food.nutrition(forGrams: grams),
+                               food: food, order: (log.items.map(\.order).max() ?? -1) + 1)
+        context.insert(item)
+        item.log = log
+        food.lastUsedAt = .now
+        log.recalculateFromItems()
+        context.saveQuietly()
+        Haptics.success()
+    }
+
+    private func remove(_ item: FoodLogItem) {
+        guard log.items.count > 1 else { return }
+        withAnimation(.snappy) {
+            context.delete(item)
+            log.items.removeAll { $0.persistentModelID == item.persistentModelID }
+            log.recalculateFromItems()
+        }
+        context.saveQuietly()
+    }
+
+    /// A meal is one serving, so ingredient grams are taken back from the logged servings.
+    private func saveAsMeal() {
+        let meal = Meal(name: log.title, slots: [log.slot], imageName: log.imageName, isCustom: true)
+        meal.photo = log.photo
+        context.insert(meal)
+        let divisor = max(log.servings, 0.01)
+        var order = 0
+        for item in log.sortedItems {
+            guard let food = item.food else { continue }
+            let ingredient = MealIngredient(food: food, grams: item.grams / divisor, order: order)
+            context.insert(ingredient)
+            ingredient.meal = meal
+            order += 1
+        }
+        meal.recalculate()
+        context.saveQuietly()
+        Haptics.success()
+        withAnimation(.snappy) { savedAsMeal = true }
+    }
+
+    /// The sheet closes first and the entry is deleted afterwards, so nothing reads a deleted entry.
+    private func delete() {
+        let target = log
+        let container = context
+        isRemoved = true
+        dismiss()
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(500))
+            container.delete(target)
+            container.saveQuietly()
+        }
+    }
+}
+
+/// One item of a logged entry: its name, its nutrition, and an amount that can be typed or stepped.
+private struct ItemRow: View {
+    @Environment(\.modelContext) private var context
+
+    var item: FoodLogItem
+    var canRemove: Bool
+    var onChange: (Double) -> Void
+    var onRemove: () -> Void
+
+    @State private var grams: Double?
+
+    init(item: FoodLogItem, canRemove: Bool, onChange: @escaping (Double) -> Void, onRemove: @escaping () -> Void) {
+        self.item = item
+        self.canRemove = canRemove
+        self.onChange = onChange
+        self.onRemove = onRemove
+        _grams = State(initialValue: item.grams)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Space.xs) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(item.name)
+                    .font(.body.weight(.medium))
+                    .foregroundStyle(.ink)
+                    .lineLimit(2)
+                Spacer(minLength: Space.xs)
+                Text("\(Format.kcal(item.kcal)) kcal")
+                    .font(.metricCaption)
+                    .foregroundStyle(.inkSecondary)
+                    .contentTransition(.numericText(value: item.kcal))
+            }
+            HStack(spacing: Space.xs) {
+                AmountField(value: $grams)
+                    .multilineTextAlignment(.trailing)
+                    .font(.metricSmall)
+                    .padding(.horizontal, Space.s)
+                    .frame(width: 84, height: 40)
+                    .background(.sunken, in: .rect(cornerRadius: Radius.small, style: .continuous))
+                Text("g")
+                    .font(.subheadline)
+                    .foregroundStyle(.inkTertiary)
+                Spacer(minLength: 0)
+                Stepper("Amount", value: Binding(get: { grams ?? 0 }, set: { grams = max(1, $0) }), in: 1...5000, step: 5)
+                    .labelsHidden()
+            }
+        }
+        .padding(.vertical, Space.xxs)
+        .onChange(of: grams) { _, new in apply(new ?? 0) }
+        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+            if canRemove {
+                Button("Remove", systemImage: "trash", role: .destructive, action: onRemove)
+            }
+        }
+    }
+
+    /// Typed and stepped amounts both come through here. An item at 0 g cannot be scaled up from its
+    /// own snapshot, so it is recomputed from the food it came from.
+    private func apply(_ newGrams: Double) {
+        let amount = max(0, newGrams)
+        guard abs(amount - item.grams) > 0.0001 else { return }
+        if item.grams > 0 {
+            item.setGrams(amount)
+        } else if let food = item.food {
+            item.nutrition = food.nutrition(forGrams: amount)
+            item.grams = amount
+        } else {
+            return
+        }
+        onChange(amount)
     }
 }
