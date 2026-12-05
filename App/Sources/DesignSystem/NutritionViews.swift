@@ -35,32 +35,53 @@ struct NutritionLine: View {
     var showsAllMacros = false
 
     var body: some View {
-        HStack(spacing: 6) {
-            Text("\(Format.kcal(nutrition.kcal)) kcal")
-                .foregroundStyle(.ink)
-            dot
-            Text("\(Format.grams(nutrition.protein)) g protein")
-                .foregroundStyle(Color.protein)
-            if showsAllMacros {
+        // One line while every part fits at full size. Otherwise (large text, narrow grid cards,
+        // rows beside a thumbnail) the parts flow as a paragraph and wrap between amounts, so a
+        // value is never cut to "66…".
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: Space.xs) {
+                Text(verbatim: "\(Format.kcal(nutrition.kcal)) kcal")
+                    .foregroundStyle(.ink)
                 dot
-                Text("\(Format.grams(nutrition.carbs)) g carbs")
-                dot
-                Text("\(Format.grams(nutrition.fat)) g fat")
+                Text(verbatim: "\(Format.grams(nutrition.protein)) g protein")
+                    .foregroundStyle(Color.protein)
+                if showsAllMacros {
+                    dot
+                    Text(verbatim: "\(Format.grams(nutrition.carbs)) g carbs")
+                    dot
+                    Text(verbatim: "\(Format.grams(nutrition.fat)) g fat")
+                }
             }
+            .lineLimit(1)
+            wrappingLine
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .font(.metricCaption)
         .foregroundStyle(.inkSecondary)
-        .lineLimit(1)
-        .minimumScaleFactor(0.85)
         .accessibilityElement(children: .combine)
     }
 
     private var dot: some View {
-        Text("·").foregroundStyle(.inkTertiary)
+        Text(verbatim: "·").foregroundStyle(.inkTertiary)
+    }
+
+    /// A non-breaking space keeps each number with its unit, and each separator stays at the end
+    /// of the line before it, so no line starts with a dot. Built by interpolation, not `Text + Text`.
+    private var wrappingLine: Text {
+        let kcal = Text(verbatim: "\(Format.kcal(nutrition.kcal))\u{00A0}kcal").foregroundStyle(.ink)
+        let protein = Text(verbatim: "\(Format.grams(nutrition.protein))\u{00A0}g protein").foregroundStyle(Color.protein)
+        let separator = Text(verbatim: "\u{00A0}·").foregroundStyle(.inkTertiary)
+        guard showsAllMacros else { return Text("\(kcal)\(separator) \(protein)") }
+        let carbs = Text(verbatim: "\(Format.grams(nutrition.carbs))\u{00A0}g carbs")
+        let fat = Text(verbatim: "\(Format.grams(nutrition.fat))\u{00A0}g fat")
+        return Text("\(kcal)\(separator) \(protein)\(separator) \(carbs)\(separator) \(fat)")
     }
 }
 
-/// Three macro amounts side by side with coloured markers, for meal detail and summaries.
+/// Macro amounts with coloured markers, for meal detail and summaries. Side by side when every
+/// label and number fits on one line; otherwise one macro per row, so a label or a number never
+/// breaks mid-word at large text sizes.
 struct MacroTriplet: View {
     var nutrition: Nutrition
     var includesFibre = true
@@ -68,31 +89,72 @@ struct MacroTriplet: View {
     private var macros: [Macro] { includesFibre ? Macro.allCases : [.protein, .carbs, .fat] }
 
     var body: some View {
-        HStack(spacing: 0) {
-            ForEach(macros) { macro in
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 5) {
-                        Circle().fill(macro.color).frame(width: 7, height: 7)
-                        Text(macro.title)
-                            .font(.caption)
-                            .foregroundStyle(.inkSecondary)
+        ViewThatFits(in: .horizontal) {
+            EqualWidthColumns(spacing: Space.xs) {
+                ForEach(macros) { macro in
+                    VStack(alignment: .leading, spacing: Space.xxs) {
+                        label(macro)
+                        amount(macro)
                     }
-                    HStack(alignment: .firstTextBaseline, spacing: 2) {
-                        Text(Format.grams(macro.value(in: nutrition)))
-                            .font(.metric)
-                            .foregroundStyle(.ink)
-                            .contentTransition(.numericText(value: macro.value(in: nutrition)))
-                        Text("g")
-                            .font(.footnote)
-                            .foregroundStyle(.inkTertiary)
-                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(macro.title)
+                    .accessibilityValue("\(Format.grams(macro.value(in: nutrition))) grams")
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(macro.title)
-                .accessibilityValue("\(Format.grams(macro.value(in: nutrition))) grams")
+            }
+            VStack(alignment: .leading, spacing: Space.s) {
+                ForEach(macros) { macro in
+                    HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
+                        label(macro)
+                        Spacer(minLength: Space.xs)
+                        amount(macro)
+                    }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(macro.title)
+                    .accessibilityValue("\(Format.grams(macro.value(in: nutrition))) grams")
+                }
+            }
+            // Last resort for very narrow cards: label above amount, so the label never truncates.
+            VStack(alignment: .leading, spacing: Space.s) {
+                ForEach(macros) { macro in
+                    VStack(alignment: .leading, spacing: Space.xxs) {
+                        label(macro)
+                        amount(macro)
+                    }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(macro.title)
+                    .accessibilityValue("\(Format.grams(macro.value(in: nutrition))) grams")
+                }
             }
         }
+    }
+
+    @ScaledMetric(relativeTo: .caption) private var dotSize: CGFloat = 7
+
+    private func label(_ macro: Macro) -> some View {
+        HStack(spacing: Space.xxs) {
+            Circle().fill(macro.color).frame(width: dotSize, height: dotSize)
+            Text(macro.title)
+                .font(.caption)
+                .foregroundStyle(.inkSecondary)
+                .lineLimit(1)
+        }
+    }
+
+    // Number and unit are measured at full width, so a value such as 3.7 never wraps at the point.
+    private func amount(_ macro: Macro) -> some View {
+        let value = macro.value(in: nutrition)
+        return HStack(alignment: .firstTextBaseline, spacing: Space.xxs / 2) {
+            Text(Format.grams(value))
+                .font(.metric)
+                .foregroundStyle(.ink)
+                .contentTransition(.numericText(value: value))
+            Text("g")
+                .font(.footnote)
+                .foregroundStyle(.inkTertiary)
+        }
+        .lineLimit(1)
+        .fixedSize()
     }
 }
 
@@ -120,5 +182,33 @@ struct MacroSplitBar: View {
         Rectangle()
             .fill(color)
             .frame(width: max(0, (width - 4) * share))
+    }
+}
+
+/// Equal-width columns whose ideal width is the widest column times the count, so ViewThatFits
+/// offers the columns only when every column can show its label and amount in full. An HStack
+/// reports the sum of its columns' ideal widths but then splits the space equally, which cut
+/// "Protein" to "Prot…" at AX1.
+private struct EqualWidthColumns: Layout {
+    var spacing: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard !subviews.isEmpty else { return .zero }
+        let count = CGFloat(subviews.count)
+        let gaps = spacing * (count - 1)
+        let ideal = (subviews.map { $0.sizeThatFits(.unspecified).width }.max() ?? 0) * count + gaps
+        let width = proposal.width.flatMap { $0.isFinite ? $0 : nil } ?? ideal
+        let column = max(0, (width - gaps) / count)
+        let height = subviews.map { $0.sizeThatFits(ProposedViewSize(width: column, height: nil)).height }.max() ?? 0
+        return CGSize(width: width, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let count = CGFloat(subviews.count)
+        let column = max(0, (bounds.width - spacing * (count - 1)) / count)
+        for (index, subview) in subviews.enumerated() {
+            subview.place(at: CGPoint(x: bounds.minX + CGFloat(index) * (column + spacing), y: bounds.minY),
+                          anchor: .topLeading, proposal: ProposedViewSize(width: column, height: nil))
+        }
     }
 }
