@@ -199,6 +199,12 @@ enum RecentLogs {
 }
 
 extension ModelContext {
+    /// The library's copy of an online product if it was saved before, otherwise a fresh unsaved food.
+    /// Pure lookup: nothing is inserted until the food is logged or favourited.
+    func libraryFood(for product: FoodProduct) -> Food {
+        food(withBarcode: product.code) ?? product.makeFood()
+    }
+
     /// Logs again what an earlier entry was: the live meal or food when it still exists, otherwise a
     /// copy of the stored snapshot, so history never depends on the library staying the same.
     @discardableResult
@@ -305,5 +311,14 @@ nonisolated struct FoodDraft: Hashable, Sendable {
         let label = label.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !label.isEmpty, let grams, grams > 0 else { return nil }
         return FoodPortion(label: label, grams: grams)
+    }
+}
+
+/// The one rule for when a typed gram amount is committed to a logged item: only a positive number.
+/// An empty or zero field means the user is still typing, so the stored amount stays as it was.
+nonisolated enum ItemAmountRule {
+    static func committed(_ typed: Double?) -> Double? {
+        guard let typed, typed > 0 else { return nil }
+        return typed
     }
 }

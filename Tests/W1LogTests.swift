@@ -110,13 +110,36 @@ import Testing
         let context = container.mainContext
         let product = FoodProduct(code: "7350", name: "Oat drink", brand: "Oatly", per100g: Nutrition(kcal: 46, protein: 1, carbs: 6.7, fat: 1.5),
                                   isComplete: true, servingGrams: nil, servingLabel: nil)
-        let made = product.makeFood()
+        // The sheet's lookup must not write: two lookups leave the library empty.
+        let made = context.libraryFood(for: product)
+        _ = context.libraryFood(for: product)
         #expect(made.modelContext == nil)
         #expect(try context.fetchCount(FetchDescriptor<Food>()) == 0)
         context.insert(made)
         context.log(food: made, grams: 200, slot: .snack, day: .now)
         #expect(try context.fetchCount(FetchDescriptor<Food>()) == 1)
-        #expect(context.food(withBarcode: "7350")?.persistentModelID == made.persistentModelID)
+        // Once logged, the same product resolves to the saved copy rather than a duplicate.
+        #expect(context.libraryFood(for: product).persistentModelID == made.persistentModelID)
+        #expect(try context.fetchCount(FetchDescriptor<Food>()) == 1)
+    }
+
+    @Test func aTypedAmountIsOnlyCommittedWhenPositive() {
+        #expect(ItemAmountRule.committed(nil) == nil)
+        #expect(ItemAmountRule.committed(0) == nil)
+        #expect(ItemAmountRule.committed(-5) == nil)
+        #expect(ItemAmountRule.committed(0.5) == 0.5)
+        #expect(ItemAmountRule.committed(110) == 110)
+    }
+
+    @Test func aFoodRouteKeepsItsIdentityWhenTheFoodIsSaved() throws {
+        let context = container.mainContext
+        let food = Food(name: "Oat drink", per100g: Nutrition(kcal: 46, protein: 1, carbs: 6.7, fat: 1.5))
+        let before = LogRoute.food(food, source: .food, grams: nil)
+        context.insert(food)
+        try context.save()
+        let after = LogRoute.food(food, source: .food, grams: nil)
+        #expect(before == after)
+        #expect(before.hashValue == after.hashValue)
     }
 }
 

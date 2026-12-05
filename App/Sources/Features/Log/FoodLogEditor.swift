@@ -323,8 +323,8 @@ private struct ItemRow: View {
         .padding(.vertical, Space.xxs)
         // An empty or zero field means the amount is still being typed, so nothing changes until it is positive.
         .onChange(of: grams) { _, new in
-            guard let new, new > 0 else { return }
-            apply(new)
+            guard let amount = ItemAmountRule.committed(new) else { return }
+            apply(amount)
         }
         .onChange(of: amountFocused) { _, focused in
             // Leaving the field empty keeps the amount that was there.
@@ -341,8 +341,7 @@ private struct ItemRow: View {
     /// treated as still editing, so an item's snapshot is always scalable. Items already saved at 0 g
     /// are recomputed from the food they came from.
     private func apply(_ newGrams: Double) {
-        guard newGrams > 0 else { return }
-        let amount = newGrams
+        guard let amount = ItemAmountRule.committed(newGrams) else { return }
         guard abs(amount - item.grams) > 0.0001 else { return }
         if item.grams > 0 {
             item.setGrams(amount)

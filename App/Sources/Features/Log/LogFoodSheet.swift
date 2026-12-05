@@ -358,7 +358,7 @@ struct LogFoodSheet: View {
     /// The library's copy of a product if it was saved before, otherwise an unsaved food built from it.
     /// Nothing is written until the food is logged or favourited, so browsing online results never changes the library.
     private func food(for product: FoodProduct) -> Food {
-        context.food(withBarcode: product.code) ?? product.makeFood()
+        context.libraryFood(for: product)
     }
 
     private func openOnline(_ product: FoodProduct) {

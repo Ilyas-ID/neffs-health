@@ -233,8 +233,10 @@ private extension View {
 
 /// Sends resignFirstResponder to whatever field has focus. AmountField keeps its focus private, so
 /// screens cannot clear a FocusState instead.
-func dismissKeyboard() {
-    UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+enum Keyboard {
+    static func dismiss() {
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+    }
 }
 
 /// Follows the software keyboard. The bar below and BottomAction both need it.
@@ -264,7 +266,7 @@ private struct KeyboardDoneBar: ViewModifier {
                 if keyboardShown {
                     HStack {
                         Spacer()
-                        Button("Done", action: dismissKeyboard)
+                        Button("Done", action: Keyboard.dismiss)
                             .buttonStyle(.glass)
                             .controlSize(.large)
                     }

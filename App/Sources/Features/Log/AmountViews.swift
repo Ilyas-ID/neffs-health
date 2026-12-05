@@ -30,17 +30,22 @@ private struct BottomAction: ViewModifier {
     var isEnabled: Bool
     var action: () -> Void
     @State private var keyboardShown = false
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     func body(content: Content) -> some View {
-        content
+        // At accessibility sizes the two buttons stack, so the primary title is never squeezed.
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: Space.xs))
+            : AnyLayout(HStackLayout(spacing: Space.xs))
+        return content
             .safeAreaInset(edge: .bottom) {
-                HStack(spacing: Space.xs) {
+                layout {
                     Button(title, action: action)
                         .buttonStyle(.primary)
                         .disabled(!isEnabled)
                     // While typing, Done shares the row, so nothing floats over the primary action.
                     if keyboardShown {
-                        Button(action: dismissKeyboard) {
+                        Button(action: Keyboard.dismiss) {
                             Text("Done").padding(.horizontal, Space.l)
                         }
                         .buttonStyle(.secondary)
