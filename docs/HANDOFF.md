@@ -4,7 +4,7 @@ Read this with `AGENTS.md` (how every change is made) and `docs/review/round1.md
 
 ## Where things stand
 
-- `main` has the full app, the round-one screen review fixes (blockers, wave 1 and wave 2) and the verification pass that followed. 395 unit tests and the 3 UI tests pass (last run on 5 Dec 2026).
+- `main` has the full app, the round-one screen review fixes (blockers, wave 1 and wave 2) and the verification pass that followed. 401 unit tests and the 3 UI tests pass (last run on 5 Dec 2026).
 - The owner still has to choose a typeface, a colour theme and a Today layout. All of them can be tried in Settings > Appearance and Today's layout menu. Once chosen, make the choices the defaults, then remove the typefaces that were not picked from `App/Resources/Fonts`, from `Typeface` in `Shared/Design/Theme.swift`, from the README and from `docs/licences/`.
 - Health and diabetes features (Phase 2) have not been started; they were deliberately left until last.
 
@@ -15,6 +15,7 @@ Read this with `AGENTS.md` (how every change is made) and `docs/review/round1.md
 - Removing a meal, plan or check-in from Today acts at once and shows an Undo toast for 6 seconds, or 12 with VoiceOver on. A session with logged sets asks first. This replaces the confirmation asked for in log-food#15 and today#26. The water tile's + adds without a toast; the Add menu's water item shows one with Undo.
 - Numbers and their units are joined by a non-breaking space (`Format.unitSpace`, shared with the widgets) so "2.5 L" never splits across lines.
 - `SeedImporter.seedVersion` is 3, so existing installs pick up the corrected UK portion sizes.
+- No kilogram totals anywhere (the owner found "7,960 kg" sessions hard to read). Training is counted in working sets, warm-ups left out (`Workout.workingSets`): history rows, session totals, Today and the Progress "Weekly sets" chart all use it, so a week always equals the sum of its sessions. Hypertrophy research measures hard sets per muscle per week, not tonnage. Each weight-and-reps lift shows Est. 1RM, Heaviest and Best set (weight × reps, the set with the highest estimated 1RM; ties go to the heavier weight). Delete and discard messages still count every completed set, warm-ups included, because those are lost too.
 - Rest alerts and reminders are local notifications. The time-sensitive notification entitlement was not added, so a Focus mode can hold a rest alert back.
 
 ## Not seen on screen
