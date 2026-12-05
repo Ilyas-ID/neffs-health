@@ -52,6 +52,8 @@ nonisolated enum Radius {
     static let card: CGFloat = 26
     static let tile: CGFloat = 18
     static let small: CGFloat = 12
+    /// The 58 pt meal thumbnail and its symbol placeholder, in every list.
+    static let thumbnail: CGFloat = 15
 }
 
 nonisolated enum Format {
@@ -90,5 +92,17 @@ nonisolated enum Format {
     /// "1.25 L" or "750 ml".
     static func water(ml: Int) -> String {
         ml >= 1000 ? "\((Double(ml) / 1000).formatted(.number.precision(.fractionLength(0...2)))) L" : "\(ml) ml"
+    }
+
+    /// An amount and its target in one unit, chosen from the target: "0.75 L" with "2.5 L", or
+    /// "750 ml" with "800 ml", so the two can be compared at a glance.
+    static func water(ml: Int, target: Int) -> (amount: String, target: String) {
+        let litres = target >= 1000
+        func text(_ value: Int) -> String {
+            litres
+                ? "\((Double(value) / 1000).formatted(.number.precision(.fractionLength(0...2)))) L"
+                : "\(value.formatted()) ml"
+        }
+        return (text(ml), text(target))
     }
 }

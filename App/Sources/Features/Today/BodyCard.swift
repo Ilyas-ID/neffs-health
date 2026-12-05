@@ -73,13 +73,19 @@ struct BodyCard: View {
         guard let latest = trend.last else { return "" }
         let smoothed = "Trend \(Format.bodyWeight(kg: latest.trend, unit: unit))"
         guard let rate = WeightTrend.weeklyRate(trend) else { return smoothed }
-        if abs(rate) < 0.05 { return "\(smoothed) · steady" }
-        let amount = abs(rate).formatted(.number.precision(.fractionLength(1)))
-        return "\(smoothed) · \(rate > 0 ? "up" : "down") \(amount) kg a week"
+        // The rate gets its own line so it never wraps mid-phrase beside the fixed-width sparkline.
+        // Small changes read in pounds for lb and stone users, as in the weight widget.
+        let amount = rate * (unit == .kg ? 1 : 2.20462)
+        guard abs(amount) >= 0.05 else { return "\(smoothed)\nHolding steady" }
+        let magnitude = abs(amount).formatted(.number.precision(.fractionLength(1)))
+        let symbol = unit == .kg ? "kg" : "lb"
+        // No-break spaces keep "0.2 kg" and "a week" together if a large text size forces a wrap.
+        return "\(smoothed)\n\(amount > 0 ? "Up" : "Down") \(magnitude)\u{00A0}\(symbol) a\u{00A0}week"
     }
 
     private var water: some View {
-        HStack(spacing: Space.m) {
+        let pair = Format.water(ml: waterMl, target: waterTargetMl)
+        return HStack(spacing: Space.m) {
             VStack(alignment: .leading, spacing: 6) {
                 let layout = typeSize.isAccessibilitySize
                     ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.xxs))
@@ -89,11 +95,11 @@ struct BodyCard: View {
                         .font(.label)
                         .foregroundStyle(.inkSecondary)
                     if !typeSize.isAccessibilitySize { Spacer() }
-                    Text(Format.water(ml: waterMl))
+                    Text(pair.amount)
                         .font(.metricSmall)
                         .foregroundStyle(.ink)
                         .contentTransition(.numericText(value: Double(waterMl)))
-                    Text("/ \(Format.water(ml: waterTargetMl))")
+                    Text("/ \(pair.target)")
                         .font(.footnote)
                         .foregroundStyle(.inkTertiary)
                 }

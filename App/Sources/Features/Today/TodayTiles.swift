@@ -39,16 +39,20 @@ struct TodayTiles: View {
             row {
                 TodayTrainingButton(week: training) {
                     tile("Training") {
-                        metric("\(training.sessions) / \(training.target)")
-                        subtitle("sessions this week")
+                        metric("\(training.sessions)")
+                        subtitle(training.targetText)
                         TodayWeekDots(week: training)
+                        if let running = training.preferredSession, running.isInProgress {
+                            Text("Resume \(running.displayTitle)")
+                                .font(.subheadline.weight(.semibold)).foregroundStyle(.brand)
+                        }
                     }
                 }
                 Button { router.present(.weight(day: summary.day)) } label: {
                     tile("Weight") {
                         if let latest = trend.last {
-                            metric(Format.bodyWeight(kg: latest.trend, unit: unit))
-                            subtitle("Trend weight")
+                            metric(Format.bodyWeight(kg: latest.weight, unit: unit))
+                            subtitle("Trend \(Format.bodyWeight(kg: latest.trend, unit: unit))")
                             if trend.count >= 2 {
                                 TodaySparkline(trend: trend, unit: unit).frame(height: Space.xl)
                             }
@@ -62,19 +66,21 @@ struct TodayTiles: View {
             }
             .fixedSize(horizontal: false, vertical: true)
             row {
-                TodayWaterButton(day: summary.day) {
-                    tile("Water") {
-                        metric(Format.water(ml: summary.waterMl))
-                        subtitle("of \(Format.water(ml: summary.waterTargetMl))")
-                        bar(value: Double(summary.waterMl), target: Double(summary.waterTargetMl), color: .water)
-                    }
+                let water = Format.water(ml: summary.waterMl, target: summary.waterTargetMl)
+                tile("Water") {
+                    metric(water.amount)
+                    subtitle("of \(water.target)")
+                    bar(value: Double(summary.waterMl), target: Double(summary.waterTargetMl), color: .water)
                 }
+                // The plus is the only thing that adds water, so a stray tap on the tile never does.
+                .overlay(alignment: .topTrailing) { TodayWaterAddButton(day: summary.day).padding(Space.xxs) }
                 .contextMenu { TodayWaterOptions(day: summary.day) }
                 tile("Carbs and fat") {
                     ForEach([Macro.carbs, .fat]) { macro in
                         let value = macro.value(in: eaten)
                         let target = macro.value(in: summary.targets)
-                        Text("\(macro.title) · \(Format.grams(value)) g")
+                        Text("\(macro.title) · \(Format.grams(value)) / \(Format.grams(target))\u{00A0}g")
+                            .fixedSize(horizontal: false, vertical: true)
                             .accessibilityLabel("\(macro.title), \(Format.grams(value)) of \(Format.grams(target)) grams")
                             .font(.metricCaption)
                             .contentTransition(.numericText(value: value))
@@ -133,8 +139,21 @@ private struct TileMealSlot: View {
     let planned: [PlannedMeal]
     @State private var expanded = false
 
+    /// Collapsed, the header previews the slot: what was eaten leads, planned names only when nothing is
+    /// logged yet. The planned state is carried by the muted photo and the kcal line, not the names.
     private var names: String {
-        (logs.map(\.title) + planned.compactMap { $0.meal.map { "\($0.name) (planned)" } }).joined(separator: ", ")
+        (logs.isEmpty ? planned.compactMap { $0.meal?.name } : logs.map(\.title)).joined(separator: ", ")
+    }
+    private var hasEntries: Bool { !logs.isEmpty || !planned.isEmpty }
+    /// Once expanded, the rows below show each item, so the header drops its preview and keeps only
+    /// title and subtotal, as Classic's slot card does.
+    private var showsPreview: Bool { !expanded || !hasEntries }
+    private var kcalLine: String {
+        let eaten = logs.map(\.nutrition).total().kcal
+        let plannedKcal = planned.map(\.nutrition).total().kcal
+        if logs.isEmpty { return "\(Format.kcal(plannedKcal))\u{00A0}kcal planned" }
+        if planned.isEmpty { return "\(Format.kcal(eaten))\u{00A0}kcal eaten" }
+        return "\(Format.kcal(eaten))\u{00A0}kcal eaten · \(Format.kcal(plannedKcal)) planned"
     }
 
     var body: some View {
@@ -144,33 +163,36 @@ private struct TileMealSlot: View {
                     withAnimation(.snappy) { expanded.toggle() }
                 } label: {
                     HStack(alignment: .center, spacing: Space.s) {
-                        if let first = logs.first {
-                            thumbnail(MealImage(log: first))
-                        } else if let meal = planned.first?.meal {
-                            thumbnail(MealImage(meal: meal)).saturation(0.35)
-                        } else {
-                            Image(systemName: slot.symbol)
-                                .foregroundStyle(.inkSecondary)
-                                .frame(width: 58, height: 58)
-                                .background(.sunken, in: .rect(cornerRadius: Radius.small))
+                        if showsPreview {
+                            if let first = logs.first {
+                                thumbnail(MealImage(log: first))
+                            } else if let meal = planned.first?.meal {
+                                thumbnail(MealImage(meal: meal)).saturation(0.35).opacity(0.7)
+                            } else {
+                                Image(systemName: slot.symbol)
+                                    .foregroundStyle(.inkSecondary)
+                                    .frame(width: 58, height: 58)
+                                    .background(.sunken, in: .rect(cornerRadius: Radius.thumbnail, style: .continuous))
+                            }
                         }
                         VStack(alignment: .leading, spacing: Space.xxs) {
                             Text(slot.title).font(.headline)
-                            Text(names.isEmpty ? (day.isAfterToday ? "Nothing planned yet" : "Nothing logged yet") : names)
-                                .font(.subheadline).foregroundStyle(.inkSecondary)
-                                .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
-                            if !logs.isEmpty || !planned.isEmpty {
-                                let plannedOnly = logs.isEmpty
-                                let kcal = plannedOnly ? planned.map(\.nutrition).total().kcal : logs.map(\.nutrition).total().kcal
-                                Text("\(Format.kcal(kcal)) kcal \(plannedOnly ? "planned" : "eaten")")
+                            if showsPreview {
+                                Text(names.isEmpty ? (day.isAfterToday ? "Nothing planned yet" : "Nothing logged yet") : names)
+                                    .font(.subheadline).foregroundStyle(.inkSecondary)
+                                    .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
+                            }
+                            if hasEntries {
+                                Text(kcalLine)
                                     .font(.metricCaption).foregroundStyle(.inkSecondary)
-                                    .contentTransition(.numericText(value: kcal))
+                                    .contentTransition(.numericText())
                             }
                         }
                         Spacer(minLength: 0)
                         Image(systemName: expanded ? "chevron.down" : "chevron.right")
                             .font(.caption).foregroundStyle(.inkTertiary)
                     }
+                    .frame(minHeight: 44)
                     .multilineTextAlignment(.leading)
                     .contentShape(.rect)
                 }
@@ -196,6 +218,6 @@ private struct TileMealSlot: View {
     }
 
     private func thumbnail(_ image: MealImage) -> some View {
-        image.frame(width: 58, height: 58).clipShape(.rect(cornerRadius: Radius.small))
+        image.frame(width: 58, height: 58).clipShape(.rect(cornerRadius: Radius.thumbnail, style: .continuous))
     }
 }

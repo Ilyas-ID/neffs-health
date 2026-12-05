@@ -22,18 +22,42 @@ struct TodayMealsHeader: View {
     }
 }
 
+/// The ways to log food, in one order wherever they are offered. `slot` is nil for the navigation bar's
+/// Add menu, which picks the meal from the time of day at the moment of the tap.
+struct TodayCaptureActions: View {
+    @Environment(AppRouter.self) private var router
+    let day: Date
+    var slot: MealSlot?
+
+    var body: some View {
+        Button("Snap a meal", systemImage: "camera") { capture(.camera) }
+        Button("Choose a photo", systemImage: "photo") { capture(.library) }
+        Button("Describe a meal", systemImage: "text.bubble") { capture(.describe) }
+        Button("Search food", systemImage: "magnifyingglass") { router.logFood(slot: slot, day: day) }
+    }
+
+    private func capture(_ mode: CaptureMode) {
+        router.present(.capture(day: day, slot: slot ?? .suggested(), mode: mode))
+    }
+}
+
 struct TodaySlotActions: View {
     @Environment(AppRouter.self) private var router
     let day: Date
     let slot: MealSlot
 
-    var body: some View {
-        if !day.isAfterToday {
-            Button("Search food", systemImage: "magnifyingglass") { router.logFood(slot: slot, day: day) }
-            Button("Snap a meal", systemImage: "camera") { router.present(.capture(day: day, slot: slot, mode: .camera)) }
-            Button("Describe a meal", systemImage: "text.bubble") { router.present(.capture(day: day, slot: slot, mode: .describe)) }
-        }
+    private var planButton: some View {
         Button("Plan a meal", systemImage: "calendar.badge.plus") { router.present(.planMeal(day: day, slot: slot)) }
+    }
+
+    var body: some View {
+        if day.isAfterToday {
+            // A day that has not started can only be planned.
+            planButton
+        } else {
+            TodayCaptureActions(day: day, slot: slot)
+            Section { planButton }
+        }
     }
 }
 
@@ -93,14 +117,14 @@ struct TodayLoggedRow: View {
 struct TodayLogActions: View {
     @Environment(AppRouter.self) private var router
     @Environment(\.modelContext) private var context
+    @Environment(TodayToasts.self) private var toasts
     let log: FoodLog
 
     var body: some View {
         Button("Edit", systemImage: "pencil") { router.present(.editLog(log)) }
         Button("Delete", systemImage: "trash", role: .destructive) {
             // Through deleteLog so a plan that was logged as this entry goes back to planned.
-            withAnimation(.snappy) { context.deleteLog(log) }
-            Haptics.tap()
+            toasts.removed(log, in: context)
         }
         .tint(.destructive)
     }
@@ -157,13 +181,12 @@ struct TodayLogPlanButton: View {
 
 struct TodayRemovePlanButton: View {
     @Environment(\.modelContext) private var context
+    @Environment(TodayToasts.self) private var toasts
     let plan: PlannedMeal
 
     var body: some View {
         Button("Remove from plan", systemImage: "minus.circle", role: .destructive) {
-            context.delete(plan)
-            context.saveQuietly()
-            Haptics.tap()
+            toasts.removed(plan, in: context)
         }
         .tint(.destructive)
     }

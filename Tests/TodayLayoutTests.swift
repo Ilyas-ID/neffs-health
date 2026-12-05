@@ -28,7 +28,7 @@ import Testing
         #expect(TodayEvent.ordered(summary: summary(), plans: [], now: day.addingDays(-1)).map(\.id) == morning.map(\.id))
     }
 
-    @Test func mixedTimelineOrdersLiveRecordsAndLeavesWaterUntimed() {
+    @Test func mixedTimelineOrdersLiveRecordsAndKeepsWaterOffTheRail() {
         let container = AppStore.makeContainer(inMemory: true)
         let context = container.mainContext
         let meal = Meal(name: "Rice bowl")
@@ -46,8 +46,8 @@ import Testing
         let data = context.summary(for: day)
         let events = TodayEvent.ordered(summary: data, plans: [plan], now: day.addingTimeInterval(20 * 3600))
         #expect(events.map(\.id) == [.record(weight.persistentModelID), .record(log.persistentModelID),
-                                    .record(plan.persistentModelID), .record(gym.persistentModelID), .water])
-        #expect(events.last?.time == nil)
+                                    .record(plan.persistentModelID), .record(gym.persistentModelID)])
+        #expect(events.allSatisfy { $0.time != nil })
         #expect(data.waterMl == 750)
         let historical = TodayEvent.ordered(summary: data, plans: [plan], now: day.addingDays(1))
         #expect(historical.map(\.id) == events.map(\.id).filter { $0 != .record(plan.persistentModelID) })

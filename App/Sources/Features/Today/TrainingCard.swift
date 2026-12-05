@@ -7,6 +7,11 @@ struct TrainingCard: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     let week: TodayTrainingWeek
 
+    /// The session "Add sets and reps" opens: the one being logged, else the day's gym check-in.
+    private var setsTarget: Workout? {
+        week.todays.first(where: \.isInProgress) ?? week.todays.first { $0.kind == .gym }
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: Space.m) {
             let layout = typeSize.isAccessibilitySize
@@ -17,9 +22,7 @@ struct TrainingCard: View {
                     Text("Training")
                         .font(.sectionTitle)
                         .foregroundStyle(.ink)
-                    Text(week.sessions > week.target
-                         ? "\(week.sessions) sessions this week, \(week.sessions - week.target) more than your target of \(week.target)"
-                         : "\(week.sessions) of \(week.target) sessions this week")
+                    Text(week.summaryText)
                         .font(.subheadline)
                         .foregroundStyle(.inkSecondary)
                         .contentTransition(.numericText(value: Double(week.sessions)))
@@ -65,12 +68,22 @@ struct TrainingCard: View {
                     }
                 }
                 if week.todays.allSatisfy({ !$0.isDetailed }) {
-                    Button {
-                        router.tab = .train
-                    } label: {
-                        Label(hasGym ? "Add sets and reps" : "Log sets and reps",
-                              systemImage: hasGym ? "plus" : "list.bullet.clipboard")
-                            .font(.subheadline.weight(.medium))
+                    if let workout = setsTarget {
+                        // Opens that session's logger, where sets are added in place (and Cancel puts it back).
+                        Button {
+                            router.activeWorkout = workout
+                        } label: {
+                            Label(week.todays.count > 1 ? "Add sets to \(workout.displayTitle)" : "Add sets and reps", systemImage: "plus")
+                                .font(.subheadline.weight(.medium))
+                                .frame(minHeight: 44)
+                        }
+                        .accessibilityHint("Open \(workout.displayTitle) to log sets")
+                    } else {
+                        TodayLogSetsButton(week: week) {
+                            Label("Log sets and reps", systemImage: "list.bullet.clipboard")
+                                .font(.subheadline.weight(.medium))
+                                .frame(minHeight: 44)
+                        }
                     }
                 }
                 if hasGym {
@@ -101,7 +114,9 @@ struct TodayWeekDots: View {
                 // Two sessions on one day widen the dot into a short bar, so the dots always add up
                 // to the count beside them.
                 Capsule()
-                    .fill(count > 0 ? Color.brand : Color.sunken)
+                    // Sunken is too close to the card surface in dark mode for a 10 pt mark; a faint ink reads
+                    // as an empty day in both appearances, like the 16% progress tracks.
+                    .fill(count > 0 ? Color.brand : Color.inkTertiary.opacity(0.35))
                     .frame(width: 10 + 8 * CGFloat(max(0, min(count, 3) - 1)), height: 10)
                     .overlay {
                         if date == week.day.dayStart {
@@ -138,12 +153,10 @@ struct WorkoutSummaryRow: View {
             HStack(spacing: Space.s) {
                 // Only sessions that count towards training get the brand tile and tick; a walk is shown as
                 // the quieter activity it is, matching the timeline.
-                Image(systemName: workout.kind.symbol)
-                    .font(.title3)
-                    .foregroundStyle(workout.kind.countsAsTraining ? Color.onBrand : Color.inkSecondary)
-                    .frame(width: 48, height: 48)
-                    .background(workout.kind.countsAsTraining ? Color.brand : Color.sunken,
-                                in: .rect(cornerRadius: 14, style: .continuous))
+                WorkoutKindTile(symbol: workout.kind.symbol, counts: workout.kind.countsAsTraining)
+                    // Glyph and tile grow together with text but stop at xxxLarge: uncapped, the tile would
+                    // be ~100 pt at accessibility sizes and squeeze the title.
+                    .dynamicTypeSize(.large ... .xxxLarge)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(workout.displayTitle)
                         .font(.body.weight(.medium))
@@ -159,6 +172,7 @@ struct WorkoutSummaryRow: View {
                     Image(systemName: "checkmark.circle.fill")
                         .font(.title3)
                         .foregroundStyle(.brand)
+                        .accessibilityLabel("Completed")
                 }
             }
             .contentShape(.rect)
@@ -176,6 +190,22 @@ struct WorkoutSummaryRow: View {
             parts.append("\(workout.completedSets.count) sets")
         }
         if !workout.kind.countsAsTraining { parts.append("Not counted towards training") }
-        return parts.isEmpty ? "Done" : parts.joined(separator: " · ")
+        return parts.isEmpty ? "Check-in" : parts.joined(separator: " · ")
+    }
+}
+
+/// The kind badge at the head of a workout row. The tile is scaled from the same text style as the
+/// glyph so the symbol can never outgrow it. Training kinds are filled; other activity is quieter.
+private struct WorkoutKindTile: View {
+    @ScaledMetric(relativeTo: .title3) private var side = 48.0
+    var symbol: String
+    var counts: Bool
+
+    var body: some View {
+        Image(systemName: symbol)
+            .font(.title3)
+            .foregroundStyle(counts ? Color.onBrand : Color.inkSecondary)
+            .frame(width: side, height: side)
+            .background(counts ? Color.brand : Color.sunken, in: .rect(cornerRadius: 14, style: .continuous))
     }
 }

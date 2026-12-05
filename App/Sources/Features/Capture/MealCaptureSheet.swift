@@ -3,19 +3,33 @@ import PhotosUI
 import SwiftData
 import SwiftUI
 
+/// The meal capture flow. The outer view reads the provider so the inner one knows whether a key is
+/// set before its first frame, and the sheet opens at the right height.
 struct MealCaptureSheet: View {
     let day: Date
+    let slot: MealSlot
     let mode: CaptureMode
+    @Query private var profiles: [Profile]
+
+    var body: some View {
+        MealCaptureFlow(day: day, slot: slot, mode: mode, provider: profiles.first?.aiProvider ?? .openAI)
+    }
+}
+
+private struct MealCaptureFlow: View {
+    let day: Date
+    let mode: CaptureMode
+    let provider: AIProvider
     @State private var slot: MealSlot
 
     @Environment(AppRouter.self) private var router
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Query private var profiles: [Profile]
 
     private enum Phase { case checking, needsKey, input, waiting, review, failure }
-    @State private var phase = Phase.checking
+    @State private var phase: Phase
+    @State private var detent: PresentationDetent
     @State private var photo: Data?
     @State private var description = ""
     @State private var estimate: MealEstimate?
@@ -34,13 +48,21 @@ struct MealCaptureSheet: View {
     @State private var operation: Task<Void, Never>?
     @FocusState private var descriptionFocused: Bool
 
-    init(day: Date, slot: MealSlot, mode: CaptureMode) {
+    init(day: Date, slot: MealSlot, mode: CaptureMode, provider: AIProvider) {
         self.day = day
         self.mode = mode
+        self.provider = provider
         _slot = State(initialValue: slot)
+        // With no key the only thing to show is the set-up card, so the sheet opens half height. If the
+        // Keychain cannot be read, the flow stays on .checking and fails at full height as before.
+        let hasKey = try? KeychainStore.contains(provider)
+        _phase = State(initialValue: hasKey == false ? .needsKey : .checking)
+        _detent = State(initialValue: hasKey == false ? .medium : .large)
     }
 
-    private var provider: AIProvider { profiles.first?.aiProvider ?? .openAI }
+    /// Only the set-up card is short; every other phase needs the full height.
+    private var isCompact: Bool { phase == .needsKey && !showingSettings }
+    private var detents: Set<PresentationDetent> { isCompact ? [.medium, .large] : [.large] }
 
     var body: some View {
         NavigationStack {
@@ -82,6 +104,9 @@ struct MealCaptureSheet: View {
                     }
                 }
             }
+            .presentationDetents(detents, selection: $detent)
+            .presentationDragIndicator(isCompact ? .visible : .hidden)
+            .onChange(of: isCompact) { _, compact in if !compact { detent = .large } }
             .navigationDestination(isPresented: $showingSettings) { AISettingsView() }
             .onChange(of: showingSettings) { _, pushed in
                 if !pushed { checkKey() }
