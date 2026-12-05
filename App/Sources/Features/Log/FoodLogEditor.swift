@@ -271,6 +271,10 @@ private struct ItemRow: View {
     var onRemove: () -> Void
 
     @State private var grams: Double?
+    @FocusState private var amountFocused: Bool
+    @Environment(\.dynamicTypeSize) private var typeSize
+    /// Room for the digits alone; it grows with the headline-based metric font so amounts like 112.5 never truncate.
+    @ScaledMetric(relativeTo: .headline) private var amountWidth: CGFloat = 60
 
     init(item: FoodLogItem, canRemove: Bool, onChange: @escaping (Double) -> Void, onRemove: @escaping () -> Void) {
         self.item = item
@@ -293,23 +297,39 @@ private struct ItemRow: View {
                     .foregroundStyle(.inkSecondary)
                     .contentTransition(.numericText(value: item.kcal))
             }
-            HStack(spacing: Space.xs) {
-                AmountField(value: $grams)
-                    .multilineTextAlignment(.trailing)
-                    .font(.metricSmall)
-                    .padding(.horizontal, Space.s)
-                    .frame(width: 84, height: 40)
-                    .background(.sunken, in: .rect(cornerRadius: Radius.small, style: .continuous))
-                Text("g")
-                    .font(.subheadline)
-                    .foregroundStyle(.inkTertiary)
-                Spacer(minLength: 0)
-                Stepper("Amount", value: Binding(get: { grams ?? 0 }, set: { grams = max(1, $0) }), in: 1...5000, step: 5)
+            let layout = typeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.xs))
+                : AnyLayout(HStackLayout(spacing: Space.xs))
+            layout {
+                HStack(spacing: Space.xs) {
+                    AmountField(value: $grams)
+                        .focused($amountFocused)
+                        .multilineTextAlignment(.trailing)
+                        .font(.metricSmall)
+                        .frame(width: amountWidth)
+                        .padding(.horizontal, Space.s)
+                        .padding(.vertical, Space.xxs)
+                        .frame(minHeight: 44)
+                        .background(.sunken, in: .rect(cornerRadius: Radius.small, style: .continuous))
+                    Text("g")
+                        .font(.subheadline)
+                        .foregroundStyle(.inkTertiary)
+                }
+                if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
+                Stepper("Amount", value: Binding(get: { grams ?? item.grams }, set: { grams = max(1, $0) }), in: 1...5000, step: 5)
                     .labelsHidden()
             }
         }
         .padding(.vertical, Space.xxs)
-        .onChange(of: grams) { _, new in apply(new ?? 0) }
+        // An empty or zero field means the amount is still being typed, so nothing changes until it is positive.
+        .onChange(of: grams) { _, new in
+            guard let new, new > 0 else { return }
+            apply(new)
+        }
+        .onChange(of: amountFocused) { _, focused in
+            // Leaving the field empty keeps the amount that was there.
+            if !focused, (grams ?? 0) <= 0 { grams = item.grams }
+        }
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             if canRemove {
                 Button("Remove", systemImage: "trash", role: .destructive, action: onRemove).tint(.destructive)
@@ -317,10 +337,12 @@ private struct ItemRow: View {
         }
     }
 
-    /// Typed and stepped amounts both come through here. An item at 0 g cannot be scaled up from its
-    /// own snapshot, so it is recomputed from the food it came from.
+    /// Typed and stepped amounts both come through here. Zero is never committed: an empty field is
+    /// treated as still editing, so an item's snapshot is always scalable. Items already saved at 0 g
+    /// are recomputed from the food they came from.
     private func apply(_ newGrams: Double) {
-        let amount = max(0, newGrams)
+        guard newGrams > 0 else { return }
+        let amount = newGrams
         guard abs(amount - item.grams) > 0.0001 else { return }
         if item.grams > 0 {
             item.setGrams(amount)

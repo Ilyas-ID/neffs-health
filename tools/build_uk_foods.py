@@ -927,6 +927,9 @@ PORTION_RULES = [
       r"crunchy muesli cereal)$", [("1 bowl (30 g)", 30), ("1 large bowl (45 g)", 45)], None, True),
     R(r"^(shredded wheat|honey nut shredded wheat)$", [("1 biscuit", 22), ("2 biscuits", 45)], None, True),
     R(r"^muesli$", [("1 bowl (50 g)", 50)], None, True),
+    R(r"^porridge$", [("1 bowl (250 g)", 250), ("1 small bowl (160 g)", 160)], None, True),
+    R(r"^instant porridge .*\bdry\b", [("1 sachet (36 g)", 36)]),
+    R(r"^instant porridge$", [("1 bowl (215 g)", 215)], None, True),
     # --- eggs and dairy
     R(r"^egg white$", [("1 egg white", 30)], None, True),
     R(r"^egg yolk$", [("1 egg yolk", 18)], None, True),
@@ -937,8 +940,13 @@ PORTION_RULES = [
     R(r"^(single|double|whipping|clotted|extra thick|half) cream$", [("1 tbsp", 15)], None, True),
     R(r"^(natural|fruit|greek-style|diet|soya)? ?yoghurt$", [("1 pot (125 g)", 125), ("1 tbsp", 20)], None, True),
     R(r"^fromage frais$", [("1 pot (60 g)", 60)], None, True),
+    R(r"^(cottage cheese|quark)$", [("1 serving (100 g)", 100), ("2 tbsp (50 g)", 50)], ("dairy",), True),
+    R(r"^ricotta$", [("2 tbsp (50 g)", 50), ("1 serving (100 g)", 100)], ("dairy",), True),
+    R(r"^(mascarpone|soft cheese|cheese spread)$", [("1 tbsp (30 g)", 30), ("1 tsp (10 g)", 10)], ("dairy",), True),
+    R(r"^creme fraiche$", [("1 tbsp", 15), ("2 tbsp", 30)], ("dairy",), True),
+    R(r"^cauliflower cheese$| in cheese sauce$", [("1 serving (200 g)", 200)], ("dairy",), True),
     R(r"cheese$|^(brie|camembert|edam|gouda|stilton|emmental|gruyere|roquefort|mozzarella|wensleydale|double gloucester|"
-      r"red leicester|lancashire cheese|caerphilly|white cheshire|mascarpone|ricotta|dolcelatte|port salut)$",
+      r"red leicester|lancashire cheese|caerphilly|white cheshire|dolcelatte|port salut)$",
       [("1 serving (30 g)", 30), ("1 slice", 20)], ("dairy",), True),
     R(r"^(butter|fat spread|margarine)$", [("1 tsp", 5), ("1 knob (10 g)", 10)], None, True),
     R(r"^(olive|rapeseed|sunflower|coconut|corn|vegetable|groundnut|sesame|soya|palm|walnut|safflower|grapeseed|"
@@ -950,6 +958,7 @@ PORTION_RULES = [
     R(r"noodles\b.*(raw|dried)", [("1 nest", 65), ("2 nests", 130)], ("grain",)),
     R(r"(rice|pasta|spaghetti|fusilli|tagliatelle)\b.*\b(raw|dried)\b", [("1 serving", 75), ("1 large serving", 100)], ("grain",)),
     # --- fruit
+    R(r"^avocado$", [("half an avocado", 75), ("1 avocado", 150)], None, True),
     R(r"^banana$", [("1 medium banana, peeled", 100)], None, True),
     R(r"^apple$", [("1 medium apple", 150)], None, True),
     R(r"^pear$", [("1 medium pear", 160)], None, True),
@@ -962,8 +971,9 @@ PORTION_RULES = [
     R(r"^(raisins|sultanas)$", [("1 mini box (14 g)", 14), ("1 tbsp", 15)], None, True),
     R(r"^(orange|apple|grapefruit|pineapple|grape|mixed fruit|carrot|tomato) juice$", [("1 glass (200 ml)", 208), ("small glass (150 ml)", 156)], None, True),
     # --- nuts, seeds
-    R(r"^(almonds|cashew nuts|peanuts|mixed nuts|walnuts|hazelnuts|brazil nuts|pecan nuts|pistachio nuts|macadamia nuts)$", [("1 handful", 25)], None, True),
-    R(r"^(sunflower seeds|pumpkin seeds|sesame seeds)$", [("1 tbsp", 10)], None, True),
+    R(r"^(almonds|cashew nuts|peanuts|mixed nuts|walnuts|hazelnuts|brazil nuts|pecan nuts|pistachio nuts|macadamia nuts|pine nuts|barcelona nuts|tigernuts|trail mix|peanuts and raisins|"
+      r"peanuts, raisins and chocolate chips)$", [("1 handful", 25)], None, True),
+    R(r"^(sunflower seeds|pumpkin seeds|sesame seeds|melon seeds)$", [("1 tbsp", 10)], None, True),
     R(r"^peanut butter$", [("1 tbsp", 16), ("2 tbsp", 32)], None, True),
     # --- snacks and sweets
     R(r"^(potato crisps|stacked potato crisps)$", [("1 standard bag", 25), ("1 grab bag", 40)], None, True),
@@ -981,8 +991,12 @@ PORTION_RULES = [
     R(r"^(mint sauce|worcestershire sauce|mustard|horseradish sauce)$", [("1 tsp", 5)], None, True),
     R(r"chutney$|^(sweet pickle|piccalilli)$", [("1 tbsp", 20)], None, True),
     R(r"dressing$", [("1 tbsp", 15)], None, True),
+    R(r"^mayonnaise$|^hollandaise sauce$|^(red |green )?pesto( sauce)?$", [("1 tbsp", 15)], None, True),
     R(r"^guacamole$", [("2 tbsp", 40)], None, True),
-    R(r"soup$", [("1 bowl (300 g)", 300)], ("sauce",), True),
+    # Dried and condensed soups are not eaten as they are sold; the "as served" entries get the bowl.
+    R(r"soup\b.*\bdried\b(?!, as served)", [("1 sachet (25 g)", 25)], ("sauce",)),
+    R(r"soup\b.*\bcondensed$", [("half a can (150 g)", 150)], ("sauce",)),
+    R(r"soup$", [("1 bowl (300 g)", 300), ("1 mug (250 g)", 250)], ("sauce",), True),
     # --- drinks
     R(r"^(lemonade|energy drink|fruit juice drink)$|^cola$", [("1 can (330 ml)", 330)], None, True),
     R(r"^(tea|coffee|instant coffee|herbal tea|green tea|chinese tea|cappuccino or latte)$", [("1 mug (250 ml)", 250)], None, True),
@@ -1006,6 +1020,8 @@ PORTION_RULES = [
     R(r"^sweet potato (raw|flesh|boiled|steamed|baked)", [("1 medium sweet potato", 200)], ("veg",)),
     R(r"^(mashed potato|new potatoes|roast potatoes)", [("1 serving", 150)], ("veg",)),
     R(r"^(broccoli|green beans|runner beans|peas|cabbage|cauliflower|spinach) (green|raw|boiled|steamed|frozen|white|red)", [("1 serving", 80)], ("veg",)),
+    # Anything left in the fats category gets a spoon, not 100 g.
+    R(r"^", [("1 tbsp", 14), ("1 tsp", 5)], ("fat",)),
 ]
 GENERIC_PORTION = [("100 g", 100)]
 

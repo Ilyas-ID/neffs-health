@@ -201,10 +201,7 @@ struct LogFoodSheet: View {
             SearchCandidate(id: "meal:" + $0.slug, kind: .meal, name: $0.name, secondary: $0.subtitle + " " + $0.cuisine,
                             isFavourite: $0.isFavourite, lastUsed: $0.lastLoggedAt, useCount: $0.timesLogged)
         }
-        let foodCandidates = foods.map {
-            SearchCandidate(id: "food:" + $0.slug, kind: .food, name: $0.name, secondary: $0.detail + " " + $0.brand,
-                            isFavourite: $0.isFavourite, lastUsed: $0.lastUsedAt)
-        }
+        let foodCandidates = foods.map { $0.searchCandidate(id: "food:" + $0.slug) }
         return Array(FoodSearch.rank(query: trimmedQuery, in: mealCandidates + foodCandidates).prefix(40))
     }
 
@@ -346,7 +343,7 @@ struct LogFoodSheet: View {
             .buttonStyle(.plain)
             if product.isComplete {
                 AddCircle(label: "Add \(product.name)") {
-                    let food = savedFood(for: product)
+                    let food = food(for: product)
                     addFood(food, grams: food.defaultGrams, source: .food)
                 }
             } else {
@@ -358,18 +355,15 @@ struct LogFoodSheet: View {
         }
     }
 
-    /// A complete product is saved as a food as soon as it is chosen, so it is there next time.
-    private func savedFood(for product: FoodProduct) -> Food {
-        if let existing = context.food(withBarcode: product.code) { return existing }
-        let food = product.makeFood()
-        context.insert(food)
-        context.saveQuietly()
-        return food
+    /// The library's copy of a product if it was saved before, otherwise an unsaved food built from it.
+    /// Nothing is written until the food is logged or favourited, so browsing online results never changes the library.
+    private func food(for product: FoodProduct) -> Food {
+        context.food(withBarcode: product.code) ?? product.makeFood()
     }
 
     private func openOnline(_ product: FoodProduct) {
         if product.isComplete {
-            path.append(.food(savedFood(for: product), source: .food, grams: nil))
+            path.append(.food(food(for: product), source: .food, grams: nil))
         } else {
             path.append(.newFood(FoodDraft(product: product)))
         }
@@ -393,13 +387,13 @@ struct LogFoodSheet: View {
             NavigationLink(value: LogRoute.food(food, source: .food, grams: nil)) {
                 LogRowLabel(
                     thumb: FoodTile(category: food.category),
-                    title: food.name,
-                    caption: [food.brand, food.detail, food.defaultAmountLabel].filter { !$0.isEmpty }.joined(separator: " · "),
+                    title: food.fullName,
+                    caption: [food.brand, food.defaultAmountLabel].filter { !$0.isEmpty }.joined(separator: " · "),
                     nutrition: food.nutrition(forGrams: food.defaultGrams)
                 )
             }
             .buttonStyle(.plain)
-            AddCircle(label: "Add \(food.name)") { addFood(food, grams: food.defaultGrams, source: .food) }
+            AddCircle(label: "Add \(food.fullName)") { addFood(food, grams: food.defaultGrams, source: .food) }
         }
     }
 
@@ -563,10 +557,16 @@ struct LogFoodSheet: View {
                         .foregroundStyle(.ink)
                         .contentTransition(.numericText(value: session.kcal))
                     Spacer(minLength: Space.xs)
-                    Button("Done") { dismiss() }
-                        .buttonStyle(.glassProminent)
-                        .font(.headline)
-                        .frame(minHeight: 44)
+                    Button {
+                        dismiss()
+                    } label: {
+                        // The prominent glass style draws its label white; on the light dark-mode brand that is unreadable.
+                        Text("Done")
+                            .font(.headline)
+                            .foregroundStyle(.onBrand)
+                    }
+                    .buttonStyle(.glassProminent)
+                    .frame(minHeight: 44)
                 }
                 .padding(.leading, Space.m)
                 .padding(.trailing, Space.xs)

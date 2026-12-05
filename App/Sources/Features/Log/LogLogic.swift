@@ -16,12 +16,17 @@ nonisolated struct SearchCandidate: Hashable, Sendable {
     var lastUsed: Date? = nil
     var useCount = 0
     var isArchived = false
+    /// Hand-picked foods, the user's own foods and meals, as opposed to the bulk UK composition tables.
+    var isCurated = true
+    /// The food's qualifier ("raw, meat only"). Fewer words means a plainer food.
+    var qualifier: String = ""
 }
 
 nonisolated enum FoodSearch {
     /// How well the query matches. The tier is the primary sort key; boosts only reorder within it.
+    /// `wordStem` is a whole-word match on the plural or singular form ("lentils" finds "Lentil curry").
     enum Tier: Int, Comparable, Sendable {
-        case secondaryContains = 1, secondaryWord, contains, wordPrefix, prefix, exact
+        case secondaryContains = 1, secondaryWord, contains, wordStem, wordPrefix, prefix, exact
 
         static func < (lhs: Tier, rhs: Tier) -> Bool { lhs.rawValue < rhs.rawValue }
     }
@@ -33,23 +38,81 @@ nonisolated enum FoodSearch {
             .filter { !$0.isEmpty }
     }
 
+    /// Singular forms a plural word could stand for: "eggs" egg, "tomatoes" tomato, "berries" berry,
+    /// "cookies" cookie. English is irregular, so several guesses are offered; they are only compared
+    /// with whole words, so a wrong guess such as "tomatoe" simply matches nothing.
+    static func singulars(of word: String) -> [String] {
+        guard word.count > 3, word.hasSuffix("s"), !word.hasSuffix("ss") else { return [] }
+        var forms = [String(word.dropLast())]
+        if word.hasSuffix("es") { forms.append(String(word.dropLast(2))) }
+        if word.hasSuffix("ies") { forms.append(String(word.dropLast(3)) + "y") }
+        return forms
+    }
+
+    /// The query word starts the name word ("chick" finds chicken), or one is the plural of the other
+    /// ("lentils" finds lentil, "cherry" finds cherries). Plurals compare whole words only, so "peas"
+    /// does not start matching "peanut".
+    static func wordMatches(_ queryWord: String, _ nameWord: String) -> Bool {
+        if nameWord.hasPrefix(queryWord) { return true }
+        // Cheap guards first: this runs for every word of every food on each keystroke.
+        guard queryWord.first == nameWord.first, queryWord.hasSuffix("s") || nameWord.hasSuffix("s") else { return false }
+        return singulars(of: queryWord).contains(nameWord) || singulars(of: nameWord).contains(queryWord)
+    }
+
+    /// Other words people type for a word in a food's name: the US spelling and the everyday South Asian
+    /// name. Applied to the food's words rather than the query, so "yogu" already finds "Greek yoghurt"
+    /// while it is being typed.
+    static let aliases: [String: String] = [
+        "yoghurt": "yogurt", "yoghurts": "yogurts",
+        "chickpea": "chana", "chickpeas": "chana",
+    ]
+    /// A "drink" after one of these is a plant milk, so "Oat drink" also reads "oat milk" (UK labels must
+    /// call them drinks). Coconut is left out because "Coconut milk" is its own food.
+    static let plantMilks: Set<String> = ["oat", "oats", "soy", "soya", "almond", "rice", "cashew", "hazelnut", "hemp"]
+
+    /// The food's words as written and, when any has an alias, as people also say them.
+    static func forms(of words: [String]) -> [[String]] {
+        var spoken = words
+        for i in words.indices {
+            if let alias = aliases[words[i]] {
+                spoken[i] = alias
+            } else if words[i] == "drink", i > 0, plantMilks.contains(words[i - 1]) {
+                spoken[i] = "milk"
+            }
+        }
+        return spoken == words ? [words] : [words, spoken]
+    }
+
     static func tier(query: String, name: String, secondary: String = "") -> Tier? {
         let q = words(query)
         guard !q.isEmpty else { return nil }
         let n = words(name)
+        let all = n + words(secondary)
+        // A compound typed as two words: "oat cakes" for "Oatcakes", "whole meal" for "Wholemeal".
+        let queries = [q] + q.indices.dropLast().map { i in
+            Array(q[..<i]) + [q[i] + q[i + 1]] + Array(q[(i + 2)...])
+        }
+        // Matching inside a word helps a single typed word ("meal" finds "Wholemeal") but lets
+        // "oat milk" find "Goat's milk", so it is used only when one word was typed.
+        let insideWords = q.count == 1
+        return forms(of: all).flatMap { form in
+            queries.compactMap { match($0, name: Array(form.prefix(n.count)), all: form, insideWords: insideWords) }
+        }.max()
+    }
+
+    private static func match(_ q: [String], name n: [String], all: [String], insideWords: Bool) -> Tier? {
         let phrase = q.joined(separator: " ")
         let namePhrase = n.joined(separator: " ")
-
         if namePhrase == phrase { return .exact }
         if namePhrase.hasPrefix(phrase) { return .prefix }
         // Every query word starts some word of the name, e.g. "breast chick" finds "Chicken breast".
         if q.allSatisfy({ word in n.contains { $0.hasPrefix(word) } }) { return .wordPrefix }
-        if namePhrase.contains(phrase) || q.allSatisfy({ namePhrase.contains($0) }) { return .contains }
-
-        let all = words(name + " " + secondary)
-        if q.allSatisfy({ word in all.contains { $0.hasPrefix(word) } }) { return .secondaryWord }
-        let allPhrase = all.joined(separator: " ")
-        if q.allSatisfy({ allPhrase.contains($0) }) { return .secondaryContains }
+        // Plural and singular find the same foods, ranked just below literal word matches so nothing the
+        // user typed exactly is pushed down the list (results are cut at 40).
+        if q.allSatisfy({ word in n.contains { wordMatches(word, $0) } }) { return .wordStem }
+        if insideWords, namePhrase.contains(phrase) { return .contains }
+        if q.allSatisfy({ word in all.contains { wordMatches(word, $0) } }) { return .secondaryWord }
+        if insideWords, all.joined(separator: " ").contains(phrase) { return .secondaryContains }
         return nil
     }
 
@@ -67,18 +130,39 @@ nonisolated enum FoodSearch {
 
     /// Matches only, best first. Archived items are left out.
     static func rank(query: String, in candidates: [SearchCandidate], now: Date = .now) -> [SearchCandidate] {
-        struct Scored { var candidate: SearchCandidate; var tier: Tier; var boost: Double }
+        struct Scored { var candidate: SearchCandidate; var tier: Tier; var boost: Double; var plainness: Int }
         let scored: [Scored] = candidates.compactMap { candidate in
             guard !candidate.isArchived,
                   let tier = tier(query: query, name: candidate.name, secondary: candidate.secondary) else { return nil }
-            return Scored(candidate: candidate, tier: tier, boost: boost(for: candidate, now: now))
+            // Only matches pay for this, which keeps the work off the thousands of rows that don't match.
+            return Scored(candidate: candidate, tier: tier, boost: boost(for: candidate, now: now),
+                          plainness: words(candidate.qualifier).count)
         }
         return scored.sorted { a, b in
             if a.tier != b.tier { return a.tier > b.tier }
             if a.boost != b.boost { return a.boost > b.boost }
+            // Among equal matches the curated everyday foods come before the bulk composition tables...
+            if a.candidate.isCurated != b.candidate.isCurated { return a.candidate.isCurated }
             if a.candidate.name.count != b.candidate.name.count { return a.candidate.name.count < b.candidate.name.count }
-            return a.candidate.name.localizedCaseInsensitiveCompare(b.candidate.name) == .orderedAscending
+            // ...and the plain version before a dish: "raw, meat only" before "stir-fried with peppers...".
+            if a.plainness != b.plainness { return a.plainness < b.plainness }
+            let byName = a.candidate.name.localizedCaseInsensitiveCompare(b.candidate.name)
+            if byName != .orderedSame { return byName == .orderedAscending }
+            let byQualifier = a.candidate.qualifier.localizedCaseInsensitiveCompare(b.candidate.qualifier)
+            if byQualifier != .orderedSame { return byQualifier == .orderedAscending }
+            // Identical text still needs a fixed order, or rows swap places between keystrokes.
+            return a.candidate.id < b.candidate.id
         }.map(\.candidate)
+    }
+}
+
+extension Food {
+    /// The ranker's view of a food. The log sheet and the picker both build candidates here, so the
+    /// "curated" check does not depend on how each screen forms its ids.
+    func searchCandidate(id: String) -> SearchCandidate {
+        SearchCandidate(id: id, kind: .food, name: name, secondary: detail + " " + brand,
+                        isFavourite: isFavourite, lastUsed: lastUsedAt,
+                        isCurated: !slug.hasPrefix("uk-"), qualifier: detail)
     }
 }
 
@@ -102,7 +186,7 @@ enum RecentLogs {
     /// "150 g", "1.5 servings", "3 items" or the way it was entered.
     static func amountDescription(of log: FoodLog) -> String {
         if log.source == .meal, log.meal != nil {
-            return "\(Format.grams(log.servings)) \(log.servings == 1 ? "serving" : "servings")"
+            return MealFormat.servings(log.servings)
         }
         let items = log.sortedItems
         if items.count == 1, let only = items.first { return "\(Format.grams(only.grams)) g" }
@@ -214,4 +298,12 @@ nonisolated struct FoodDraft: Hashable, Sendable {
     var showsEnergyHint: Bool { (energyMismatch ?? 0) > 0.15 }
 
     var canSave: Bool { !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+
+    /// The portion typed into the add row, when it has both a label and a positive weight. Save keeps
+    /// it as well as the + button, so a portion typed without tapping + is not lost.
+    static func pendingPortion(label: String, grams: Double?) -> FoodPortion? {
+        let label = label.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !label.isEmpty, let grams, grams > 0 else { return nil }
+        return FoodPortion(label: label, grams: grams)
+    }
 }

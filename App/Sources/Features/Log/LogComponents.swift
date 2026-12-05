@@ -22,12 +22,38 @@ extension FoodCategory {
     }
 }
 
+nonisolated extension FoodPortion {
+    /// The portion as captions and chips show it, with its weight stated once: "1 pot · 125 g", "100 g",
+    /// "1 glass (200 ml) · 208 g". Seeded labels are sometimes only a weight ("100 g") or already carry it
+    /// ("1 pot (125 g)"), and custom foods take free-text labels, so the check is made at display time.
+    var displayTitle: String {
+        let weight = "\(Format.grams(grams)) g"
+        var name = label.trimmingCharacters(in: .whitespaces)
+        // Drop a trailing "(N g)" when N is the portion's own weight. "(200 ml)" is kept: it is not the gram weight.
+        if name.hasSuffix(")"), let open = name.lastIndex(of: "("),
+           let stated = Self.statedGrams(String(name[name.index(after: open)..<name.index(before: name.endIndex)])),
+           abs(stated - grams) < 0.5 {
+            name = String(name[..<open]).trimmingCharacters(in: .whitespaces)
+        }
+        if name.isEmpty { return weight }
+        if let stated = Self.statedGrams(name), abs(stated - grams) < 0.5 { return weight }
+        return "\(name) · \(weight)"
+    }
+
+    /// 125 for "125 g" or "125g"; nil for anything else, including "200 ml", "1 kg" and "1 slice".
+    private static func statedGrams(_ text: String) -> Double? {
+        let trimmed = text.trimmingCharacters(in: .whitespaces)
+        guard trimmed.lowercased().hasSuffix("g") else { return nil }
+        return Double(trimmed.dropLast().trimmingCharacters(in: .whitespaces))
+    }
+}
+
 extension Food {
     /// What one tap on "+" logs: the first portion, or 100 g.
     var defaultGrams: Double { portions.first?.grams ?? 100 }
 
     var defaultAmountLabel: String {
-        if let first = portions.first { return "\(first.label) · \(Format.grams(first.grams)) g" }
+        if let first = portions.first { return first.displayTitle }
         return "100 g"
     }
 
@@ -205,18 +231,55 @@ private extension View {
     }
 }
 
-extension View {
-    /// The number pad has no return key, so every screen with number fields gets a Done key above it.
-    func keyboardDoneButton() -> some View {
-        toolbar {
-            ToolbarItemGroup(placement: .keyboard) {
-                Spacer()
-                Button("Done") {
-                    UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+/// Sends resignFirstResponder to whatever field has focus. AmountField keeps its focus private, so
+/// screens cannot clear a FocusState instead.
+func dismissKeyboard() {
+    UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+}
+
+/// Follows the software keyboard. The bar below and BottomAction both need it.
+struct KeyboardVisibility: ViewModifier {
+    @Binding var isShown: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
+                withAnimation(.snappy) { isShown = true }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+                withAnimation(.snappy) { isShown = false }
+            }
+    }
+}
+
+/// The number pad has no return key, so Done sits above it. It lives in the bottom safe area
+/// rather than ToolbarItemGroup(placement: .keyboard): on iOS 26 that item floats over the content,
+/// so the focused row and the add-portion button ended up underneath it.
+private struct KeyboardDoneBar: ViewModifier {
+    @State private var keyboardShown = false
+
+    func body(content: Content) -> some View {
+        content
+            .safeAreaBar(edge: .bottom) {
+                if keyboardShown {
+                    HStack {
+                        Spacer()
+                        Button("Done", action: dismissKeyboard)
+                            .buttonStyle(.glass)
+                            .controlSize(.large)
+                    }
+                    .padding(.horizontal, Space.screen)
+                    .padding(.vertical, Space.xs)
+                    .transition(.opacity)
                 }
             }
-        }
+            .modifier(KeyboardVisibility(isShown: $keyboardShown))
     }
+}
+
+extension View {
+    /// Screens with number fields get a Done key in the bottom safe area while the keyboard is up.
+    func keyboardDoneButton() -> some View { modifier(KeyboardDoneBar()) }
 }
 
 // MARK: - Presentation helpers
