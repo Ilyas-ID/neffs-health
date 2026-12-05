@@ -1,0 +1,70 @@
+import SwiftData
+import SwiftUI
+
+struct RootView: View {
+    @Environment(AppRouter.self) private var router
+    @Environment(\.modelContext) private var context
+    @Query private var profiles: [Profile]
+
+    var body: some View {
+        @Bindable var router = router
+        Group {
+            if profiles.first?.isOnboarded == true {
+                tabs
+            } else {
+                OnboardingView()
+            }
+        }
+        .animation(.smooth, value: profiles.first?.isOnboarded)
+        .sheet(item: $router.sheet) { sheet in
+            sheetContent(sheet)
+                .tint(.brand)
+        }
+        .fullScreenCover(item: $router.activeWorkout) { workout in
+            WorkoutSessionView(workout: workout)
+                .tint(.brand)
+        }
+    }
+
+    private var tabs: some View {
+        @Bindable var router = router
+        return TabView(selection: $router.tab) {
+            Tab("Today", systemImage: "sun.max", value: AppTab.today) {
+                TodayView()
+            }
+            Tab("Meals", systemImage: "fork.knife", value: AppTab.meals) {
+                MealsView()
+            }
+            Tab("Train", systemImage: "dumbbell", value: AppTab.train) {
+                TrainView()
+            }
+            Tab("Progress", systemImage: "chart.line.uptrend.xyaxis", value: AppTab.progress) {
+                ProgressScreen()
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func sheetContent(_ sheet: AppSheet) -> some View {
+        switch sheet {
+        case .logFood(let day, let slot):
+            LogFoodSheet(day: day, slot: slot)
+        case .editLog(let log):
+            FoodLogEditor(log: log)
+        case .capture(let day, let slot, let mode):
+            MealCaptureSheet(day: day, slot: slot, mode: mode)
+        case .weight(let day):
+            WeightEntrySheet(day: day)
+        case .meal(let meal, let day, let slot):
+            NavigationStack {
+                MealDetailView(meal: meal, day: day, slot: slot)
+            }
+        case .planMeal(let day, let slot):
+            MealPickerSheet(day: day, slot: slot)
+        case .settings:
+            SettingsView()
+        case .guidance:
+            GuidanceLibraryView()
+        }
+    }
+}
