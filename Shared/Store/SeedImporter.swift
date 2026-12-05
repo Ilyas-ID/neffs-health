@@ -7,7 +7,7 @@ import SwiftData
 /// slug and refreshed in place; anything the user created, favourited or logged is left alone.
 enum SeedImporter {
     /// Raise this when the bundled JSON changes so existing installs pick up the new data.
-    static let seedVersion = 1
+    static let seedVersion = 2
     private static let versionKey = "seedVersion"
 
     static func importIfNeeded(into context: ModelContext, bundle: Bundle = .main, force: Bool = false) {
@@ -100,7 +100,11 @@ enum SeedImporter {
     // MARK: - Import
 
     private static func importFoods(into context: ModelContext, bundle: Bundle) throws -> [String: Food] {
-        let seeds: [SeedFood] = try load("foods", bundle: bundle)
+        // The hand-checked everyday foods first, then the wider UK composition tables
+        // (McCance and Widdowson's CoFID 2021); see docs/food-data.md.
+        let curated: [SeedFood] = try load("foods", bundle: bundle)
+        let composition: [SeedFood] = try load("foods-uk", bundle: bundle)
+        let seeds = curated + composition
         var bySlug = Dictionary(uniqueKeysWithValues: try context.fetch(FetchDescriptor<Food>()).map { ($0.slug, $0) })
         for seed in seeds {
             let category = FoodCategory(rawValue: seed.category ?? "") ?? .other

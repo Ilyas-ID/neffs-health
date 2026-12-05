@@ -82,8 +82,12 @@ private struct FoodPickerContent: View {
         if !recents.isEmpty {
             group("Recent", foods: Array(recents))
         }
+        // Browsing shows the everyday foods only; the wider UK tables are reached by searching.
+        Text("Search to find any of \(foods.count.formatted()) foods.")
+            .font(.footnote)
+            .foregroundStyle(.inkSecondary)
         ForEach(FoodCategory.allCases) { category in
-            let inCategory = foods.filter { $0.category == category }
+            let inCategory = foods.filter { $0.category == category && !$0.slug.hasPrefix("uk-") }
             if !inCategory.isEmpty {
                 group(category.title, foods: inCategory)
             }
