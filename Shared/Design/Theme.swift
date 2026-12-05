@@ -40,17 +40,6 @@ nonisolated enum AppTheme: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    var summary: String {
-        switch self {
-        case .evergreen: "Warm paper and deep green"
-        case .graphite: "Neutral greys, black and white"
-        case .cobalt: "Cool white and strong blue"
-        case .clay: "Cream and terracotta"
-        case .plum: "Soft lilac and aubergine"
-        case .volt: "Near black with a lime accent"
-        }
-    }
-
     var tokens: ThemeTokens {
         switch self {
         case .evergreen:
