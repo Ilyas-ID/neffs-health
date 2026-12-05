@@ -15,13 +15,27 @@ enum SchemaV1: VersionedSchema {
     }
 }
 
+/// Build 3 adds the health readings. No older model changes, so a version 1 store gains empty tables.
+enum SchemaV2: VersionedSchema {
+    static let versionIdentifier = Schema.Version(2, 0, 0)
+
+    static var models: [any PersistentModel.Type] {
+        SchemaV1.models + [
+            GlucoseReading.self, InsulinDose.self, BloodPressureReading.self,
+            BodyMeasurement.self, LabResult.self,
+        ]
+    }
+}
+
 /// The schema new stores are created with. Builds 1 and 2 shipped version 1, so every later version
 /// must reach this one from `SchemaV1` through `AppMigrationPlan`.
-typealias SchemaLatest = SchemaV1
+typealias SchemaLatest = SchemaV2
 
 enum AppMigrationPlan: SchemaMigrationPlan {
-    static var schemas: [any VersionedSchema.Type] { [SchemaV1.self] }
-    static var stages: [MigrationStage] { [] }
+    static var schemas: [any VersionedSchema.Type] { [SchemaV1.self, SchemaV2.self] }
+    static var stages: [MigrationStage] {
+        [.lightweight(fromVersion: SchemaV1.self, toVersion: SchemaV2.self)]
+    }
 }
 
 /// The app's single on-device database, shared with the widget extension through the App Group.
@@ -43,8 +57,9 @@ enum AppStore {
     /// `url` is nil. It throws instead of stopping the app, so tests can prove an older store still opens.
     static func openContainer(at url: URL?) throws -> ModelContainer {
         let schema = Schema(versionedSchema: SchemaLatest.self)
-        let configuration = url.map { ModelConfiguration(schema: schema, url: $0) }
-            ?? ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
+        // Health data stays on this device: the store is never synced to iCloud.
+        let configuration = url.map { ModelConfiguration(schema: schema, url: $0, cloudKitDatabase: .none) }
+            ?? ModelConfiguration(schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)
         return try ModelContainer(for: schema, migrationPlan: AppMigrationPlan.self, configurations: [configuration])
     }
 

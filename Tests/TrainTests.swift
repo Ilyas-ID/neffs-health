@@ -111,7 +111,7 @@ import Testing
         let folder = FileManager.default.temporaryDirectory.appending(path: "training-test-\(UUID())", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
-        let schema = Schema(versionedSchema: SchemaV1.self)
+        let schema = Schema(versionedSchema: SchemaLatest.self)
         let config = ModelConfiguration(schema: schema, url: folder.appending(path: "training.store"))
         let date = Date(timeIntervalSince1970: 1_700_000_000)
         let id: UUID
