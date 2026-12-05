@@ -40,9 +40,14 @@ final class NavigationRegressionTests: XCTestCase {
         let name = app.textFields["Name"]
         name.tap()
         name.typeText("Test bowl")
+        // With the on-screen keyboard up, Add ingredient sits behind it; close the keyboard as a person would.
+        // Both the keyboard's return key and the toolbar button are called Done; either closes the keyboard.
+        let done = app.buttons["Done"].firstMatch
+        if done.waitForExistence(timeout: 2) { done.tap() }
         app.buttons["Add ingredient"].tap()
 
-        let search = app.searchFields.firstMatch
+        // The Meals tab's own search field stays in the hierarchy behind the sheet, so ask for the picker's.
+        let search = app.searchFields["Search foods"]
         XCTAssertTrue(search.waitForExistence(timeout: 5))
         search.tap()
         search.typeText("granola")
