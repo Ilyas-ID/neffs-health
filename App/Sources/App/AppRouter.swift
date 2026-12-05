@@ -83,6 +83,8 @@ final class AppRouter {
             tab = .meals
         case "progress":
             tab = .progress
+        case "today":
+            showTodayFromWidget()
         default:
             tab = .today
         }

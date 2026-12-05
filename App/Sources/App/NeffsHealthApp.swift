@@ -21,8 +21,9 @@ struct NeffsHealthApp: App {
                 .tint(.brand)
                 .onOpenURL { router.open($0) }
                 .onReceive(NotificationCenter.default.publisher(for: ModelContext.didSave)) { _ in
-                    // Keep home-screen widgets in step with every saved change.
+                    // Keep widgets and Control Centre controls in step with every saved change.
                     WidgetCenter.shared.reloadAllTimelines()
+                    ControlCenter.shared.reloadAllControls()
                 }
         }
         .modelContainer(AppStore.shared)
