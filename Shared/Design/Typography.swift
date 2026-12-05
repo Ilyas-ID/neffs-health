@@ -64,10 +64,9 @@ nonisolated enum Format {
         case .lb:
             return "\((kg * 2.20462).formatted(.number.precision(.fractionLength(1)))) lb"
         case .stone:
-            let pounds = kg * 2.20462
-            let stone = Int(pounds / 14)
-            let remainder = pounds - Double(stone * 14)
-            return "\(stone) st \(remainder.formatted(.number.precision(.fractionLength(0)))) lb"
+            // Round to whole pounds first so 13.6 lb carries into the next stone, never "14 lb".
+            let pounds = Int((kg * 2.20462).rounded())
+            return "\(pounds / 14) st \(pounds % 14) lb"
         }
     }
 
