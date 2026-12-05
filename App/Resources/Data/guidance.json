@@ -1,0 +1,483 @@
+{
+  "defaults": {
+    "kcal": 2900,
+    "proteinG": 160,
+    "carbsG": 360,
+    "fatG": 90,
+    "fibreG": 30,
+    "waterMl": 2500,
+    "weeklyGymSessions": 3
+  },
+  "insights": [
+    {
+      "id": "energy-target-is-an-estimate",
+      "topic": "energy",
+      "title": "Your calorie target is an estimate",
+      "body": "Your target comes from a standard formula using your height, weight and activity. Formulas like this can be 10% or more out for an individual, so treat it as a starting point. After two to three weeks of logging, your own data gives a better answer.",
+      "evidence": "well-supported",
+      "sourceTitle": "Frankenfield et al. 2005, Comparison of predictive equations for resting metabolic rate (systematic review)",
+      "sourceURL": "https://pubmed.ncbi.nlm.nih.gov/15883556/"
+    },
+    {
+      "id": "maintenance-from-your-trend",
+      "topic": "energy",
+      "title": "How maintenance is worked out",
+      "body": "Maintenance is your average intake minus what your weight trend explains. Roughly 7,700 kcal equals a kilo of body weight, though that figure is less exact for lean people. Expect a range rather than one precise number.",
+      "evidence": "mixed",
+      "sourceTitle": "Hall 2008, What is the required energy deficit per unit weight loss?",
+      "sourceURL": "https://pubmed.ncbi.nlm.nih.gov/17848938/"
+    },
+    {
+      "id": "small-surplus-is-enough",
+      "topic": "energy",
+      "title": "A small surplus is enough",
+      "body": "In a trial of trained lifters, gaining weight faster mostly added fat rather than extra muscle or strength. Around 150–300 kcal above maintenance is a sensible place to start if you want to stay lean.",
+      "evidence": "mixed",
+      "sourceTitle": "Helms et al. 2023, Effect of small and large energy surpluses on strength, muscle and skinfold thickness",
+      "sourceURL": "https://pubmed.ncbi.nlm.nih.gov/37914977/"
+    },
+    {
+      "id": "slow-gain-keeps-you-lean",
+      "topic": "weight",
+      "title": "Slow gain keeps you lean",
+      "body": "Aim to gain about 0.5–1% of your body weight a month. Published guidance for newer lifters allows 0.25–0.5% a week, and staying at or below the bottom of that range helps limit fat gain.",
+      "evidence": "mixed",
+      "sourceTitle": "Iraki et al. 2019, Nutrition recommendations for bodybuilders in the off-season",
+      "sourceURL": "https://pubmed.ncbi.nlm.nih.gov/31247944/"
+    },
+    {
+      "id": "carbs-fuel-training",
+      "topic": "energy",
+      "title": "Carbs fuel your training",
+      "body": "UK dietitians suggest 3–5 g of carbohydrate per kilo of body weight a day for people training a few times a week, and more for heavier training. Wholegrains, oats, potatoes, rice, fruit and pulses also help with fibre.",
+      "evidence": "well-supported",
+      "sourceTitle": "British Dietetic Association, Sport and exercise nutrition",
+      "sourceURL": "https://www.bda.uk.com/resource/sport-exercise-nutrition.html"
+    },
+    {
+      "id": "dont-cut-fat-too-low",
+      "topic": "energy",
+      "title": "Don't cut fat too low",
+      "body": "Aim for at least a fifth of your calories from fat, mostly from oily fish, olive oil, nuts, seeds and eggs. In a small group of studies, low-fat diets were linked with slightly lower testosterone in men.",
+      "evidence": "mixed",
+      "sourceTitle": "Whittaker and Wu 2021, Low-fat diets and testosterone in men (meta-analysis)",
+      "sourceURL": "https://pubmed.ncbi.nlm.nih.gov/33741447/"
+    },
+    {
+      "id": "free-sugars-30g",
+      "topic": "energy",
+      "title": "Keep free sugars modest",
+      "body": "UK advice is no more than 30 g of free sugars a day. That means sugar added to food and drinks, plus honey, syrups and fruit juice. Sugar in whole fruit and plain milk doesn't count.",
+      "evidence": "well-supported",
+      "sourceTitle": "NHS, Sugar: the facts",
+      "sourceURL": "https://www.nhs.uk/live-well/eat-well/food-types/how-does-sugar-in-our-diet-affect-our-health/"
+    },
+    {
+      "id": "saturated-fat-and-red-meat",
+      "topic": "energy",
+      "title": "Go easy on saturated fat",
+      "body": "The NHS suggests men have no more than 30 g of saturated fat a day, and that red and processed meat stays around 70 g a day. Chicken, fish, eggs, beans and lentils help you reach your protein target within both.",
+      "evidence": "well-supported",
+      "sourceTitle": "NHS, Facts about fat",
+      "sourceURL": "https://www.nhs.uk/live-well/eat-well/food-types/different-fats-nutrition/"
+    },
+    {
+      "id": "protein-daily-target",
+      "topic": "protein",
+      "title": "Protein: around 160 g a day",
+      "body": "Research on people who lift finds muscle gain levels off at about 1.6 g of protein per kilo a day, with 2.2 g as a sensible upper target. For you that is roughly 130–180 g, so 160 g is comfortably enough.",
+      "evidence": "well-supported",
+      "sourceTitle": "Morton et al. 2018, Protein supplementation and resistance training (meta-analysis)",
+      "sourceURL": "https://pubmed.ncbi.nlm.nih.gov/28698222/"
+    },
+    {
+      "id": "protein-across-meals",
+      "topic": "protein",
+      "title": "Spread protein across meals",
+      "body": "Three or four meals with roughly 30–45 g of protein each is a simple pattern that works well. Think of it as a helpful habit, not a rule. Your total for the day matters most.",
+      "evidence": "mixed",
+      "sourceTitle": "Schoenfeld and Aragon 2018, How much protein can the body use in a single meal?",
+      "sourceURL": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5828430/"
+    },
+    {
+      "id": "protein-safety",
+      "topic": "protein",
+      "title": "Is higher protein safe?",
+      "body": "In healthy adults, trials have found no harm to kidney function from higher-protein diets. If you have kidney disease or another medical condition, follow your clinician's advice on protein instead.",
+      "evidence": "well-supported",
+      "sourceTitle": "Devries et al. 2018, Kidney function and higher-protein diets in healthy adults (meta-analysis)",
+      "sourceURL": "https://pubmed.ncbi.nlm.nih.gov/30383278/"
+    },
+    {
+      "id": "fibre-30g",
+      "topic": "fibre",
+      "title": "30 g of fibre a day",
+      "body": "UK guidance for adults is 30 g of fibre a day. Wholegrain bread and cereals, oats, beans, lentils, vegetables, fruit, nuts and seeds all add up, so build them into most meals.",
+      "evidence": "well-supported",
+      "sourceTitle": "UK Government Dietary Recommendations (2016)",
+      "sourceURL": "https://assets.publishing.service.gov.uk/government/uploads/system/uploads/attachment_data/file/618167/government_dietary_recommendations.pdf"
+    },
+    {
+      "id": "five-a-day",
+      "topic": "fibre",
+      "title": "Five a day, 80 g each",
+      "body": "Aim for at least five portions of fruit and vegetables a day. One portion is 80 g. Variety matters, so mix colours and types across the week.",
+      "evidence": "well-supported",
+      "sourceTitle": "NHS, Why 5 A Day?",
+      "sourceURL": "https://www.nhs.uk/live-well/eat-well/5-a-day/why-5-a-day/"
+    },
+    {
+      "id": "fish-twice-a-week",
+      "topic": "micronutrients",
+      "title": "Fish twice a week",
+      "body": "The NHS recommends at least two portions of fish a week, one of them oily, such as salmon, mackerel or sardines. A portion is about 140 g. Oily fish provides omega-3 fats and vitamin D.",
+      "evidence": "well-supported",
+      "sourceTitle": "NHS, Fish and shellfish",
+      "sourceURL": "https://www.nhs.uk/live-well/eat-well/food-types/fish-and-shellfish-nutrition/"
+    },
+    {
+      "id": "vitamin-d-in-winter",
+      "topic": "micronutrients",
+      "title": "Vitamin D in autumn and winter",
+      "body": "UK advice is that everyone should consider a daily 10 microgram vitamin D supplement in autumn and winter. Some people are advised to take it all year round. Don't take more than 100 micrograms a day.",
+      "evidence": "well-supported",
+      "sourceTitle": "NHS, Vitamin D",
+      "sourceURL": "https://www.nhs.uk/conditions/vitamins-and-minerals/vitamin-d/"
+    },
+    {
+      "id": "salt-under-6g",
+      "topic": "micronutrients",
+      "title": "Salt: no more than 6 g a day",
+      "body": "Adults are advised to have no more than 6 g of salt a day, about one level teaspoon. Check the labels on packaged foods and go for green or amber where you can.",
+      "evidence": "well-supported",
+      "sourceTitle": "NHS, Salt in your diet",
+      "sourceURL": "https://www.nhs.uk/live-well/eat-well/food-types/salt-in-your-diet/"
+    },
+    {
+      "id": "iron-food-first",
+      "topic": "micronutrients",
+      "title": "Iron: food first",
+      "body": "Men need about 8.7 mg of iron a day, which a varied diet with meat, beans, nuts and fortified cereals should cover. There's no need for an iron supplement unless a clinician has advised one.",
+      "evidence": "well-supported",
+      "sourceTitle": "NHS, Iron",
+      "sourceURL": "https://www.nhs.uk/conditions/vitamins-and-minerals/iron/"
+    },
+    {
+      "id": "omega-3-supplements",
+      "topic": "micronutrients",
+      "title": "Do you need fish oil?",
+      "body": "If you eat oily fish each week, probably not. UK dietitians don't recommend omega-3 supplements for the general population. If you choose one, look for about 450 mg of EPA and DHA a day, and check whether the capsule contains gelatine.",
+      "evidence": "mixed",
+      "sourceTitle": "British Dietetic Association, Omega-3",
+      "sourceURL": "https://www.bda.uk.com/resource/omega-3.html"
+    },
+    {
+      "id": "creatine-optional",
+      "topic": "micronutrients",
+      "title": "Creatine: optional, well studied",
+      "body": "Creatine monohydrate is one of the best-studied supplements. Sports nutrition reviews report better high-intensity performance and a good safety record in healthy people. A usual dose is 3–5 g a day. You can make good progress without it.",
+      "evidence": "well-supported",
+      "sourceTitle": "Kreider et al. 2017, ISSN position stand: creatine supplementation",
+      "sourceURL": "https://pubmed.ncbi.nlm.nih.gov/28615996/"
+    },
+    {
+      "id": "how-much-to-drink",
+      "topic": "hydration",
+      "title": "How much to drink",
+      "body": "About 2 litres of drinks a day suits most men, and you'll need more when you train or it's hot. Tea and coffee count. Pale straw-coloured urine is a good sign you're drinking enough.",
+      "evidence": "well-supported",
+      "sourceTitle": "British Dietetic Association, Fluid (water and drinks)",
+      "sourceURL": "https://www.bda.uk.com/resource/fluid-water-drinks.html"
+    },
+    {
+      "id": "caffeine-limits",
+      "topic": "hydration",
+      "title": "Caffeine: up to 400 mg a day",
+      "body": "European safety advice for healthy adults is up to 200 mg of caffeine in one go and up to 400 mg across the day. A cup of filter coffee has about 90 mg and an espresso about 80 mg.",
+      "evidence": "well-supported",
+      "sourceTitle": "European Food Safety Authority, Caffeine",
+      "sourceURL": "https://www.efsa.europa.eu/en/topics/topic/caffeine"
+    },
+    {
+      "id": "coffee-and-sleep",
+      "topic": "sleep",
+      "title": "Give coffee time to clear",
+      "body": "Caffeine taken even six hours before bed can cut into your sleep. A review of studies suggests having your last coffee about nine hours before bedtime.",
+      "evidence": "well-supported",
+      "sourceTitle": "Gardiner et al. 2023, The effect of caffeine on subsequent sleep (meta-analysis)",
+      "sourceURL": "https://pubmed.ncbi.nlm.nih.gov/36870101/"
+    },
+    {
+      "id": "seven-hours-or-more",
+      "topic": "sleep",
+      "title": "Seven hours or more",
+      "body": "Sleep specialists recommend at least seven hours a night for adults. Treat sleep as part of your training plan rather than an optional extra.",
+      "evidence": "well-supported",
+      "sourceTitle": "American Academy of Sleep Medicine and Sleep Research Society consensus statement",
+      "sourceURL": "https://aasm.org/seven-or-more-hours-of-sleep-per-night-a-health-necessity-for-adults/"
+    },
+    {
+      "id": "short-sleep-and-muscle",
+      "topic": "sleep",
+      "title": "Short sleep works against muscle",
+      "body": "In a lab study, one night without sleep cut muscle protein synthesis by 18% and lowered testosterone. One bad night won't undo your progress, but regularly short sleep makes building muscle harder.",
+      "evidence": "mixed",
+      "sourceTitle": "Lamon et al. 2021, Acute sleep deprivation and muscle protein synthesis",
+      "sourceURL": "https://pubmed.ncbi.nlm.nih.gov/33400856/"
+    },
+    {
+      "id": "tired-days-are-hungrier",
+      "topic": "sleep",
+      "title": "Tired days are hungrier days",
+      "body": "Across trials, people ate about 385 kcal more a day when short of sleep, without burning any more. If your intake creeps up after late nights, that is a normal response and not a lack of willpower.",
+      "evidence": "well-supported",
+      "sourceTitle": "Al Khatib et al. 2017, Partial sleep deprivation and energy balance (meta-analysis)",
+      "sourceURL": "https://pubmed.ncbi.nlm.nih.gov/27804960/"
+    },
+    {
+      "id": "why-the-scale-jumps",
+      "topic": "weight",
+      "title": "Why the scale jumps around",
+      "body": "Day-to-day changes are mostly water, salt, stored carbohydrate and food still being digested, not fat or muscle. Studies show weight typically rises over the weekend and falls again during the week.",
+      "evidence": "well-supported",
+      "sourceTitle": "Orsama et al. 2014, Weight rhythms: weekends and weekdays",
+      "sourceURL": "https://pubmed.ncbi.nlm.nih.gov/24504358/"
+    },
+    {
+      "id": "follow-the-trend",
+      "topic": "weight",
+      "title": "Follow the trend, not the reading",
+      "body": "Your trend line smooths out daily noise: each new weigh-in moves the trend by a tenth of the difference. Judge your progress on how the trend moves over two to four weeks.",
+      "evidence": "well-supported",
+      "sourceTitle": "John Walker, The Hacker's Diet: Signal and Noise",
+      "sourceURL": "https://www.fourmilab.ch/hackdiet/e4/signalnoise.html"
+    },
+    {
+      "id": "ten-sets-a-week",
+      "topic": "training",
+      "title": "About 10 hard sets per muscle a week",
+      "body": "More weekly sets per muscle bring more growth, with diminishing returns. Around 10 hard sets per muscle group each week is a well-supported target for steady progress.",
+      "evidence": "well-supported",
+      "sourceTitle": "Schoenfeld et al. 2017, Weekly resistance training volume and muscle mass (meta-analysis)",
+      "sourceURL": "https://pubmed.ncbi.nlm.nih.gov/27433992/"
+    },
+    {
+      "id": "each-muscle-twice-a-week",
+      "topic": "training",
+      "title": "Train each muscle twice a week",
+      "body": "Working each muscle at least twice a week is a reliable default. When total weekly sets are the same, how you split them matters little, so three full-body sessions work well.",
+      "evidence": "well-supported",
+      "sourceTitle": "Schoenfeld et al. 2019, How many times per week should a muscle be trained? (meta-analysis)",
+      "sourceURL": "https://pubmed.ncbi.nlm.nih.gov/30558493/"
+    },
+    {
+      "id": "many-rep-ranges-work",
+      "topic": "training",
+      "title": "Many rep ranges build muscle",
+      "body": "Muscle grows across a wide range of weights as long as the sets are hard. Heavier sets are best for maximal strength. Doing most of your work between 6 and 15 reps is a practical middle ground.",
+      "evidence": "well-supported",
+      "sourceTitle": "Schoenfeld et al. 2017, Low- vs high-load resistance training (meta-analysis)",
+      "sourceURL": "https://pubmed.ncbi.nlm.nih.gov/28834797/"
+    },
+    {
+      "id": "stop-close-to-failure",
+      "topic": "training",
+      "title": "Finish sets close to failure",
+      "body": "You don't need to grind every set to failure. Research finds no clear advantage to it, though sets should still be hard. Stopping one to three reps short is a good balance.",
+      "evidence": "mixed",
+      "sourceTitle": "Refalo et al. 2023, Proximity-to-failure and muscle hypertrophy (meta-analysis)",
+      "sourceURL": "https://pubmed.ncbi.nlm.nih.gov/36334240/"
+    },
+    {
+      "id": "rest-between-sets",
+      "topic": "training",
+      "title": "Rest properly between sets",
+      "body": "Resting more than a minute between sets supports muscle growth, and two minutes or more helps strength on heavy lifts. There's no prize for rushing.",
+      "evidence": "mixed",
+      "sourceTitle": "Singer et al. 2024, Inter-set rest interval and muscle hypertrophy (meta-analysis)",
+      "sourceURL": "https://pubmed.ncbi.nlm.nih.gov/39205815/"
+    },
+    {
+      "id": "add-a-little-over-time",
+      "topic": "training",
+      "title": "Add a little over time",
+      "body": "Progress by adding reps or weight. A simple rule from sports medicine guidance: once you can do one or two reps more than your target, increase the load by 2–10%.",
+      "evidence": "well-supported",
+      "sourceTitle": "American College of Sports Medicine 2009, Progression models in resistance training",
+      "sourceURL": "https://pubmed.ncbi.nlm.nih.gov/19204579/"
+    },
+    {
+      "id": "estimated-max-is-a-guide",
+      "topic": "training",
+      "title": "Your estimated max is a guide",
+      "body": "Estimated one-rep max is worked out from the weight and reps of a hard set. It is most reliable for sets of 10 reps or fewer. Watch how it trends over time rather than testing a true max.",
+      "evidence": "mixed",
+      "sourceTitle": "Reynolds et al. 2006, Prediction of one repetition maximum strength",
+      "sourceURL": "https://pubmed.ncbi.nlm.nih.gov/16937972/"
+    },
+    {
+      "id": "keep-some-cardio",
+      "topic": "training",
+      "title": "Keep some cardio in the week",
+      "body": "The World Health Organization recommends at least 150 minutes of moderate activity a week alongside muscle strengthening. Your walking, football and boxing all count towards it.",
+      "evidence": "well-supported",
+      "sourceTitle": "World Health Organization, Physical activity fact sheet",
+      "sourceURL": "https://www.who.int/news-room/fact-sheets/detail/physical-activity"
+    }
+  ],
+  "huberman": [
+    {
+      "id": "morning-sunlight",
+      "title": "Morning sunlight",
+      "claim": "Get outside light within an hour of waking: about 10 minutes on a clear day and longer when it's cloudy.",
+      "verdict": "well-supported",
+      "why": "Light is the main signal that sets your body clock, and low daytime light is linked with poorer sleep and mood. The exact minutes are rules of thumb, not tested doses.",
+      "sourceTitle": "Burns et al. 2021, Time spent in outdoor light (UK Biobank)",
+      "sourceURL": "https://pubmed.ncbi.nlm.nih.gov/34488088/"
+    },
+    {
+      "id": "dim-light-at-night",
+      "title": "Dim light late at night",
+      "claim": "Avoid bright overhead lights between about 10 pm and 4 am.",
+      "verdict": "well-supported",
+      "why": "An expert consensus recommends bright light by day and dim light in the evening and at night to support sleep and the body clock.",
+      "sourceTitle": "Brown et al. 2022, Recommendations for daytime, evening and night-time indoor light exposure",
+      "sourceURL": "https://pubmed.ncbi.nlm.nih.gov/35298459/"
+    },
+    {
+      "id": "delay-morning-caffeine",
+      "title": "Delay caffeine 90–120 minutes",
+      "claim": "Wait 90 to 120 minutes after waking before your first caffeine, to avoid an afternoon crash.",
+      "verdict": "weak",
+      "why": "A sports nutrition review looked at this directly and found no sound basis for it. Have your coffee when it suits you.",
+      "sourceTitle": "Antonio et al. 2024, Common questions and misconceptions about caffeine supplementation",
+      "sourceURL": "https://pubmed.ncbi.nlm.nih.gov/38466174/"
+    },
+    {
+      "id": "caffeine-cut-off",
+      "title": "Caffeine cut-off before bed",
+      "claim": "Avoid caffeine in the 8 to 10 hours before bedtime.",
+      "verdict": "well-supported",
+      "why": "Pooled studies suggest a cup of coffee needs about nine hours to stop affecting total sleep time.",
+      "sourceTitle": "Gardiner et al. 2023, The effect of caffeine on subsequent sleep (meta-analysis)",
+      "sourceURL": "https://pubmed.ncbi.nlm.nih.gov/36870101/"
+    },
+    {
+      "id": "cold-exposure",
+      "title": "Deliberate cold exposure",
+      "claim": "About 11 minutes a week of uncomfortably cold water, split over two to four sessions, for mood, focus and metabolism.",
+      "verdict": "mixed",
+      "why": "A 2025 review found some benefit for stress, sleep and quality of life but not mood, from a few small trials. Ice baths soon after lifting can blunt muscle gains, which he also notes.",
+      "sourceTitle": "Cain et al. 2025, Effects of cold-water immersion on health and wellbeing (systematic review)",
+      "sourceURL": "https://pubmed.ncbi.nlm.nih.gov/39879231/"
+    },
+    {
+      "id": "time-restricted-eating",
+      "title": "Time-restricted eating",
+      "claim": "Eat within a six to eight hour window, avoiding food just after waking and before bed.",
+      "verdict": "mixed",
+      "why": "Trials find it works no better than ordinary calorie control, and one found a loss of lean mass. A short eating window also makes it harder to eat enough to build muscle.",
+      "sourceTitle": "Liu et al. 2022, Calorie restriction with or without time-restricted eating (NEJM)",
+      "sourceURL": "https://pubmed.ncbi.nlm.nih.gov/35443107/"
+    },
+    {
+      "id": "protein-early-in-the-day",
+      "title": "Protein early in the day",
+      "claim": "Eat protein before about 10 am to support muscle growth.",
+      "verdict": "weak",
+      "why": "This rests mainly on a mouse study with supporting observations in older adults. Human trials show total daily protein matters far more than timing.",
+      "sourceTitle": "Schoenfeld et al. 2013, The effect of protein timing on muscle strength and hypertrophy (meta-analysis)",
+      "sourceURL": "https://pubmed.ncbi.nlm.nih.gov/24299050/"
+    },
+    {
+      "id": "omega-3-epa",
+      "title": "High-dose omega-3 (EPA)",
+      "claim": "Take at least 1 g of EPA a day, mainly for mood.",
+      "verdict": "mixed",
+      "why": "EPA-rich supplements show a small benefit in people with depression, but the evidence is low certainty and there is little to show a mood benefit in healthy people. Oily fish twice a week is the UK advice.",
+      "sourceTitle": "Appleton et al. 2021, Omega-3 fatty acids for depression in adults (Cochrane review)",
+      "sourceURL": "https://pubmed.ncbi.nlm.nih.gov/34817851/"
+    },
+    {
+      "id": "creatine",
+      "title": "Creatine monohydrate",
+      "claim": "Take 5 g of creatine monohydrate a day.",
+      "verdict": "well-supported",
+      "why": "Well supported for high-intensity performance and safe in healthy people. Possible benefits for memory and thinking are less certain. It is optional.",
+      "sourceTitle": "Kreider et al. 2017, ISSN position stand: creatine supplementation",
+      "sourceURL": "https://pubmed.ncbi.nlm.nih.gov/28615996/"
+    },
+    {
+      "id": "electrolytes-and-sodium",
+      "title": "Electrolyte drinks and extra salt",
+      "claim": "Add salt or an electrolyte drink to water, especially in the morning and around training.",
+      "verdict": "preference",
+      "why": "The electrolyte brand he promotes is a podcast sponsor. Most adults already eat more salt than advised, and extra sodium only clearly helps during long, sweaty sessions.",
+      "sourceTitle": "World Health Organization, Sodium reduction fact sheet",
+      "sourceURL": "https://www.who.int/news-room/fact-sheets/detail/sodium-reduction"
+    },
+    {
+      "id": "nsdr-yoga-nidra",
+      "title": "NSDR and yoga nidra",
+      "claim": "Use 10 to 30 minute guided 'non-sleep deep rest' sessions to recover and recharge.",
+      "verdict": "mixed",
+      "why": "A small trial found yoga nidra improved sleep in people with insomnia, and reviews report less mild anxiety. Claims about restoring dopamine come from one brain-imaging study. It is free and harmless to try.",
+      "sourceTitle": "Pandi-Perumal et al. 2022, The origin and clinical relevance of yoga nidra",
+      "sourceURL": "https://pubmed.ncbi.nlm.nih.gov/35496325/"
+    },
+    {
+      "id": "zone-2-and-vo2max",
+      "title": "Zone 2 cardio plus hard intervals",
+      "claim": "Do plenty of easy 'zone 2' cardio each week plus some high-intensity work.",
+      "verdict": "well-supported",
+      "why": "Regular cardio and higher fitness are strongly linked with living longer. However, a 2025 review found no evidence that zone 2 is a uniquely effective intensity, so any cardio you'll keep doing is fine.",
+      "sourceTitle": "Storoschuk et al. 2025, Much ado about zone 2 (narrative review)",
+      "sourceURL": "https://pubmed.ncbi.nlm.nih.gov/40560504/"
+    },
+    {
+      "id": "avoiding-alcohol",
+      "title": "Avoiding alcohol",
+      "claim": "Even light to moderate drinking harms the brain and body, so drink little or nothing.",
+      "verdict": "well-supported",
+      "why": "Large studies find health risks rise from low levels of drinking, and the level that minimises health loss is zero.",
+      "sourceTitle": "GBD 2016 Alcohol Collaborators 2018, Alcohol use and burden for 195 countries (Lancet)",
+      "sourceURL": "https://pubmed.ncbi.nlm.nih.gov/30146330/"
+    },
+    {
+      "id": "ag1-greens-powder",
+      "title": "AG1 greens powder",
+      "claim": "Take a daily greens and multivitamin powder as nutritional insurance.",
+      "verdict": "preference",
+      "why": "AG1 is a long-standing podcast sponsor. Expert reviews find too little evidence that multivitamins prevent heart disease or cancer in healthy adults, and most people who eat a reasonable diet don't need one.",
+      "sourceTitle": "McGill Office for Science and Society 2024, You probably don't need that green AG1 smoothie",
+      "sourceURL": "https://www.mcgill.ca/oss/article/critical-thinking-health-and-nutrition/you-probably-dont-need-green-ag1-smoothie"
+    },
+    {
+      "id": "tongkat-ali",
+      "title": "Tongkat ali",
+      "claim": "Take tongkat ali daily to raise testosterone.",
+      "verdict": "weak",
+      "why": "A pooled analysis found higher testosterone in some small trials, and its authors say more research is needed. There is no evidence it helps build muscle, and it is sold by one of his commercial partners.",
+      "sourceTitle": "Leisegang et al. 2022, Eurycoma longifolia and serum testosterone (meta-analysis)",
+      "sourceURL": "https://pubmed.ncbi.nlm.nih.gov/36013514/"
+    },
+    {
+      "id": "fadogia-agrestis",
+      "title": "Fadogia agrestis",
+      "claim": "Take fadogia agrestis in cycles to raise testosterone.",
+      "verdict": "weak",
+      "why": "The evidence comes from rat studies, one of which reported harm to testicular function. No human trials were found. Best avoided.",
+      "sourceTitle": "Yakubu et al. 2008, Fadogia agrestis stem extract and rat testicular function",
+      "sourceURL": "https://pubmed.ncbi.nlm.nih.gov/18023305/"
+    },
+    {
+      "id": "sleep-supplement-stack",
+      "title": "Sleep supplement stack",
+      "claim": "Take magnesium threonate, apigenin and theanine 30 to 60 minutes before bed.",
+      "verdict": "weak",
+      "why": "Magnesium trials for sleep are low quality, theanine shows a small benefit, and apigenin has no direct sleep trials. The stack is sold by one of his commercial partners. Good sleep habits come first.",
+      "sourceTitle": "Mah and Pitre 2021, Oral magnesium supplementation for insomnia (meta-analysis)",
+      "sourceURL": "https://pubmed.ncbi.nlm.nih.gov/33865376/"
+    }
+  ]
+}
