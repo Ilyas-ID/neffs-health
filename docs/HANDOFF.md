@@ -33,24 +33,27 @@ Done once, on 5 Dec 2026:
 - Bundle IDs `health.neffs.app` and `health.neffs.app.widgets` are registered, with the App Group `group.health.neffs.app` assigned to both. The group was registered by an automatic-signing archive in Xcode, which is signed in to the team's Apple ID.
 - Both App Store distribution profiles ("Neffs Health AppStore" and "Neffs Health Widgets AppStore") were recreated afterwards and include the group.
 - A signed distribution IPA was exported with `tools/testflight.sh 1 --no-upload`: Apple Distribution certificate, both profiles, App Group present.
+- The App Store Connect app record "Neffs Health" exists (primary language English (UK), bundle ID `health.neffs.app`). It was made on the website, because the API refuses to create apps.
+- Build 1 (version 0.1.0) passed Apple's validation and was uploaded on 5 Dec 2026.
+- TestFlight has an internal group, "Me", holding the account holder, with automatic distribution on, so every uploaded build reaches the owner's TestFlight app once it has processed.
 
-One step is left, and it needs the App Store Connect website signed in as the account holder, because the API refuses to create apps: Apps > New App, iOS, name Neffs Health (or the nearest free name), primary language English (UK), bundle ID `health.neffs.app`, any SKU.
-
-Then, with `ASC_KEY_ID` and `ASC_ISSUER_ID` set for a team key in `~/.appstoreconnect/private_keys/`:
+To upload a build, with `ASC_KEY_ID` and `ASC_ISSUER_ID` set for a team key in `~/.appstoreconnect/private_keys/`:
 
 ```bash
-tools/testflight.sh 1                     # archive, export and upload build 1
+tools/testflight.sh 2                     # archive, export and upload the next build
 python3 tools/asc_provision.py app        # see the build processing
 python3 tools/asc_provision.py profiles   # only if a profile expires or a capability changes
 ```
 
 `tools/testflight.sh` signs the archive manually with the Apple Distribution certificate through a temporary xcconfig, so release builds do not depend on Xcode's account; simulator builds stay on automatic signing. Use a higher build number for each upload. The team ID lives only in the git-ignored `Config/Local.xcconfig`.
 
-A Release build warns that all interface orientations must be supported unless the app requires full screen. The app is iPhone-only and portrait, so this does not block an upload.
+The first upload was rejected (error 90474, portrait-only on iPad): XcodeGen's iOS preset sets `TARGETED_DEVICE_FAMILY` to "1,2" on every target, which overrides the project-level "1". Both the app and the widget extension now set "1" in their own settings, so the app is iPhone-only. The script runs Apple's validation before every upload, so a bundle problem like that one stops it before the upload starts.
+
+Both targets ship a `PrivacyInfo.xcprivacy`: no tracking, no data collected, and UserDefaults declared with reasons CA92.1 (the app's own settings) and 1C8F.1 (the App Group defaults shared with the widgets). Add to it if code starts using another required-reason API (file timestamps, system boot time, disk space or active keyboards).
 
 ## Open work, in order
 
-1. Finish TestFlight (above) and try the app on a phone, starting with the list under "Not seen on screen".
+1. Install build 1 from TestFlight and try the app on a phone, starting with the list under "Not seen on screen".
 2. The owner's typeface, theme and layout choice, then remove the unused fonts.
 3. The open review items listed under Status in `docs/review/round1.md`.
 4. Phase 2: health and diabetes.

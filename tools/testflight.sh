@@ -63,4 +63,6 @@ echo "Exported $IPA"
 
 [ "$UPLOAD" = "--no-upload" ] && exit 0
 : "${ASC_KEY_ID:?set ASC_KEY_ID}" "${ASC_ISSUER_ID:?set ASC_ISSUER_ID}"
+# Apple's validation catches bundle problems (such as error 90474, orientations) before the upload starts.
+xcrun altool --validate-app -f "$IPA" -t ios --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"
 xcrun altool --upload-app -f "$IPA" -t ios --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"
