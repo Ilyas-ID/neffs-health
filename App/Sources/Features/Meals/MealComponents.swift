@@ -87,6 +87,7 @@ struct MealThumbnail: View {
 /// A meal as a library card: the photograph leads, then the name and its nutrition line.
 struct MealCard: View {
     var meal: Meal
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.xs) {
@@ -108,7 +109,9 @@ struct MealCard: View {
                 Text(meal.name)
                     .font(.body.weight(.medium))
                     .foregroundStyle(.ink)
-                    .lineLimit(2)
+                    // The grid keeps two columns up to XXXL, so long names get a third line there
+                    // and run free once the grid is one full-width column.
+                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : (dynamicTypeSize >= .xLarge ? 3 : 2))
                     .multilineTextAlignment(.leading)
                 NutritionLine(nutrition: meal.nutrition)
             }
