@@ -18,7 +18,7 @@ struct TrainingCard: View {
                         .font(.sectionTitle)
                         .foregroundStyle(.ink)
                     Text(week.sessions > week.target
-                         ? "\(week.sessions) sessions this week, target met"
+                         ? "\(week.sessions) sessions this week, \(week.sessions - week.target) more than your target of \(week.target)"
                          : "\(week.sessions) of \(week.target) sessions this week")
                         .font(.subheadline)
                         .foregroundStyle(.inkSecondary)

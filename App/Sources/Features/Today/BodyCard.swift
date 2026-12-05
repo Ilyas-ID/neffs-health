@@ -32,10 +32,12 @@ struct BodyCard: View {
                         .font(.label)
                         .foregroundStyle(.inkSecondary)
                     if let latest = trend.last {
-                        Text(Format.bodyWeight(kg: latest.trend, unit: unit))
+                        // The headline is the latest weigh-in itself, so saving one visibly changes
+                        // it; the smoothed trend sits underneath.
+                        Text(Format.bodyWeight(kg: latest.weight, unit: unit))
                             .font(.metric)
                             .foregroundStyle(.ink)
-                            .contentTransition(.numericText(value: latest.trend))
+                            .contentTransition(.numericText(value: latest.weight))
                         Text(weightCaption)
                             .font(.footnote)
                             .foregroundStyle(.inkSecondary)
@@ -68,10 +70,12 @@ struct BodyCard: View {
     }
 
     private var weightCaption: String {
-        guard let rate = WeightTrend.weeklyRate(trend) else { return "Trend weight" }
-        if abs(rate) < 0.05 { return "Trend · holding steady" }
+        guard let latest = trend.last else { return "" }
+        let smoothed = "Trend \(Format.bodyWeight(kg: latest.trend, unit: unit))"
+        guard let rate = WeightTrend.weeklyRate(trend) else { return smoothed }
+        if abs(rate) < 0.05 { return "\(smoothed) · steady" }
         let amount = abs(rate).formatted(.number.precision(.fractionLength(1)))
-        return "Trend · \(rate > 0 ? "up" : "down") \(amount) kg a week"
+        return "\(smoothed) · \(rate > 0 ? "up" : "down") \(amount) kg a week"
     }
 
     private var water: some View {

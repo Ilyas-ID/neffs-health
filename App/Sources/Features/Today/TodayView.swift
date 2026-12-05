@@ -81,12 +81,17 @@ struct TodayView: View {
                 }
             }
         } label: {
+            // A solid brand circle with the theme's own on-brand colour, so the glyph keeps its
+            // contrast in every theme and appearance.
             Image(systemName: "plus")
                 .font(.title2.weight(.semibold))
-                .frame(width: 44, height: 44)
+                .foregroundStyle(.onBrand)
+                .frame(width: 58, height: 58)
+                .background(.brand, in: .circle)
+                .shadow(color: .black.opacity(0.18), radius: 12, y: 6)
+                .contentShape(.circle)
         }
-        .buttonStyle(.glassProminent)
-        .buttonBorderShape(.circle)
+        .buttonStyle(.plain)
         .padding(.trailing, Space.screen)
         .padding(.bottom, Space.s)
         .accessibilityLabel("Add")
