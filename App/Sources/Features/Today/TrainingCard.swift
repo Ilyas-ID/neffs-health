@@ -32,7 +32,9 @@ struct TrainingCard: View {
                     Text("Training")
                         .font(.sectionTitle)
                         .foregroundStyle(.ink)
-                    Text("\(sessions) of \(target) sessions this week")
+                    Text(sessions > target
+                         ? "\(sessions) sessions this week, target met"
+                         : "\(sessions) of \(target) sessions this week")
                         .font(.subheadline)
                         .foregroundStyle(.inkSecondary)
                         .contentTransition(.numericText(value: Double(sessions)))
