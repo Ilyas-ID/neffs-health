@@ -189,6 +189,35 @@ struct ProgressTests {
         #expect(ProgressSummary.change([points[0], points[3]], over: 7) == nil)
     }
 
+    @Test func todaysPartialDayIsExcludedFromAverages() {
+        let today = monday.addingDays(5)
+        let foods = [
+            ProgressFood(day: today.addingDays(-1), nutrition: Nutrition(kcal: 2400, protein: 150)),
+            ProgressFood(day: today.addingDays(-2), nutrition: Nutrition(kcal: 2000, protein: 130)),
+            ProgressFood(day: today, nutrition: Nutrition(kcal: 300, protein: 10))
+        ]
+        let window = ProgressDates.completedRange(days: 7, before: today)
+        let history = NutritionHistory(foods: foods, range: window, targets: Nutrition(kcal: 2200, protein: 140))
+        #expect(history.days.count == 2)
+        #expect(history.average.kcal == 2200)
+        #expect(history.energyDaysOnTarget == 2)
+        #expect(!window.contains(today.dayStart))
+    }
+
+    @Test func wellLoggedProteinUsesTheSameWindow() throws {
+        let today = monday.addingDays(5)
+        let foods = [
+            ProgressFood(day: today.addingDays(-1), nutrition: Nutrition(kcal: 2400, protein: 150)),
+            ProgressFood(day: today, nutrition: Nutrition(kcal: 3000, protein: 400))
+        ]
+        let protein = try #require(ProgressSummary.wellLoggedProtein(foods: foods, end: today, kcalTarget: 2200))
+        #expect(protein == 150)
+    }
+
+    @Test func ninetyDayWindowStartsNinetyDaysBack() {
+        #expect(ProgressDates.completedRange(days: 90, before: monday).lowerBound == monday.addingDays(-90))
+    }
+
     @Test func completedRangeEndsYesterday() {
         let r = ProgressDates.completedRange(days: 7, before: monday)
         #expect(r.upperBound == monday.addingDays(-1) && r.lowerBound == monday.addingDays(-7))

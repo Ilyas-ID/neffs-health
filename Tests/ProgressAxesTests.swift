@@ -3,7 +3,7 @@ import Testing
 @testable import NeffsHealth
 
 @Suite
-struct W1ProgressTests {
+struct ProgressAxesTests {
     private var calendar: Calendar {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "Europe/London")!
@@ -57,31 +57,5 @@ struct W1ProgressTests {
         #expect(one == [day(5)])
         let two = ProgressAxes.ticks(in: day(5)...day(6), calendar: calendar)
         #expect(two == [day(5), day(6)])
-    }
-
-    // progress#6: one completed-days window shared by every intake readout.
-    @Test func todaysPartialDayIsExcludedFromAverages() {
-        let today = day(5, month: 12)
-        let foods = [
-            ProgressFood(day: today.addingDays(-1), nutrition: Nutrition(kcal: 2400, protein: 150)),
-            ProgressFood(day: today.addingDays(-2), nutrition: Nutrition(kcal: 2000, protein: 130)),
-            ProgressFood(day: today, nutrition: Nutrition(kcal: 300, protein: 10))
-        ]
-        let window = ProgressDates.completedRange(days: 7, before: today)
-        let history = NutritionHistory(foods: foods, range: window, targets: Nutrition(kcal: 2200, protein: 140))
-        #expect(history.days.count == 2)
-        #expect(history.average.kcal == 2200)
-        #expect(history.energyDaysOnTarget == 2)
-        #expect(!window.contains(today.dayStart))
-    }
-
-    @Test func wellLoggedProteinUsesTheSameWindow() throws {
-        let today = day(5, month: 12)
-        let foods = [
-            ProgressFood(day: today.addingDays(-1), nutrition: Nutrition(kcal: 2400, protein: 150)),
-            ProgressFood(day: today, nutrition: Nutrition(kcal: 3000, protein: 400))
-        ]
-        let protein = try #require(ProgressSummary.wellLoggedProtein(foods: foods, end: today, kcalTarget: 2200))
-        #expect(protein == 150)
     }
 }

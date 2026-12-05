@@ -36,7 +36,7 @@ private struct ProgressContent: View {
 
     init(today: Date) {
         self.today = today
-        let start = today.addingDays(-89)
+        let start = ProgressDates.completedRange(days: 90, before: today).lowerBound // the longest Nutrition range; keep in step with RangeChips [7, 30, 90]
         _logs = Query(filter: #Predicate<FoodLog> { $0.day >= start && $0.day <= today }, sort: \.loggedAt, order: .reverse)
         _weights = Query(filter: #Predicate<WeightEntry> { $0.day <= today }, sort: \.day)
         _workouts = Query(filter: #Predicate<Workout> { $0.day <= today }, sort: \.startedAt)
