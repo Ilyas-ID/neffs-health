@@ -47,7 +47,7 @@ nonisolated enum MealFilter: String, CaseIterable, Identifiable, Sendable {
         if let slot { return meal.slots.contains(slot) }
         switch self {
         case .highProtein: return MealLibrary.isHighProtein(meal.nutrition)
-        case .quick: return meal.prepMinutes > 0 && meal.prepMinutes <= 15
+        case .quick: return MealLibrary.isQuick(prepMinutes: meal.prepMinutes)
         case .vegetarian: return meal.tags.contains("vegetarian") || meal.tags.contains("vegan")
         case .fish: return meal.tags.contains("fish")
         case .mealPrep: return meal.tags.contains("mealPrep")
@@ -67,6 +67,23 @@ enum MealLibrary {
         if nutrition.protein >= 45 { return true }
         guard nutrition.kcal > 0, nutrition.protein >= 15 else { return false }
         return nutrition.protein * 4 / nutrition.kcal >= 0.27
+    }
+
+    /// Tags worked out from a meal's numbers each time they are needed, so an edit can never leave
+    /// them stale. They are never stored by the editor.
+    nonisolated static let derivedTags: Set<String> = ["highProtein", "quick"]
+
+    /// Quick means ready in a quarter of an hour; an unknown time (0) never counts.
+    nonisolated static func isQuick(prepMinutes: Int) -> Bool { (1...15).contains(prepMinutes) }
+
+    /// The tags to show and search on: "High protein" when the numbers earn it, the stored tags that
+    /// are not worked out from numbers, then "Quick" when the prep time earns it. Never repeats a tag,
+    /// and agrees with the library filters because it uses the same rules.
+    nonisolated static func displayTags(stored: [String], nutrition: Nutrition, prepMinutes: Int) -> [String] {
+        var result: [String] = isHighProtein(nutrition) ? ["highProtein"] : []
+        for tag in stored where !derivedTags.contains(tag) && !result.contains(tag) { result.append(tag) }
+        if isQuick(prepMinutes: prepMinutes) { result.append("quick") }
+        return result
     }
 
     /// The meals to show: never archived ones, narrowed by the filter and the search text, with
@@ -94,8 +111,8 @@ enum MealLibrary {
     /// and the names of the ingredients.
     static func searchText(for meal: Meal) -> String {
         var parts = [meal.name, meal.subtitle, meal.cuisine]
-        parts += meal.tags
-        parts += meal.tags.map(MealTag.title)
+        parts += meal.displayTags
+        parts += meal.displayTags.map(MealTag.title)
         parts += meal.slots.map(\.title)
         parts += meal.ingredients.map(\.name)
         return parts.joined(separator: " ")
@@ -132,6 +149,13 @@ enum MealLibrary {
 }
 
 /// Display names for the tags stored on meals.
+extension Meal {
+    /// The tags to show: see `MealLibrary.displayTags`.
+    var displayTags: [String] {
+        MealLibrary.displayTags(stored: tags, nutrition: nutrition, prepMinutes: prepMinutes)
+    }
+}
+
 nonisolated enum MealTag {
     static func title(for tag: String) -> String {
         switch tag {

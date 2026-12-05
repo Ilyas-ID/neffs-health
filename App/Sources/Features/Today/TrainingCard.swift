@@ -28,43 +28,60 @@ struct TrainingCard: View {
                 TodayWeekDots(week: week)
             }
 
-            if week.todays.isEmpty {
-                HStack(spacing: Space.s) {
-                    TodayCheckInButton(day: week.day, kind: .gym) {
-                        Label("I went to the gym", systemImage: "checkmark")
-                    }
-                    .buttonStyle(.primary)
+            let hasGym = week.todays.contains { $0.kind == .gym }
 
-                    Menu {
-                        TodayActivityChoices(day: week.day, includesGym: false)
-                    } label: {
-                        Image(systemName: "ellipsis")
-                            .font(.headline)
-                            .frame(width: 54, height: 54)
-                            .foregroundStyle(.ink)
-                            .background(.sunken, in: .circle)
+            ForEach(week.todays) { workout in
+                WorkoutSummaryRow(workout: workout)
+                    .contextMenu {
+                        TodayRemoveWorkoutButton(workout: workout)
                     }
-                    .accessibilityLabel("Log another activity")
-                }
-                Button {
-                    router.tab = .train
-                } label: {
-                    Label("Log sets and reps", systemImage: "list.bullet.clipboard")
-                        .font(.subheadline.weight(.medium))
+            }
+
+            if week.day.isAfterToday {
+                if week.todays.isEmpty {
+                    Text("You can log training on the day.")
+                        .font(.footnote)
+                        .foregroundStyle(.inkSecondary)
                 }
             } else {
-                ForEach(week.todays) { workout in
-                    WorkoutSummaryRow(workout: workout)
-                        .contextMenu {
-                            TodayRemoveWorkoutButton(workout: workout)
+                if !hasGym {
+                    // A walk or other non-gym activity must never hide the one-tap gym check-in.
+                    HStack(spacing: Space.s) {
+                        TodayCheckInButton(day: week.day, kind: .gym) {
+                            Label("I went to the gym", systemImage: "checkmark")
                         }
+                        .buttonStyle(.primary)
+
+                        Menu {
+                            TodayActivityChoices(day: week.day, includesGym: false)
+                        } label: {
+                            Image(systemName: "ellipsis")
+                                .font(.headline)
+                                .frame(width: 54, height: 54)
+                                .foregroundStyle(.ink)
+                                .background(.sunken, in: .circle)
+                        }
+                        .accessibilityLabel("Log another activity")
+                    }
                 }
                 if week.todays.allSatisfy({ !$0.isDetailed }) {
                     Button {
                         router.tab = .train
                     } label: {
-                        Label("Add sets and reps", systemImage: "plus")
+                        Label(hasGym ? "Add sets and reps" : "Log sets and reps",
+                              systemImage: hasGym ? "plus" : "list.bullet.clipboard")
                             .font(.subheadline.weight(.medium))
+                    }
+                }
+                if hasGym {
+                    // A check-in always inserts, so once there is a gym session the gym is left out
+                    // of this menu to avoid a duplicate tap.
+                    Menu {
+                        TodayActivityChoices(day: week.day, includesGym: false)
+                    } label: {
+                        Label("Log another activity", systemImage: "figure.run")
+                            .font(.subheadline.weight(.medium))
+                            .frame(minHeight: 44)
                     }
                 }
             }
@@ -119,11 +136,14 @@ struct WorkoutSummaryRow: View {
             if workout.isDetailed || workout.isInProgress { router.activeWorkout = workout } else { router.tab = .train }
         } label: {
             HStack(spacing: Space.s) {
+                // Only sessions that count towards training get the brand tile and tick; a walk is shown as
+                // the quieter activity it is, matching the timeline.
                 Image(systemName: workout.kind.symbol)
                     .font(.title3)
-                    .foregroundStyle(.onBrand)
+                    .foregroundStyle(workout.kind.countsAsTraining ? Color.onBrand : Color.inkSecondary)
                     .frame(width: 48, height: 48)
-                    .background(.brand, in: .rect(cornerRadius: 14, style: .continuous))
+                    .background(workout.kind.countsAsTraining ? Color.brand : Color.sunken,
+                                in: .rect(cornerRadius: 14, style: .continuous))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(workout.displayTitle)
                         .font(.body.weight(.medium))
@@ -133,9 +153,11 @@ struct WorkoutSummaryRow: View {
                         .foregroundStyle(.inkSecondary)
                 }
                 Spacer()
-                Image(systemName: "checkmark.circle.fill")
-                    .font(.title3)
-                    .foregroundStyle(.brand)
+                if workout.kind.countsAsTraining {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.title3)
+                        .foregroundStyle(.brand)
+                }
             }
             .contentShape(.rect)
         }
@@ -149,6 +171,7 @@ struct WorkoutSummaryRow: View {
             parts.append("\(workout.exercises.count) exercises")
             parts.append("\(workout.completedSets.count) sets")
         }
+        if !workout.kind.countsAsTraining { parts.append("Not counted towards training") }
         return parts.isEmpty ? "Done" : parts.joined(separator: " · ")
     }
 }

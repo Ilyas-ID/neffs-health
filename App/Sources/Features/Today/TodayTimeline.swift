@@ -9,7 +9,7 @@ struct TimelineMetrics: View {
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.m))
             : AnyLayout(HStackLayout(alignment: .top, spacing: Space.l))
         layout {
-            metric(value: Format.kcal(abs(summary.kcalRemaining)), label: summary.kcalRemaining < 0 ? "kcal over" : "kcal left",
+            metric(value: summary.energy.amount, label: summary.energy.label,
                    eaten: summary.eaten.kcal, target: summary.targets.kcal, color: .brand)
             metric(value: Format.grams(max(0, summary.proteinRemaining)), label: "g protein left",
                    eaten: summary.eaten.protein, target: summary.targets.protein, color: .protein)
@@ -44,7 +44,7 @@ struct TodayTimelineHeader: View {
         HStack(spacing: Space.s) {
             Text("Timeline").font(.sectionTitle).accessibilityAddTraits(.isHeader)
             Spacer(minLength: 0)
-            if !hasGym {
+            if !hasGym && !day.isAfterToday {
                 TodayCheckInButton(day: day, kind: .gym) {
                     Text("Log gym").font(.subheadline.weight(.medium)).frame(minHeight: 44)
                 }
@@ -56,7 +56,9 @@ struct TodayTimelineHeader: View {
                 }
                 Section {
                     Button("Plan meals", systemImage: "calendar") { router.tab = .meals }
-                    Menu("Log another activity", systemImage: "figure.run") { TodayActivityChoices(day: day) }
+                    if !day.isAfterToday {
+                        Menu("Log another activity", systemImage: "figure.run") { TodayActivityChoices(day: day) }
+                    }
                     Button("Log sets and reps", systemImage: "list.bullet.clipboard") { router.tab = .train }
                 }
             } label: {
@@ -143,8 +145,11 @@ struct TodayTimelineRows: View {
                          detail: "\(Format.water(ml: summary.waterMl)) of \(Format.water(ml: summary.waterTargetMl))")
             }
         case .empty(let slot, _):
-            Button { router.logFood(slot: slot, day: summary.day) } label: {
-                Label("Add \(slot.title.lowercased())", systemImage: "plus")
+            let future = summary.day.isAfterToday
+            Button {
+                if future { router.present(.planMeal(day: summary.day, slot: slot)) } else { router.logFood(slot: slot, day: summary.day) }
+            } label: {
+                Label("\(future ? "Plan" : "Add") \(slot.title.lowercased())", systemImage: "plus")
                     .font(.subheadline.weight(.medium)).foregroundStyle(.brand)
                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                     .contentShape(.rect)
@@ -188,11 +193,17 @@ struct TodayTimelineRows: View {
         case .weight:
             Button("Edit weight", systemImage: "pencil") { router.present(.weight(day: summary.day)) }
         case .water:
-            TodayWaterButton(day: summary.day) { Label("Add 250 ml", systemImage: "drop") }
-            if !swipe { TodayWaterOptions(day: summary.day) }
+            if !summary.day.isAfterToday {
+                TodayWaterButton(day: summary.day) { Label("Add 250 ml", systemImage: "drop") }
+                if !swipe { TodayWaterOptions(day: summary.day) }
+            }
         case .empty(let slot, _):
             if swipe {
-                Button("Add", systemImage: "plus") { router.logFood(slot: slot, day: summary.day) }
+                if summary.day.isAfterToday {
+                    Button("Plan", systemImage: "calendar.badge.plus") { router.present(.planMeal(day: summary.day, slot: slot)) }
+                } else {
+                    Button("Add", systemImage: "plus") { router.logFood(slot: slot, day: summary.day) }
+                }
             } else {
                 TodaySlotActions(day: summary.day, slot: slot)
             }

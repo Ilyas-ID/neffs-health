@@ -7,14 +7,16 @@ struct EnergyCard: View {
     var eaten: Nutrition
     var targets: Nutrition
 
-    private var remaining: Double { targets.kcal - eaten.kcal }
-    private var isOver: Bool { remaining < 0 }
+    // Small text-free ring used at accessibility sizes, where the figure moves beside it.
+    @ScaledMetric(relativeTo: .largeTitle) private var compactRingSize = 56.0
+
+    private var reading: EnergyReading { EnergyReading(eaten: eaten.kcal, target: targets.kcal) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.m) {
             if dynamicTypeSize.isAccessibilitySize {
-                VStack(spacing: Space.l) {
-                    ring
+                VStack(alignment: .leading, spacing: Space.l) {
+                    compactEnergy
                     macros
                 }
             } else {
@@ -35,31 +37,62 @@ struct EnergyCard: View {
         .card()
     }
 
-    private var ring: some View {
-        ZStack {
-            ProgressRing(
-                progress: targets.kcal > 0 ? eaten.kcal / targets.kcal : 0,
-                color: .brand,
-                lineWidth: 13,
-                overColor: .over
-            )
-            VStack(spacing: 0) {
-                Text(Format.kcal(abs(remaining)))
+    private func progressRing(lineWidth: CGFloat) -> some View {
+        ProgressRing(progress: reading.ringProgress, color: .brand, lineWidth: lineWidth, overColor: .over)
+    }
+
+    /// The figure and its label. On target the exact number is already in the footer, so the ring says so.
+    @ViewBuilder
+    private func figure(alignment: HorizontalAlignment) -> some View {
+        VStack(alignment: alignment, spacing: 0) {
+            if reading.status == .onTarget {
+                Image(systemName: "checkmark")
+                    .font(.title.weight(.semibold))
+                    .foregroundStyle(.brand)
+                    .accessibilityHidden(true)
+                Text("On target")
+                    .font(.footnote)
+                    .foregroundStyle(.inkSecondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+            } else {
+                Text(Format.kcal(abs(reading.remaining)))
                     .font(.metricLarge)
-                    .foregroundStyle(isOver ? Color.over : Color.ink)
-                    .contentTransition(.numericText(value: remaining))
+                    .foregroundStyle(reading.status == .over ? Color.over : Color.ink)
+                    .contentTransition(.numericText(value: reading.remaining))
                     .minimumScaleFactor(0.6)
                     .lineLimit(1)
-                Text(isOver ? "kcal over" : "kcal left")
+                Text(reading.status == .over ? "kcal over" : "kcal left")
                     .font(.footnote)
                     .foregroundStyle(.inkSecondary)
             }
-            .padding(.horizontal, 22)
+        }
+        .animation(.smooth, value: reading.status)
+    }
+
+    private var ring: some View {
+        ZStack {
+            progressRing(lineWidth: 13)
+            figure(alignment: .center)
+                .padding(.horizontal, 22)
         }
         .frame(width: 138, height: 138)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Energy")
-        .accessibilityValue("\(Format.kcal(abs(remaining))) kilocalories \(isOver ? "over" : "left") of \(Format.kcal(targets.kcal))")
+        .accessibilityValue(reading.spokenValue)
+    }
+
+    /// At accessibility sizes no text fits inside a ring, so a small ring sits beside the figure.
+    private var compactEnergy: some View {
+        HStack(spacing: Space.m) {
+            progressRing(lineWidth: 10)
+                .frame(width: compactRingSize, height: compactRingSize)
+            figure(alignment: .leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Energy")
+        .accessibilityValue(reading.spokenValue)
     }
 
     private var macros: some View {

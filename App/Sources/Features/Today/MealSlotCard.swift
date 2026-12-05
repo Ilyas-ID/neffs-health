@@ -32,7 +32,7 @@ struct MealSlotCard: View {
                     .font(.headline)
                     .foregroundStyle(.ink)
                 if isEmpty {
-                    Text("Nothing logged yet")
+                    Text(day.isAfterToday ? "Nothing planned yet" : "Nothing logged yet")
                         .font(.subheadline)
                         .foregroundStyle(.inkTertiary)
                 } else if !logs.isEmpty {

@@ -26,7 +26,7 @@ struct MealsView: View {
                     }
                 }
                 .navigationDestination(for: MealRoute.self) { route in
-                    MealDetailView(meal: route.meal, day: route.day, slot: route.slot, servings: route.servings)
+                    MealDetailView(meal: route.meal, day: route.day, slot: route.slot, servings: route.servings, plan: route.plan)
                         .environment(\.mealDetailStyle, MealDetailStyle(isPushed: true))
                         .mealZoom(id: route.zoomID, in: zoom)
                 }

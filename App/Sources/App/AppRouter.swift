@@ -26,6 +26,10 @@ enum AppSheet: Identifiable {
     case meal(Meal, day: Date, slot: MealSlot?)
     /// Choose a meal to plan for a day and slot.
     case planMeal(day: Date, slot: MealSlot)
+    /// Choose a meal to take the place of one already planned.
+    case swapMeal(PlannedMeal)
+    /// A planned meal's detail: the same page, with actions for that plan in place of log and plan.
+    case plannedMeal(PlannedMeal)
     case settings
     /// The library of evidence notes.
     case guidance
@@ -38,6 +42,8 @@ enum AppSheet: Identifiable {
         case .weight(let day): "weight-\(day.timeIntervalSinceReferenceDate)"
         case .meal(let meal, _, _): "meal-\(meal.slug)"
         case .planMeal(let day, let slot): "plan-\(day.timeIntervalSinceReferenceDate)-\(slot.rawValue)"
+        case .swapMeal(let planned): "swap-\(planned.persistentModelID.hashValue)"
+        case .plannedMeal(let plan): "planned-\(plan.persistentModelID.hashValue)"
         case .settings: "settings"
         case .guidance: "guidance"
         }

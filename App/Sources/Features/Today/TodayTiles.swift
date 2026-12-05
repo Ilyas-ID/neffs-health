@@ -21,14 +21,13 @@ struct TodayTiles: View {
             row {
                 tile("Calories") {
                     HStack(spacing: Space.xs) {
-                        ProgressRing(progress: summary.targets.kcal > 0 ? eaten.kcal / summary.targets.kcal : 0,
-                                     lineWidth: 4, overColor: .over)
+                        ProgressRing(progress: summary.energy.ringProgress, lineWidth: 4, overColor: .over)
                             .frame(width: Space.xl, height: Space.xl)
                             .accessibilityHidden(true)
-                        metric(Format.kcal(abs(summary.kcalRemaining)))
-                            .foregroundStyle(summary.kcalRemaining < 0 ? Color.over : Color.ink)
+                        metric(summary.energy.amount)
+                            .foregroundStyle(summary.energy.status == .over ? Color.over : Color.ink)
                     }
-                    subtitle(summary.kcalRemaining < 0 ? "kcal over" : "kcal left")
+                    subtitle(summary.energy.label)
                 }
                 tile("Protein") {
                     metric("\(Format.grams(eaten.protein)) g")
@@ -157,7 +156,7 @@ private struct TileMealSlot: View {
                         }
                         VStack(alignment: .leading, spacing: Space.xxs) {
                             Text(slot.title).font(.headline)
-                            Text(names.isEmpty ? "Nothing logged yet" : names)
+                            Text(names.isEmpty ? (day.isAfterToday ? "Nothing planned yet" : "Nothing logged yet") : names)
                                 .font(.subheadline).foregroundStyle(.inkSecondary)
                                 .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
                             if !logs.isEmpty || !planned.isEmpty {
@@ -182,8 +181,13 @@ private struct TileMealSlot: View {
             }
             if expanded {
                 if logs.isEmpty && planned.isEmpty {
-                    Button("Log \(slot.title.lowercased())") { router.logFood(slot: slot, day: day) }
-                        .frame(minHeight: 44)
+                    if day.isAfterToday {
+                        Button("Plan \(slot.title.lowercased())") { router.present(.planMeal(day: day, slot: slot)) }
+                            .frame(minHeight: 44)
+                    } else {
+                        Button("Log \(slot.title.lowercased())") { router.logFood(slot: slot, day: day) }
+                            .frame(minHeight: 44)
+                    }
                 } else {
                     TodaySlotEntries(logs: logs, planned: planned)
                 }

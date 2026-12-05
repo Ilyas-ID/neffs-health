@@ -28,10 +28,13 @@ struct MealDraft: Equatable {
     var photo: Data?
     var ingredients: [Ingredient] = []
     var steps: [Step] = []
-    // Carried through from the meal a draft was made from; the editor does not change them.
+    // Carried through from the meal a draft was made from. `keptTags` drops the tags an edit may have
+    // made untrue when it is saved.
     var imageName: String?
     var tags: [String] = []
     var cuisine = ""
+    /// The foods in the meal the draft was made from, used to judge which tags still hold.
+    private(set) var sourceFoodSlugs: Set<String> = []
 
     init() {}
 
@@ -50,6 +53,25 @@ struct MealDraft: Equatable {
         imageName = meal.imageName
         tags = meal.tags
         cuisine = meal.cuisine
+        sourceFoodSlugs = Set(ingredients.map(\.food.slug))
+    }
+
+    /// Stored tags that still hold after the edit. High protein and quick are never stored, because
+    /// they are worked out when shown. Tags that depend on the ingredients are dropped when the
+    /// ingredients change in a way that could make them untrue: a missing chip is harmless, a wrong
+    /// "Vegetarian" is not.
+    var keptTags: [String] {
+        let foods = Set(ingredients.map(\.food.slug))
+        let nothingAdded = foods.isSubset(of: sourceFoodSlugs)
+        let sameFoods = foods == sourceFoodSlugs
+        return tags.filter { tag in
+            if MealLibrary.derivedTags.contains(tag) { return false }
+            switch tag {
+            case "vegetarian", "vegan": return nothingAdded
+            case "fish", "highFibre": return sameFoods
+            default: return true
+            }
+        }
     }
 
     /// Totals for one serving.
@@ -88,7 +110,7 @@ struct MealDraft: Equatable {
         meal.prepMinutes = prepMinutes
         meal.photo = photo
         meal.imageName = imageName
-        meal.tags = tags
+        meal.tags = keptTags
         meal.cuisine = cuisine
         meal.method = steps
             .map { $0.text.trimmingCharacters(in: .whitespacesAndNewlines) }

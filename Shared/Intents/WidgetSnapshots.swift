@@ -37,10 +37,12 @@ nonisolated struct TodayWidgetEntry: Sendable {
     let targets: Nutrition
     let gym: GymCheckInState
 
+    /// The same rule the app uses, so the widget never says "over" while the app says on target.
+    var energy: EnergyReading { EnergyReading(eaten: eaten.kcal, target: targets.kcal) }
     var kcalBalance: Double { (targets.kcal - eaten.kcal).rounded() }
-    var kcalAmount: String { Format.kcal(abs(kcalBalance)) }
-    var kcalLabel: String { kcalBalance < 0 ? "kcal over" : "kcal left" }
-    var energyFraction: Double { targets.kcal > 0 ? eaten.kcal / targets.kcal : 0 }
+    var kcalAmount: String { energy.amount }
+    var kcalLabel: String { energy.label }
+    var energyFraction: Double { energy.fraction }
 
     func gramsLeft(_ macro: Macro) -> Double {
         max(0, macro.value(in: targets) - macro.value(in: eaten))

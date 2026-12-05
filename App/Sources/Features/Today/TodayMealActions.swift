@@ -28,9 +28,11 @@ struct TodaySlotActions: View {
     let slot: MealSlot
 
     var body: some View {
-        Button("Search food", systemImage: "magnifyingglass") { router.logFood(slot: slot, day: day) }
-        Button("Snap a meal", systemImage: "camera") { router.present(.capture(day: day, slot: slot, mode: .camera)) }
-        Button("Describe a meal", systemImage: "text.bubble") { router.present(.capture(day: day, slot: slot, mode: .describe)) }
+        if !day.isAfterToday {
+            Button("Search food", systemImage: "magnifyingglass") { router.logFood(slot: slot, day: day) }
+            Button("Snap a meal", systemImage: "camera") { router.present(.capture(day: day, slot: slot, mode: .camera)) }
+            Button("Describe a meal", systemImage: "text.bubble") { router.present(.capture(day: day, slot: slot, mode: .describe)) }
+        }
         Button("Plan a meal", systemImage: "calendar.badge.plus") { router.present(.planMeal(day: day, slot: slot)) }
     }
 }
@@ -50,8 +52,11 @@ struct TodaySlotAddButton: View {
                 .foregroundStyle(.brand)
                 .background(.brandWash, in: .circle)
                 .frame(minWidth: 44, minHeight: 44)
-        } primaryAction: { router.logFood(slot: slot, day: day) }
-        .accessibilityLabel("Add to \(slot.title)")
+        } primaryAction: {
+            // A day that has not started can only be planned.
+            if day.isAfterToday { router.present(.planMeal(day: day, slot: slot)) } else { router.logFood(slot: slot, day: day) }
+        }
+        .accessibilityLabel(day.isAfterToday ? "Plan \(slot.title.lowercased())" : "Add to \(slot.title)")
     }
 }
 
@@ -93,8 +98,8 @@ struct TodayLogActions: View {
     var body: some View {
         Button("Edit", systemImage: "pencil") { router.present(.editLog(log)) }
         Button("Delete", systemImage: "trash", role: .destructive) {
-            context.delete(log)
-            context.saveQuietly()
+            // Through deleteLog so a plan that was logged as this entry goes back to planned.
+            withAnimation(.snappy) { context.deleteLog(log) }
             Haptics.tap()
         }
         .tint(.destructive)
@@ -113,11 +118,12 @@ struct TodayPlannedRow: View {
                 ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.xs))
                 : AnyLayout(HStackLayout(spacing: Space.s))
             layout {
-                Button { router.present(.meal(meal, day: plan.day, slot: plan.slot)) } label: {
+                Button { router.present(.plannedMeal(plan)) } label: {
                     MealRow(image: MealImage(meal: meal), title: meal.name, nutrition: plan.nutrition,
                             caption: caption, isPlanned: true)
                 }
                 .buttonStyle(.plain)
+                .accessibilityHint("Shows the meal and its plan")
                 TodayLogPlanButton(plan: plan)
             }
         }
@@ -129,20 +135,23 @@ struct TodayLogPlanButton: View {
     let plan: PlannedMeal
 
     var body: some View {
-        Button {
-            withAnimation(.smooth) { _ = context.markEaten(plan) }
-            Haptics.success()
-        } label: {
-            Text("Log")
-                .font(.subheadline.weight(.semibold))
-                .padding(.horizontal, Space.m)
-                .frame(minHeight: 40)
-                .foregroundStyle(.brand)
-                .background(.brandWash, in: .capsule)
-                .frame(minHeight: 44)
+        // You cannot mark a meal eaten before its day.
+        if !plan.day.isAfterToday {
+            Button {
+                withAnimation(.smooth) { _ = context.logPlanned(plan) }
+                Haptics.success()
+            } label: {
+                Text("Log")
+                    .font(.subheadline.weight(.semibold))
+                    .padding(.horizontal, Space.m)
+                    .frame(minHeight: 40)
+                    .foregroundStyle(.brand)
+                    .background(.brandWash, in: .capsule)
+                    .frame(minHeight: 44)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Log \(plan.meal?.name ?? "planned meal")")
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Log \(plan.meal?.name ?? "planned meal")")
     }
 }
 
@@ -161,24 +170,12 @@ struct TodayRemovePlanButton: View {
 }
 
 struct TodayPlanActions: View {
-    @Environment(\.modelContext) private var context
-    @Query(filter: #Predicate<Meal> { !$0.isArchived }, sort: \Meal.name) private var meals: [Meal]
+    @Environment(AppRouter.self) private var router
     let plan: PlannedMeal
 
     var body: some View {
-        let alternatives = meals.filter { $0 != plan.meal }
-        if !alternatives.isEmpty {
-            Menu("Swap", systemImage: "arrow.triangle.2.circlepath") {
-                ForEach(alternatives) { meal in
-                    Button(meal.name) {
-                        // Keep the original slot, portions and order until a replacement is chosen.
-                        plan.meal = meal
-                        context.saveQuietly()
-                        Haptics.tap()
-                    }
-                }
-            }
-        }
+        // The same picker as the Meals tab: right for the slot, best fits first, nutrition on every row.
+        Button("Swap", systemImage: "arrow.triangle.2.circlepath") { router.present(.swapMeal(plan)) }
         TodayRemovePlanButton(plan: plan)
     }
 }

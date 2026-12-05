@@ -99,16 +99,18 @@ struct BodyCard: View {
                 }
                 ProgressBar(progress: waterTargetMl > 0 ? Double(waterMl) / Double(waterTargetMl) : 0, color: .water)
             }
-            TodayWaterButton(day: day) {
-                Image(systemName: "plus")
-                    .font(.body.weight(.semibold))
-                    .frame(width: 40, height: 40)
-                    .foregroundStyle(Color.water)
-                    .background(Color.water.opacity(0.16), in: .circle)
-                    .frame(minWidth: 44, minHeight: 44)
+            if !day.isAfterToday {
+                TodayWaterButton(day: day) {
+                    Image(systemName: "plus")
+                        .font(.body.weight(.semibold))
+                        .frame(width: 40, height: 40)
+                        .foregroundStyle(Color.water)
+                        .background(Color.water.opacity(0.16), in: .circle)
+                        .frame(minWidth: 44, minHeight: 44)
+                }
+                .contextMenu { TodayWaterOptions(day: day) }
+                .accessibilityLabel("Add 250 millilitres of water")
             }
-            .contextMenu { TodayWaterOptions(day: day) }
-            .accessibilityLabel("Add 250 millilitres of water")
         }
         .card()
     }

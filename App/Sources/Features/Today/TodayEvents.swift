@@ -13,6 +13,11 @@ nonisolated extension MealSlot {
     }
 }
 
+nonisolated extension Date {
+    /// A day that has not started yet: it can be planned, but there is nothing to log on it.
+    var isAfterToday: Bool { dayStart > Date.now.dayStart }
+}
+
 enum TodayMealItem: Identifiable {
     case logged(FoodLog), planned(PlannedMeal)
 
@@ -38,7 +43,8 @@ enum TodayMealItem: Identifiable {
     }
 
     static func ordered(logs: [FoodLog], plans: [PlannedMeal]) -> [Self] {
-        let pending = plans.filter { !$0.isEaten && $0.meal != nil }
+        let ids = Set(logs.map(\.persistentModelID))
+        let pending = plans.filter { $0.isOpen(given: ids) }
         return (logs.map(Self.logged) + pending.map(Self.planned)).sorted { $0.time < $1.time }
     }
 }

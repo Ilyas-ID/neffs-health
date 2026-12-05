@@ -5,6 +5,7 @@ import SwiftUI
 /// the whole day, and can be dismissed until tomorrow.
 struct DailyInsightCard: View {
     @Environment(AppRouter.self) private var router
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var day: Date
 
@@ -71,12 +72,17 @@ struct DailyInsightCard: View {
                         .font(.subheadline)
                         .foregroundStyle(.inkSecondary)
                         .multilineTextAlignment(.leading)
-                        .lineLimit(4)
+                        // The note is the point of the card, so it is shown whole at every size.
                         .fixedSize(horizontal: false, vertical: true)
-                    HStack {
+                    // At accessibility sizes the badge gets the full row, so it wraps at the word space
+                    // and never hyphenates beside "Why".
+                    let footer = typeSize.isAccessibilitySize
+                        ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.xs))
+                        : AnyLayout(HStackLayout(spacing: Space.s))
+                    footer {
                         EvidenceBadge(grade: insight.evidence)
-                        Spacer(minLength: Space.s)
-                        HStack(spacing: 4) {
+                        if !typeSize.isAccessibilitySize { Spacer(minLength: Space.s) }
+                        HStack(spacing: Space.xxs) {
                             Text("Why")
                             Image(systemName: "chevron.right").imageScale(.small)
                         }

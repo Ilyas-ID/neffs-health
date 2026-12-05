@@ -18,7 +18,12 @@ struct MealEditorView: View {
     @State private var isAddingIngredient = false
     @State private var isConfirmingDiscard = false
     @State private var editMode: EditMode = .inactive
-    @FocusState private var focusedStep: UUID?
+    @FocusState private var focus: EditorField?
+
+    /// Where a row being typed into settles: the upper part of the form, clear of the keyboard and of
+    /// the floating Done key that iOS 26 draws over the trailing edge just above it. High enough to work
+    /// whether or not the keyboard has finished rising when focus moves.
+    private static let focusedRowAnchor = UnitPoint(x: 0.5, y: 0.3)
 
     init(request: MealEditorRequest, onSave: @escaping (Meal) -> Void = { _ in }) {
         self.request = request
@@ -45,6 +50,7 @@ struct MealEditorView: View {
 
     var body: some View {
         NavigationStack {
+            ScrollViewReader { proxy in
             Form {
                 details
                 suits
@@ -58,6 +64,12 @@ struct MealEditorView: View {
             .environment(\.editMode, $editMode)
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
+            // One stable focus for the whole form: it can bring the row being edited into view and keep
+            // a single Done key, instead of each row owning its own.
+            .onChange(of: focus) { _, field in
+                guard let field else { return }
+                withAnimation(.snappy) { proxy.scrollTo(field.rowID, anchor: Self.focusedRowAnchor) }
+            }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel", systemImage: "xmark") {
@@ -71,9 +83,20 @@ struct MealEditorView: View {
                     }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Save", systemImage: "checkmark", action: save)
-                        .disabled(!draft.canSave)
+                    Button(action: save) {
+                        // The prominent fill is the brand colour, which is light in dark mode in every
+                        // theme, so the tick takes onBrand like every other brand-filled control.
+                        Label("Save", systemImage: "checkmark")
+                            .foregroundStyle(draft.canSave ? Color.onBrand : Color.inkTertiary)
+                    }
+                    .buttonStyle(.glassProminent)
+                    .disabled(!draft.canSave)
                 }
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Done") { focus = nil }
+                }
+            }
             }
         }
         // Unsaved work should not vanish on a stray swipe; with nothing changed the sheet swipes away.
@@ -191,7 +214,8 @@ struct MealEditorView: View {
                             .contentTransition(.numericText(value: ingredient.nutrition.kcal))
                     }
                     Spacer(minLength: Space.xs)
-                    GramsField(grams: $ingredient.grams, name: ingredient.food.name)
+                    GramsField(grams: $ingredient.grams, name: ingredient.food.name,
+                               focus: $focus, field: .grams(ingredient.id))
                 }
             }
             .onDelete { offsets in draft.ingredients.remove(atOffsets: offsets) }
@@ -254,7 +278,7 @@ struct MealEditorView: View {
                         .frame(minWidth: 20, alignment: .leading)
                     TextField("What to do", text: $step.text, axis: .vertical)
                         .foregroundStyle(.ink)
-                        .focused($focusedStep, equals: step.id)
+                        .focused($focus, equals: .step(step.id))
                 }
             }
             .onDelete { offsets in draft.steps.remove(atOffsets: offsets) }
@@ -263,7 +287,7 @@ struct MealEditorView: View {
             Button("Add step", systemImage: "plus") {
                 let step = MealDraft.Step()
                 withAnimation(.snappy) { draft.steps.append(step) }
-                focusedStep = step.id
+                focus = .step(step.id)
             }
         } header: {
             Text("Method")
@@ -288,11 +312,14 @@ private struct GramsField: View {
     @Binding var grams: Double
     var name: String
     @State private var text: String
-    @FocusState private var isFocused: Bool
+    var focus: FocusState<EditorField?>.Binding
+    let field: EditorField
 
-    init(grams: Binding<Double>, name: String) {
+    init(grams: Binding<Double>, name: String, focus: FocusState<EditorField?>.Binding, field: EditorField) {
         _grams = grams
         self.name = name
+        self.focus = focus
+        self.field = field
         _text = State(initialValue: Format.grams(grams.wrappedValue).replacingOccurrences(of: ",", with: ""))
     }
 
@@ -303,7 +330,7 @@ private struct GramsField: View {
                 .foregroundStyle(.ink)
                 .keyboardType(.decimalPad)
                 .multilineTextAlignment(.trailing)
-                .focused($isFocused)
+                .focused(focus, equals: field)
                 .frame(width: 64)
                 .padding(.vertical, 7)
                 .padding(.horizontal, Space.xs)
@@ -318,13 +345,18 @@ private struct GramsField: View {
             let value = Double(newValue.replacingOccurrences(of: ",", with: ".")) ?? 0
             if value != grams { grams = max(0, value) }
         }
-        .toolbar {
-            if isFocused {
-                ToolbarItemGroup(placement: .keyboard) {
-                    Spacer()
-                    Button("Done") { isFocused = false }
-                }
-            }
+    }
+}
+
+/// Which editor field has the keyboard, so one Done key serves every field and the form can bring
+/// that row into view.
+private enum EditorField: Hashable {
+    case grams(UUID)
+    case step(UUID)
+
+    var rowID: UUID {
+        switch self {
+        case .grams(let id), .step(let id): id
         }
     }
 }
