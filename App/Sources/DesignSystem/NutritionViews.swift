@@ -39,7 +39,7 @@ struct NutritionLine: View {
         // rows beside a thumbnail) the parts flow as a paragraph and wrap between amounts, so a
         // value is never cut to "66…".
         ViewThatFits(in: .horizontal) {
-            HStack(spacing: 6) {
+            HStack(spacing: Space.xs) {
                 Text(verbatim: "\(Format.kcal(nutrition.kcal)) kcal")
                     .foregroundStyle(.ink)
                 dot
@@ -90,7 +90,7 @@ struct MacroTriplet: View {
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
-            HStack(alignment: .top, spacing: Space.xs) {
+            EqualWidthColumns(spacing: Space.xs) {
                 ForEach(macros) { macro in
                     VStack(alignment: .leading, spacing: Space.xxs) {
                         label(macro)
@@ -114,12 +114,26 @@ struct MacroTriplet: View {
                     .accessibilityValue("\(Format.grams(macro.value(in: nutrition))) grams")
                 }
             }
+            // Last resort for very narrow cards: label above amount, so the label never truncates.
+            VStack(alignment: .leading, spacing: Space.s) {
+                ForEach(macros) { macro in
+                    VStack(alignment: .leading, spacing: Space.xxs) {
+                        label(macro)
+                        amount(macro)
+                    }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(macro.title)
+                    .accessibilityValue("\(Format.grams(macro.value(in: nutrition))) grams")
+                }
+            }
         }
     }
 
+    @ScaledMetric(relativeTo: .caption) private var dotSize: CGFloat = 7
+
     private func label(_ macro: Macro) -> some View {
-        HStack(spacing: 5) {
-            Circle().fill(macro.color).frame(width: 7, height: 7)
+        HStack(spacing: Space.xxs) {
+            Circle().fill(macro.color).frame(width: dotSize, height: dotSize)
             Text(macro.title)
                 .font(.caption)
                 .foregroundStyle(.inkSecondary)
@@ -130,7 +144,7 @@ struct MacroTriplet: View {
     // Number and unit are measured at full width, so a value such as 3.7 never wraps at the point.
     private func amount(_ macro: Macro) -> some View {
         let value = macro.value(in: nutrition)
-        return HStack(alignment: .firstTextBaseline, spacing: 2) {
+        return HStack(alignment: .firstTextBaseline, spacing: Space.xxs / 2) {
             Text(Format.grams(value))
                 .font(.metric)
                 .foregroundStyle(.ink)
@@ -168,5 +182,33 @@ struct MacroSplitBar: View {
         Rectangle()
             .fill(color)
             .frame(width: max(0, (width - 4) * share))
+    }
+}
+
+/// Equal-width columns whose ideal width is the widest column times the count, so ViewThatFits
+/// offers the columns only when every column can show its label and amount in full. An HStack
+/// reports the sum of its columns' ideal widths but then splits the space equally, which cut
+/// "Protein" to "Prot…" at AX1.
+private struct EqualWidthColumns: Layout {
+    var spacing: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard !subviews.isEmpty else { return .zero }
+        let count = CGFloat(subviews.count)
+        let gaps = spacing * (count - 1)
+        let ideal = (subviews.map { $0.sizeThatFits(.unspecified).width }.max() ?? 0) * count + gaps
+        let width = proposal.width.flatMap { $0.isFinite ? $0 : nil } ?? ideal
+        let column = max(0, (width - gaps) / count)
+        let height = subviews.map { $0.sizeThatFits(ProposedViewSize(width: column, height: nil)).height }.max() ?? 0
+        return CGSize(width: width, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let count = CGFloat(subviews.count)
+        let column = max(0, (bounds.width - spacing * (count - 1)) / count)
+        for (index, subview) in subviews.enumerated() {
+            subview.place(at: CGPoint(x: bounds.minX + CGFloat(index) * (column + spacing), y: bounds.minY),
+                          anchor: .topLeading, proposal: ProposedViewSize(width: column, height: nil))
+        }
     }
 }
