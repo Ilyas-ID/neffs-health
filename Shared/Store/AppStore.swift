@@ -15,6 +15,10 @@ enum SchemaV1: VersionedSchema {
     }
 }
 
+/// The schema new stores are created with. Builds 1 and 2 shipped version 1, so every later version
+/// must reach this one from `SchemaV1` through `AppMigrationPlan`.
+typealias SchemaLatest = SchemaV1
+
 enum AppMigrationPlan: SchemaMigrationPlan {
     static var schemas: [any VersionedSchema.Type] { [SchemaV1.self] }
     static var stages: [MigrationStage] { [] }
@@ -28,18 +32,20 @@ enum AppStore {
     static let shared: ModelContainer = makeContainer()
 
     static func makeContainer(inMemory: Bool = false) -> ModelContainer {
-        let schema = Schema(versionedSchema: SchemaV1.self)
-        let configuration: ModelConfiguration
-        if inMemory {
-            configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
-        } else {
-            configuration = ModelConfiguration(schema: schema, url: storeURL)
-        }
         do {
-            return try ModelContainer(for: schema, migrationPlan: AppMigrationPlan.self, configurations: [configuration])
+            return try openContainer(at: inMemory ? nil : storeURL)
         } catch {
             fatalError("Could not open the Neffs Health database: \(error)")
         }
+    }
+
+    /// Opens the database at `url`, migrating an older store to `SchemaLatest`, or an in-memory one when
+    /// `url` is nil. It throws instead of stopping the app, so tests can prove an older store still opens.
+    static func openContainer(at url: URL?) throws -> ModelContainer {
+        let schema = Schema(versionedSchema: SchemaLatest.self)
+        let configuration = url.map { ModelConfiguration(schema: schema, url: $0) }
+            ?? ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
+        return try ModelContainer(for: schema, migrationPlan: AppMigrationPlan.self, configurations: [configuration])
     }
 
     /// The database lives in the App Group so widgets can read it. If the group is unavailable
