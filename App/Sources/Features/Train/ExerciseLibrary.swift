@@ -1,0 +1,214 @@
+import SwiftData
+import SwiftUI
+
+/// The library and the logger share the same filters. Selection order becomes workout order.
+struct ExerciseLibrary: View {
+    @Environment(\.dismiss) private var dismiss
+    @Query(filter: #Predicate<Exercise> { !$0.isArchived }, sort: \Exercise.name) private var exercises: [Exercise]
+    @Query(sort: \Workout.startedAt, order: .reverse) private var workouts: [Workout]
+    @State private var search = ""
+    @State private var muscle: MuscleGroup?
+    @State private var selection: [Exercise] = []
+    @State private var creating = false
+    var singleSelection = false
+    var onAdd: (([Exercise]) -> Void)?
+
+    private var filtered: [Exercise] {
+        var lastUsed: [String: Date] = [:]
+        if onAdd != nil {
+            for workout in workouts {
+                for entry in workout.exercises {
+                    if let slug = entry.exercise?.slug, lastUsed[slug] == nil { lastUsed[slug] = workout.startedAt }
+                }
+            }
+        }
+        let term = search.trimmingCharacters(in: .whitespacesAndNewlines)
+        return exercises.filter {
+            (muscle == nil || $0.primary == muscle) &&
+                (term.isEmpty || $0.name.localizedStandardContains(term) || $0.equipment.localizedStandardContains(term))
+        }.sorted { lhs, rhs in
+            if onAdd != nil {
+                let left = lastUsed[lhs.slug] ?? .distantPast
+                let right = lastUsed[rhs.slug] ?? .distantPast
+                if left != right { return left > right }
+            }
+            if lhs.isFavourite != rhs.isFavourite { return lhs.isFavourite }
+            return lhs.name.localizedStandardCompare(rhs.name) == .orderedAscending
+        }
+    }
+
+    var body: some View {
+        let results = filtered
+        List {
+            ScrollView(.horizontal) {
+                HStack(spacing: Space.xs) {
+                    Chip("All", isSelected: muscle == nil) { muscle = nil }
+                    ForEach(MuscleGroup.allCases) { group in
+                        Chip(group.title, isSelected: group == muscle) { muscle = group }
+                    }
+                }
+                .padding(.horizontal, Space.screen)
+            }
+            .scrollIndicators(.hidden)
+            .listRowBackground(Color.canvas)
+            .listRowInsets(EdgeInsets())
+            .listRowSeparator(.hidden)
+
+            if results.isEmpty {
+                ContentUnavailableView("No exercises found", systemImage: "magnifyingglass",
+                                       description: Text("Change the search or muscle group, or create an exercise."))
+                    .listRowBackground(Color.canvas)
+            } else {
+                ForEach(results) { exercise in
+                    if onAdd != nil {
+                        Button { toggle(exercise) } label: {
+                            HStack(spacing: Space.m) {
+                                exerciseLabel(exercise)
+                                Spacer()
+                                Image(systemName: selection.contains(exercise) ? "checkmark.circle.fill" : "circle")
+                                    .foregroundStyle(selection.contains(exercise) ? Color.brand : Color.inkTertiary)
+                            }
+                            .contentShape(.rect)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(selection.contains(exercise) ? .isSelected : [])
+                    } else {
+                        NavigationLink { ExerciseDetailView(exercise: exercise) } label: { exerciseLabel(exercise) }
+                    }
+                }
+                .listRowBackground(Color.surface)
+            }
+        }
+        .scrollContentBackground(.hidden)
+        .screenBackground()
+        .navigationTitle(onAdd == nil ? "Exercises" : (singleSelection ? "Replace exercise" : "Add exercises"))
+        .navigationBarTitleDisplayMode(.inline)
+        .searchable(text: $search, prompt: "Name or equipment")
+        .toolbar {
+            if onAdd != nil {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("New exercise", systemImage: "plus") { creating = true }
+            }
+        }
+        .safeAreaInset(edge: .bottom) {
+            if let onAdd {
+                Button(singleSelection ? "Replace" : (selection.isEmpty ? "Add exercises" : "Add \(TrainFormat.count(selection.count, "exercise"))")) {
+                    onAdd(selection)
+                    dismiss()
+                }
+                .buttonStyle(.primary)
+                .disabled(selection.isEmpty)
+                .screenPadding()
+                .padding(.vertical, Space.xs)
+                .background(.bar)
+            }
+        }
+        .sheet(isPresented: $creating) {
+            ExerciseEditor { exercise in
+                search = ""
+                muscle = nil
+                if onAdd != nil {
+                    if singleSelection { selection = [exercise] } else { selection.append(exercise) }
+                }
+            }
+        }
+    }
+
+    private func toggle(_ exercise: Exercise) {
+        if selection.contains(exercise) { selection.removeAll { $0 == exercise } }
+        else if singleSelection { selection = [exercise] }
+        else { selection.append(exercise) }
+    }
+
+    private func exerciseLabel(_ exercise: Exercise) -> some View {
+        VStack(alignment: .leading, spacing: Space.xxs) {
+            HStack {
+                Text(exercise.name).font(.body.weight(.medium)).foregroundStyle(.ink)
+                if exercise.isFavourite {
+                    Image(systemName: "star.fill").font(.caption).foregroundStyle(.brand).accessibilityLabel("Favourite")
+                }
+            }
+            Text([exercise.primary.title, exercise.equipment.capitalized].filter { !$0.isEmpty }.joined(separator: " · "))
+                .font(.subheadline).foregroundStyle(.inkSecondary)
+        }
+        .frame(minHeight: 44)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+struct ExerciseEditor: View {
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.modelContext) private var context
+    let exercise: Exercise?
+    let onSave: (Exercise) -> Void
+    @State private var name: String
+    @State private var equipment: String
+    @State private var primary: MuscleGroup
+    @State private var kind: ExerciseKind
+    @State private var compound: Bool
+
+    init(exercise: Exercise? = nil, onSave: @escaping (Exercise) -> Void = { _ in }) {
+        self.exercise = exercise
+        self.onSave = onSave
+        _name = State(initialValue: exercise?.name ?? "")
+        _equipment = State(initialValue: exercise?.equipment ?? "")
+        _primary = State(initialValue: exercise?.primary ?? .fullBody)
+        _kind = State(initialValue: exercise?.kind ?? .weightReps)
+        _compound = State(initialValue: exercise?.isCompound ?? false)
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField("Exercise name", text: $name)
+                    TextField("Equipment", text: $equipment)
+                    Picker("Primary muscle", selection: $primary) {
+                        ForEach(MuscleGroup.allCases) { Text($0.title).tag($0) }
+                    }
+                }
+                .listRowBackground(Color.surface)
+                Section {
+                    Picker("Log as", selection: $kind) {
+                        Text("Weight and reps").tag(ExerciseKind.weightReps)
+                        Text("Bodyweight reps").tag(ExerciseKind.bodyweightReps)
+                        Text("Time").tag(ExerciseKind.timed)
+                        Text("Distance and time").tag(ExerciseKind.distance)
+                    }
+                    .disabled(hasHistory)
+                    Toggle("Compound exercise", isOn: $compound)
+                } footer: {
+                    if hasHistory { Text("The logging format is kept with the sets already recorded.") }
+                }
+                .listRowBackground(Color.surface)
+            }
+            .scrollContentBackground(.hidden)
+            .screenBackground()
+            .navigationTitle(exercise == nil ? "New exercise" : "Edit exercise")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save") { save() }.disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+            }
+        }
+    }
+
+    private var hasHistory: Bool { exercise.map { !context.history(for: $0).isEmpty } ?? false }
+
+    private func save() {
+        let item = exercise ?? Exercise(name: name)
+        if exercise == nil { context.insert(item) }
+        item.name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        item.equipment = equipment.trimmingCharacters(in: .whitespacesAndNewlines)
+        item.primaryRaw = primary.rawValue
+        item.kindRaw = kind.rawValue
+        item.isCompound = compound
+        context.saveQuietly()
+        onSave(item)
+        dismiss()
+    }
+}
