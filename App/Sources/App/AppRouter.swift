@@ -35,6 +35,18 @@ enum AppSheet: Identifiable {
     case guidance
     /// A finished workout's read-only summary, with Edit and Add sets and reps.
     case workout(Workout)
+    /// Log a blood glucose reading on a day, or edit one.
+    case glucose(day: Date, editing: GlucoseReading?)
+    /// Log an insulin dose on a day, or edit one. Never prefilled.
+    case insulin(day: Date, editing: InsulinDose?)
+    /// Log a blood pressure reading on a day, or edit one.
+    case bloodPressure(day: Date, editing: BloodPressureReading?)
+    /// Log a waist measurement, or edit one.
+    case waist(editing: BodyMeasurement?)
+    /// Add an HbA1c result from a blood test, or edit one.
+    case labResult(editing: LabResult?)
+    /// What the app reads from and saves to Apple Health, with the button to connect.
+    case appleHealth
 
     var id: String {
         switch self {
@@ -49,6 +61,12 @@ enum AppSheet: Identifiable {
         case .settings: "settings"
         case .guidance: "guidance"
         case .workout(let workout): "workout-\(workout.id)"
+        case .glucose(let day, let reading): "glucose-\(day.timeIntervalSinceReferenceDate)-\(reading?.id.uuidString ?? "new")"
+        case .insulin(let day, let dose): "insulin-\(day.timeIntervalSinceReferenceDate)-\(dose?.id.uuidString ?? "new")"
+        case .bloodPressure(let day, let reading): "bp-\(day.timeIntervalSinceReferenceDate)-\(reading?.id.uuidString ?? "new")"
+        case .waist(let measurement): "waist-\(measurement?.id.uuidString ?? "new")"
+        case .labResult(let result): "lab-\(result?.id.uuidString ?? "new")"
+        case .appleHealth: "apple-health"
         }
     }
 }
@@ -89,6 +107,12 @@ final class AppRouter {
         self.sheet = sheet
     }
 
+    /// Opens Progress on its Health section.
+    func showHealth() {
+        UserDefaults.standard.set(ProgressSection.health.rawValue, forKey: ProgressSection.storageKey)
+        tab = .progress
+    }
+
     func logFood(slot: MealSlot? = nil, day: Date? = nil) {
         sheet = .logFood(day: day ?? self.day, slot: slot ?? .suggested())
     }
@@ -114,6 +138,17 @@ final class AppRouter {
             tab = .meals
         case "progress":
             tab = .progress
+        case "health":
+            showHealth()
+        case "glucose":
+            // The glucose log is opt-in; with it off the link opens the Health view instead.
+            if HealthPreferences.glucoseEnabled {
+                tab = .today
+                day = Date.now.dayStart
+                sheet = .glucose(day: day, editing: nil)
+            } else {
+                showHealth()
+            }
         case "today":
             showTodayFromWidget()
         default:

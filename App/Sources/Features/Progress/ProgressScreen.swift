@@ -19,8 +19,11 @@ struct ProgressScreen: View {
     }
 }
 
-private enum ProgressSection: String, CaseIterable {
-    case body = "Body", nutrition = "Nutrition", training = "Training"
+enum ProgressSection: String, CaseIterable {
+    case body = "Body", nutrition = "Nutrition", training = "Training", health = "Health"
+
+    /// Where the chosen section is remembered (standard defaults), so a link can open Health.
+    static let storageKey = "progress.section"
 }
 
 private struct ProgressContent: View {
@@ -28,7 +31,7 @@ private struct ProgressContent: View {
     @Environment(AppRouter.self) private var router
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var showsFullOverview = false
-    @AppStorage("progress.section") private var selection = ProgressSection.body
+    @AppStorage(ProgressSection.storageKey) private var selection = ProgressSection.body
     @Query private var profiles: [Profile]
     @Query private var logs: [FoodLog]
     @Query private var firstLogs: [FoodLog]
@@ -94,6 +97,8 @@ private struct ProgressContent: View {
             case .training:
                 TrainingProgressView(today: today, workouts: workouts, target: profile?.weeklyWorkoutTarget ?? 3,
                                      openExercise: $openExercise)
+            case .health:
+                HealthProgressView(today: today, heightCm: profile?.heightCm)
             }
         }
         .listStyle(.plain)
@@ -112,6 +117,9 @@ private struct ProgressContent: View {
                         router.present(.weight(day: Date.now.dayStart))
                     }
                 }
+            }
+            if selection == .health {
+                ToolbarItem(placement: .topBarTrailing) { HealthAddMenu(day: Date.now.dayStart) }
             }
         }
     }

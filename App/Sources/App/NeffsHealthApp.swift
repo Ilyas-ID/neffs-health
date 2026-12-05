@@ -5,6 +5,7 @@ import WidgetKit
 @main
 struct NeffsHealthApp: App {
     @State private var router = AppRouter()
+    @State private var appleHealth = AppleHealthModel()
 
     init() {
         Appearance.apply()
@@ -13,6 +14,7 @@ struct NeffsHealthApp: App {
         SeedImporter.importIfNeeded(into: AppStore.shared.mainContext)
         #if DEBUG
         DemoData.applyLaunchArguments(to: AppStore.shared.mainContext)
+        DemoHealthData.applyLaunchArguments(to: AppStore.shared.mainContext)
         // Seeding saves before the scene's save observer exists, so tell the widgets directly.
         WidgetCenter.shared.reloadAllTimelines()
         #endif
@@ -22,6 +24,8 @@ struct NeffsHealthApp: App {
         WindowGroup {
             RootView()
                 .environment(router)
+                .environment(appleHealth)
+                .task { appleHealth.start(container: AppStore.shared) }
                 .tint(.brand)
                 .onOpenURL { router.open($0) }
                 .onReceive(NotificationCenter.default.publisher(for: ModelContext.didSave)) { _ in

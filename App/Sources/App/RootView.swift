@@ -88,6 +88,18 @@ struct RootView: View {
                 TrainingSessionDetail(workout: workout)
                     .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Done") { router.sheet = nil } } }
             }
+        case .glucose(let day, let reading):
+            GlucoseEntrySheet(day: day, reading: reading)
+        case .insulin(let day, let dose):
+            InsulinEntrySheet(day: day, dose: dose)
+        case .bloodPressure(let day, let reading):
+            BloodPressureEntrySheet(day: day, reading: reading)
+        case .waist(let measurement):
+            WaistEntrySheet(measurement: measurement)
+        case .labResult(let result):
+            LabResultEntrySheet(result: result)
+        case .appleHealth:
+            AppleHealthConnectView()
         }
     }
 }
