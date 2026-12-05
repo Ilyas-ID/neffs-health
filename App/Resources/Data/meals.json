@@ -1,0 +1,3344 @@
+[
+  {
+    "id": "porridge-yoghurt-berries",
+    "name": "Porridge with yoghurt & berries",
+    "subtitle": "Creamy oats, Greek yoghurt, blueberries, walnuts, honey",
+    "slots": [
+      "breakfast"
+    ],
+    "tags": [
+      "highProtein",
+      "vegetarian",
+      "highFibre",
+      "quick"
+    ],
+    "cuisine": "British",
+    "prepMinutes": 10,
+    "ingredients": [
+      {
+        "foodId": "oats-rolled-dry",
+        "grams": 60
+      },
+      {
+        "foodId": "milk-semi-skimmed",
+        "grams": 200
+      },
+      {
+        "foodId": "greek-yoghurt-0",
+        "grams": 150
+      },
+      {
+        "foodId": "blueberries",
+        "grams": 80
+      },
+      {
+        "foodId": "walnuts",
+        "grams": 20
+      },
+      {
+        "foodId": "honey",
+        "grams": 10
+      }
+    ],
+    "method": [
+      "Simmer the oats with the milk for 4 to 5 minutes, stirring, until thick and creamy.",
+      "Spoon into a bowl and top with the Greek yoghurt.",
+      "Scatter over the blueberries and chopped walnuts.",
+      "Drizzle with the honey."
+    ],
+    "imagePrompt": "A white ceramic bowl of creamy porridge topped with a spoonful of Greek yoghurt, a scatter of blueberries, chopped walnuts and a swirl of honey.",
+    "nutrition": {
+      "kcal": 615,
+      "protein": 34.1,
+      "carbs": 68.7,
+      "fat": 21.2,
+      "fibre": 9.3,
+      "sugars": 31.5,
+      "satFat": 4.2,
+      "salt": 0.34
+    }
+  },
+  {
+    "id": "eggs-on-toast",
+    "name": "Eggs on wholemeal toast",
+    "subtitle": "Three eggs, spinach, tomatoes and avocado",
+    "slots": [
+      "breakfast"
+    ],
+    "tags": [
+      "highProtein",
+      "vegetarian",
+      "quick"
+    ],
+    "cuisine": "British",
+    "prepMinutes": 10,
+    "ingredients": [
+      {
+        "foodId": "egg-whole-raw",
+        "grams": 180
+      },
+      {
+        "foodId": "bread-wholemeal",
+        "grams": 88
+      },
+      {
+        "foodId": "butter",
+        "grams": 10
+      },
+      {
+        "foodId": "spinach-raw",
+        "grams": 60
+      },
+      {
+        "foodId": "tomato-raw",
+        "grams": 80
+      },
+      {
+        "foodId": "avocado",
+        "grams": 50
+      }
+    ],
+    "method": [
+      "Toast the bread and wilt the spinach in a splash of water in a small pan.",
+      "Scramble or fry the eggs in the butter until just set.",
+      "Pile the spinach, eggs, sliced tomatoes and avocado onto the toast.",
+      "Season with black pepper."
+    ],
+    "imagePrompt": "Two thick slices of wholemeal toast topped with soft scrambled eggs, wilted spinach, sliced tomato and fanned avocado on a round plate.",
+    "nutrition": {
+      "kcal": 626,
+      "protein": 34.8,
+      "carbs": 37.5,
+      "fat": 35.3,
+      "fibre": 10.9,
+      "sugars": 6.5,
+      "satFat": 12.4,
+      "salt": 1.81
+    }
+  },
+  {
+    "id": "smoked-salmon-scramble-sourdough",
+    "name": "Smoked salmon scramble on sourdough",
+    "subtitle": "Soft eggs, smoked salmon, spinach, lemon",
+    "slots": [
+      "breakfast"
+    ],
+    "tags": [
+      "highProtein",
+      "fish",
+      "quick"
+    ],
+    "cuisine": "British",
+    "prepMinutes": 10,
+    "ingredients": [
+      {
+        "foodId": "egg-whole-raw",
+        "grams": 120
+      },
+      {
+        "foodId": "smoked-salmon",
+        "grams": 70
+      },
+      {
+        "foodId": "bread-sourdough",
+        "grams": 100
+      },
+      {
+        "foodId": "butter",
+        "grams": 8
+      },
+      {
+        "foodId": "spinach-raw",
+        "grams": 40
+      }
+    ],
+    "method": [
+      "Toast the sourdough.",
+      "Melt the butter in a pan over a low heat, add the beaten eggs and stir gently until soft and creamy.",
+      "Fold through the spinach for the last 30 seconds.",
+      "Pile onto the toast and drape over the smoked salmon with a squeeze of lemon."
+    ],
+    "imagePrompt": "Two slices of sourdough toast topped with soft yellow scrambled eggs, folded ribbons of smoked salmon and a lemon wedge on a plate.",
+    "nutrition": {
+      "kcal": 578,
+      "protein": 42.6,
+      "carbs": 48.4,
+      "fat": 22.7,
+      "fibre": 3.7,
+      "sugars": 2.6,
+      "satFat": 8.7,
+      "salt": 3.93
+    }
+  },
+  {
+    "id": "skyr-granola-berry-bowl",
+    "name": "Skyr, granola & berry bowl",
+    "subtitle": "Thick skyr, crunchy granola, fruit and almonds",
+    "slots": [
+      "breakfast"
+    ],
+    "tags": [
+      "highProtein",
+      "vegetarian",
+      "quick",
+      "lowEffort"
+    ],
+    "cuisine": "Other",
+    "prepMinutes": 5,
+    "ingredients": [
+      {
+        "foodId": "skyr",
+        "grams": 250
+      },
+      {
+        "foodId": "granola",
+        "grams": 50
+      },
+      {
+        "foodId": "strawberries",
+        "grams": 100
+      },
+      {
+        "foodId": "banana-raw",
+        "grams": 100
+      },
+      {
+        "foodId": "almonds",
+        "grams": 15
+      }
+    ],
+    "method": [
+      "Spoon the skyr into a wide bowl.",
+      "Slice the strawberries and banana.",
+      "Top with the granola, fruit and chopped almonds."
+    ],
+    "imagePrompt": "A wide bowl of thick white skyr topped with granola clusters, sliced strawberries, banana coins and chopped almonds.",
+    "nutrition": {
+      "kcal": 586,
+      "protein": 37.0,
+      "carbs": 67.3,
+      "fat": 16.6,
+      "fibre": 9.7,
+      "sugars": 37.7,
+      "satFat": 2.4,
+      "salt": 0.3
+    }
+  },
+  {
+    "id": "banana-oat-protein-pancakes",
+    "name": "Banana oat protein pancakes",
+    "subtitle": "Fluffy blender pancakes with blueberries",
+    "slots": [
+      "breakfast"
+    ],
+    "tags": [
+      "highProtein",
+      "vegetarian",
+      "postWorkout"
+    ],
+    "cuisine": "Other",
+    "prepMinutes": 15,
+    "ingredients": [
+      {
+        "foodId": "oats-rolled-dry",
+        "grams": 50
+      },
+      {
+        "foodId": "egg-whole-raw",
+        "grams": 120
+      },
+      {
+        "foodId": "banana-raw",
+        "grams": 100
+      },
+      {
+        "foodId": "whey-protein",
+        "grams": 20
+      },
+      {
+        "foodId": "milk-semi-skimmed",
+        "grams": 80
+      },
+      {
+        "foodId": "rapeseed-oil",
+        "grams": 5
+      },
+      {
+        "foodId": "blueberries",
+        "grams": 60
+      }
+    ],
+    "method": [
+      "Blend the oats, eggs, banana, whey and milk into a smooth batter.",
+      "Heat the oil in a non-stick pan and cook small ladles of batter for 2 minutes each side.",
+      "Stack the pancakes and top with the blueberries."
+    ],
+    "imagePrompt": "A stack of golden round pancakes topped with blueberries and a few banana slices on a white plate.",
+    "nutrition": {
+      "kcal": 644,
+      "protein": 42.1,
+      "carbs": 62.1,
+      "fat": 22.5,
+      "fibre": 9.1,
+      "sugars": 23.7,
+      "satFat": 6.2,
+      "salt": 0.6
+    }
+  },
+  {
+    "id": "overnight-oats-chia",
+    "name": "Peanut butter overnight oats",
+    "subtitle": "Oats, chia, yoghurt, raspberries, peanut butter",
+    "slots": [
+      "breakfast"
+    ],
+    "tags": [
+      "highProtein",
+      "vegetarian",
+      "mealPrep",
+      "highFibre",
+      "lowEffort"
+    ],
+    "cuisine": "Other",
+    "prepMinutes": 5,
+    "ingredients": [
+      {
+        "foodId": "oats-rolled-dry",
+        "grams": 60
+      },
+      {
+        "foodId": "greek-yoghurt-0",
+        "grams": 150
+      },
+      {
+        "foodId": "milk-semi-skimmed",
+        "grams": 150
+      },
+      {
+        "foodId": "chia-seeds",
+        "grams": 12
+      },
+      {
+        "foodId": "raspberries",
+        "grams": 80
+      },
+      {
+        "foodId": "honey",
+        "grams": 10
+      },
+      {
+        "foodId": "peanut-butter",
+        "grams": 16
+      }
+    ],
+    "method": [
+      "Stir the oats, chia, yoghurt and milk together in a jar.",
+      "Cover and chill overnight.",
+      "In the morning top with the raspberries, honey and a spoonful of peanut butter."
+    ],
+    "imagePrompt": "A glass jar of creamy overnight oats layered with raspberries, finished with a swirl of peanut butter and a drizzle of honey.",
+    "nutrition": {
+      "kcal": 614,
+      "protein": 36.1,
+      "carbs": 61.6,
+      "fat": 19.3,
+      "fibre": 16.4,
+      "sugars": 25.0,
+      "satFat": 4.4,
+      "salt": 0.38
+    }
+  },
+  {
+    "id": "shakshuka-pitta",
+    "name": "Shakshuka with pitta",
+    "subtitle": "Eggs baked in spiced tomato and pepper sauce",
+    "slots": [
+      "breakfast"
+    ],
+    "tags": [
+      "highProtein",
+      "vegetarian",
+      "highFibre"
+    ],
+    "cuisine": "Middle Eastern",
+    "prepMinutes": 25,
+    "ingredients": [
+      {
+        "foodId": "egg-whole-raw",
+        "grams": 180
+      },
+      {
+        "foodId": "tinned-tomatoes",
+        "grams": 250
+      },
+      {
+        "foodId": "pepper-red-raw",
+        "grams": 100
+      },
+      {
+        "foodId": "onion-raw",
+        "grams": 80
+      },
+      {
+        "foodId": "garlic-raw",
+        "grams": 5
+      },
+      {
+        "foodId": "olive-oil",
+        "grams": 10
+      },
+      {
+        "foodId": "pitta-wholemeal",
+        "grams": 60
+      },
+      {
+        "foodId": "feta",
+        "grams": 30
+      }
+    ],
+    "method": [
+      "Soften the onion and pepper in the oil, add the garlic and a pinch of cumin and paprika.",
+      "Pour in the tomatoes and simmer for 10 minutes until thick.",
+      "Make three wells, crack in the eggs, cover and cook for 5 to 6 minutes.",
+      "Crumble over the feta and serve with warm pitta."
+    ],
+    "imagePrompt": "A black frying pan of bubbling red tomato and pepper sauce with three baked eggs, crumbled feta and a warm wholemeal pitta on the side.",
+    "nutrition": {
+      "kcal": 684,
+      "protein": 38.6,
+      "carbs": 47.8,
+      "fat": 35.0,
+      "fibre": 9.4,
+      "sugars": 18.0,
+      "satFat": 11.5,
+      "salt": 2.27
+    }
+  },
+  {
+    "id": "avocado-cottage-egg-sourdough",
+    "name": "Avocado, egg & cottage cheese toast",
+    "subtitle": "Poached eggs on smashed avocado sourdough",
+    "slots": [
+      "breakfast"
+    ],
+    "tags": [
+      "highProtein",
+      "vegetarian",
+      "quick"
+    ],
+    "cuisine": "Other",
+    "prepMinutes": 10,
+    "ingredients": [
+      {
+        "foodId": "bread-sourdough",
+        "grams": 100
+      },
+      {
+        "foodId": "avocado",
+        "grams": 75
+      },
+      {
+        "foodId": "cottage-cheese",
+        "grams": 100
+      },
+      {
+        "foodId": "egg-whole-raw",
+        "grams": 120
+      },
+      {
+        "foodId": "tomato-raw",
+        "grams": 60
+      }
+    ],
+    "method": [
+      "Toast the sourdough and poach the eggs for 3 minutes.",
+      "Smash the avocado with a squeeze of lemon and spread over the toast.",
+      "Top with the cottage cheese, poached eggs and sliced tomato."
+    ],
+    "imagePrompt": "Two slices of sourdough layered with smashed avocado, cottage cheese and two poached eggs with sliced tomato on a plate.",
+    "nutrition": {
+      "kcal": 640,
+      "protein": 38.3,
+      "carbs": 52.9,
+      "fat": 27.9,
+      "fibre": 8.5,
+      "sugars": 6.7,
+      "satFat": 8.1,
+      "salt": 2.14
+    }
+  },
+  {
+    "id": "masala-omelette-roti",
+    "name": "Masala omelette with roti",
+    "subtitle": "Spiced three-egg omelette, onion, tomato, chapati",
+    "slots": [
+      "breakfast"
+    ],
+    "tags": [
+      "highProtein",
+      "vegetarian",
+      "quick"
+    ],
+    "cuisine": "South Asian",
+    "prepMinutes": 15,
+    "ingredients": [
+      {
+        "foodId": "egg-whole-raw",
+        "grams": 180
+      },
+      {
+        "foodId": "onion-raw",
+        "grams": 40
+      },
+      {
+        "foodId": "tomato-raw",
+        "grams": 60
+      },
+      {
+        "foodId": "spinach-raw",
+        "grams": 40
+      },
+      {
+        "foodId": "rapeseed-oil",
+        "grams": 8
+      },
+      {
+        "foodId": "chapati",
+        "grams": 90
+      },
+      {
+        "foodId": "greek-yoghurt-0",
+        "grams": 100
+      }
+    ],
+    "method": [
+      "Beat the eggs with chopped onion, tomato, spinach, chilli, turmeric and salt.",
+      "Cook in the oil in a hot pan, folding when set.",
+      "Warm the chapatis in a dry pan.",
+      "Serve the omelette with the chapatis and a pot of yoghurt."
+    ],
+    "imagePrompt": "A folded golden omelette flecked with onion and tomato beside two warm chapatis and a small bowl of yoghurt on a plate.",
+    "nutrition": {
+      "kcal": 608,
+      "protein": 41.6,
+      "carbs": 46.1,
+      "fat": 26.9,
+      "fibre": 5.0,
+      "sugars": 8.0,
+      "satFat": 6.5,
+      "salt": 1.08
+    }
+  },
+  {
+    "id": "tofu-scramble-toast",
+    "name": "Tofu scramble on toast",
+    "subtitle": "Turmeric tofu, mushrooms and spinach, fully vegan",
+    "slots": [
+      "breakfast"
+    ],
+    "tags": [
+      "highProtein",
+      "vegan",
+      "vegetarian",
+      "quick"
+    ],
+    "cuisine": "Other",
+    "prepMinutes": 15,
+    "ingredients": [
+      {
+        "foodId": "tofu-firm",
+        "grams": 200
+      },
+      {
+        "foodId": "bread-wholemeal",
+        "grams": 88
+      },
+      {
+        "foodId": "mushrooms-raw",
+        "grams": 80
+      },
+      {
+        "foodId": "spinach-raw",
+        "grams": 50
+      },
+      {
+        "foodId": "olive-oil",
+        "grams": 8
+      },
+      {
+        "foodId": "tomato-raw",
+        "grams": 80
+      }
+    ],
+    "method": [
+      "Fry the sliced mushrooms in the oil for 4 minutes.",
+      "Crumble in the tofu with turmeric, cumin and black pepper and cook for 5 minutes.",
+      "Stir through the spinach until wilted.",
+      "Serve on the toast with sliced tomato."
+    ],
+    "imagePrompt": "Two slices of wholemeal toast piled with yellow crumbled turmeric tofu, browned mushrooms and wilted spinach, with sliced tomato alongside.",
+    "nutrition": {
+      "kcal": 553,
+      "protein": 39.3,
+      "carbs": 39.0,
+      "fat": 25.0,
+      "fibre": 10.1,
+      "sugars": 8.0,
+      "satFat": 4.0,
+      "salt": 1.1
+    }
+  },
+  {
+    "id": "peanut-butter-banana-toast-shake",
+    "name": "Peanut butter banana toast & protein milk",
+    "subtitle": "Quick, filling and easy to eat on the move",
+    "slots": [
+      "breakfast"
+    ],
+    "tags": [
+      "highProtein",
+      "vegetarian",
+      "quick",
+      "onTheGo",
+      "postWorkout"
+    ],
+    "cuisine": "Other",
+    "prepMinutes": 5,
+    "ingredients": [
+      {
+        "foodId": "bread-wholemeal",
+        "grams": 88
+      },
+      {
+        "foodId": "peanut-butter",
+        "grams": 32
+      },
+      {
+        "foodId": "banana-raw",
+        "grams": 110
+      },
+      {
+        "foodId": "milk-semi-skimmed",
+        "grams": 250
+      },
+      {
+        "foodId": "whey-protein",
+        "grams": 20
+      }
+    ],
+    "method": [
+      "Toast the bread and spread with the peanut butter.",
+      "Top with sliced banana.",
+      "Shake or blend the milk and whey and drink alongside."
+    ],
+    "imagePrompt": "Two slices of wholemeal toast spread with peanut butter and topped with banana slices, next to a tall glass of milk.",
+    "nutrition": {
+      "kcal": 676,
+      "protein": 43.8,
+      "carbs": 69.7,
+      "fat": 24.0,
+      "fibre": 10.1,
+      "sugars": 30.7,
+      "satFat": 7.0,
+      "salt": 1.39
+    }
+  },
+  {
+    "id": "beans-eggs-toast-cheddar",
+    "name": "Beans, eggs & cheddar on toast",
+    "subtitle": "The classic British fry-up swap, no sausages needed",
+    "slots": [
+      "breakfast"
+    ],
+    "tags": [
+      "highProtein",
+      "vegetarian",
+      "highFibre",
+      "lowEffort"
+    ],
+    "cuisine": "British",
+    "prepMinutes": 10,
+    "ingredients": [
+      {
+        "foodId": "baked-beans",
+        "grams": 200
+      },
+      {
+        "foodId": "bread-wholemeal",
+        "grams": 88
+      },
+      {
+        "foodId": "egg-whole-raw",
+        "grams": 120
+      },
+      {
+        "foodId": "butter",
+        "grams": 8
+      },
+      {
+        "foodId": "cheddar",
+        "grams": 20
+      }
+    ],
+    "method": [
+      "Heat the beans in a small pan.",
+      "Toast the bread and butter it.",
+      "Fry or poach the eggs.",
+      "Pile the beans and eggs onto the toast and grate over the cheddar."
+    ],
+    "imagePrompt": "Two slices of buttered toast topped with baked beans in tomato sauce, two fried eggs and melted grated cheddar on a plate.",
+    "nutrition": {
+      "kcal": 657,
+      "protein": 38.3,
+      "carbs": 59.2,
+      "fat": 27.6,
+      "fibre": 12.7,
+      "sugars": 13.2,
+      "satFat": 12.7,
+      "salt": 3.59
+    }
+  },
+  {
+    "id": "chicken-rice-bowl",
+    "name": "Chicken & rice bowl",
+    "subtitle": "Garlic-lemon chicken, basmati, charred broccoli",
+    "slots": [
+      "lunch",
+      "dinner"
+    ],
+    "tags": [
+      "highProtein",
+      "mealPrep",
+      "highFibre"
+    ],
+    "cuisine": "Other",
+    "prepMinutes": 25,
+    "ingredients": [
+      {
+        "foodId": "chicken-breast-raw",
+        "grams": 180,
+        "note": "halal"
+      },
+      {
+        "foodId": "rice-basmati-dry",
+        "grams": 100
+      },
+      {
+        "foodId": "broccoli-raw",
+        "grams": 200
+      },
+      {
+        "foodId": "olive-oil",
+        "grams": 12
+      },
+      {
+        "foodId": "garlic-raw",
+        "grams": 5
+      },
+      {
+        "foodId": "pepper-red-raw",
+        "grams": 80
+      },
+      {
+        "foodId": "lemon-juice",
+        "grams": 15
+      }
+    ],
+    "method": [
+      "Marinate the sliced chicken in half the oil, the garlic, lemon juice, salt and pepper.",
+      "Cook the rice according to the packet.",
+      "Pan-fry the chicken for 6 to 8 minutes until cooked through, and char the broccoli and pepper in the remaining oil.",
+      "Serve over the rice with a squeeze of lemon."
+    ],
+    "imagePrompt": "A deep bowl of fluffy basmati rice topped with sliced golden chicken, charred broccoli florets and red pepper strips with a lemon wedge.",
+    "nutrition": {
+      "kcal": 745,
+      "protein": 58.8,
+      "carbs": 89.7,
+      "fat": 16.0,
+      "fibre": 8.4,
+      "sugars": 7.3,
+      "satFat": 2.7,
+      "salt": 0.45
+    }
+  },
+  {
+    "id": "chicken-shawarma-pittas",
+    "name": "Chicken shawarma pittas",
+    "subtitle": "Spiced thigh, garlic yoghurt, crunchy salad",
+    "slots": [
+      "lunch",
+      "dinner"
+    ],
+    "tags": [
+      "highProtein"
+    ],
+    "cuisine": "Middle Eastern",
+    "prepMinutes": 25,
+    "ingredients": [
+      {
+        "foodId": "chicken-thigh-raw",
+        "grams": 190,
+        "note": "halal"
+      },
+      {
+        "foodId": "pitta-wholemeal",
+        "grams": 120
+      },
+      {
+        "foodId": "garlic-yoghurt-sauce",
+        "grams": 60
+      },
+      {
+        "foodId": "cucumber-raw",
+        "grams": 80
+      },
+      {
+        "foodId": "tomato-raw",
+        "grams": 80
+      },
+      {
+        "foodId": "onion-raw",
+        "grams": 30
+      },
+      {
+        "foodId": "olive-oil",
+        "grams": 10
+      }
+    ],
+    "method": [
+      "Toss the sliced chicken with the oil, cumin, paprika, turmeric, garlic powder and salt.",
+      "Fry or roast at 220 C for 15 to 18 minutes until charred at the edges.",
+      "Warm the pittas and slit open.",
+      "Stuff with the chicken, sliced salad and garlic yoghurt sauce."
+    ],
+    "imagePrompt": "Two split wholemeal pitta breads stuffed with charred shawarma chicken, cucumber, tomato, red onion and white garlic sauce on a board.",
+    "nutrition": {
+      "kcal": 683,
+      "protein": 55.2,
+      "carbs": 60.9,
+      "fat": 21.4,
+      "fibre": 9.1,
+      "sugars": 9.4,
+      "satFat": 4.5,
+      "salt": 1.92
+    }
+  },
+  {
+    "id": "tuna-pasta-salad",
+    "name": "Tuna & sweetcorn pasta salad",
+    "subtitle": "Cold lunchbox pasta with rocket and tomatoes",
+    "slots": [
+      "lunch"
+    ],
+    "tags": [
+      "highProtein",
+      "fish",
+      "mealPrep",
+      "onTheGo"
+    ],
+    "cuisine": "Mediterranean",
+    "prepMinutes": 20,
+    "ingredients": [
+      {
+        "foodId": "tuna-canned-water",
+        "grams": 160
+      },
+      {
+        "foodId": "pasta-dry",
+        "grams": 90
+      },
+      {
+        "foodId": "sweetcorn-tinned",
+        "grams": 50
+      },
+      {
+        "foodId": "tomato-raw",
+        "grams": 100
+      },
+      {
+        "foodId": "rocket",
+        "grams": 30
+      },
+      {
+        "foodId": "olive-oil",
+        "grams": 15
+      },
+      {
+        "foodId": "onion-raw",
+        "grams": 30
+      }
+    ],
+    "method": [
+      "Boil the pasta until al dente, drain and cool under cold water.",
+      "Flake the tuna into a bowl with the sweetcorn, halved tomatoes and finely sliced onion.",
+      "Toss in the pasta, olive oil, lemon and black pepper.",
+      "Fold in the rocket just before eating."
+    ],
+    "imagePrompt": "A bowl of cold fusilli pasta tossed with flaked tuna, sweetcorn, halved cherry tomatoes and fresh rocket leaves.",
+    "nutrition": {
+      "kcal": 735,
+      "protein": 55.9,
+      "carbs": 77.5,
+      "fat": 18.7,
+      "fibre": 5.8,
+      "sugars": 9.6,
+      "satFat": 2.8,
+      "salt": 0.37
+    }
+  },
+  {
+    "id": "lamb-kofta-wraps",
+    "name": "Lamb kofta wraps",
+    "subtitle": "Herby lamb, tomato-cucumber salad, yoghurt dip",
+    "slots": [
+      "lunch",
+      "dinner"
+    ],
+    "tags": [
+      "highProtein"
+    ],
+    "cuisine": "Middle Eastern",
+    "prepMinutes": 25,
+    "ingredients": [
+      {
+        "foodId": "lamb-mince-raw",
+        "grams": 140,
+        "note": "halal"
+      },
+      {
+        "foodId": "wrap-tortilla",
+        "grams": 124
+      },
+      {
+        "foodId": "greek-yoghurt-0",
+        "grams": 100
+      },
+      {
+        "foodId": "cucumber-raw",
+        "grams": 80
+      },
+      {
+        "foodId": "tomato-raw",
+        "grams": 80
+      },
+      {
+        "foodId": "onion-raw",
+        "grams": 40
+      },
+      {
+        "foodId": "salad-leaves-mixed",
+        "grams": 40
+      }
+    ],
+    "method": [
+      "Mix the lamb mince with grated onion, cumin, coriander, salt and pepper and shape into 6 fingers.",
+      "Grill or pan-fry for 8 to 10 minutes, turning.",
+      "Warm the wraps and spread with the yoghurt.",
+      "Fill with the kofta and chopped salad and roll up."
+    ],
+    "imagePrompt": "Two rolled tortilla wraps filled with grilled lamb kofta, leaves, tomato and cucumber, with a small bowl of white yoghurt dip beside them.",
+    "nutrition": {
+      "kcal": 875,
+      "protein": 45.6,
+      "carbs": 73.9,
+      "fat": 42.9,
+      "fibre": 5.6,
+      "sugars": 11.3,
+      "satFat": 15.7,
+      "salt": 1.82
+    }
+  },
+  {
+    "id": "lentil-dal-rice",
+    "name": "Lentil dal with rice",
+    "subtitle": "Red lentil tarka dal, basmati, spinach, yoghurt",
+    "slots": [
+      "lunch",
+      "dinner"
+    ],
+    "tags": [
+      "highProtein",
+      "vegetarian",
+      "mealPrep",
+      "highFibre"
+    ],
+    "cuisine": "South Asian",
+    "prepMinutes": 30,
+    "ingredients": [
+      {
+        "foodId": "lentils-red-dry",
+        "grams": 80
+      },
+      {
+        "foodId": "rice-basmati-dry",
+        "grams": 70
+      },
+      {
+        "foodId": "onion-raw",
+        "grams": 80
+      },
+      {
+        "foodId": "tinned-tomatoes",
+        "grams": 100
+      },
+      {
+        "foodId": "garlic-raw",
+        "grams": 6
+      },
+      {
+        "foodId": "ginger-fresh",
+        "grams": 5
+      },
+      {
+        "foodId": "rapeseed-oil",
+        "grams": 12
+      },
+      {
+        "foodId": "spinach-raw",
+        "grams": 100
+      },
+      {
+        "foodId": "greek-yoghurt-0",
+        "grams": 150
+      }
+    ],
+    "method": [
+      "Fry the onion, garlic and ginger in the oil with turmeric, cumin and chilli for 5 minutes.",
+      "Add the rinsed lentils, tomatoes and 500 ml water and simmer for 20 minutes until soft.",
+      "Stir in the spinach and season.",
+      "Serve with the boiled rice and a bowl of yoghurt."
+    ],
+    "imagePrompt": "A bowl of golden red lentil dal with wilted spinach beside a mound of basmati rice and a small bowl of yoghurt.",
+    "nutrition": {
+      "kcal": 809,
+      "protein": 46.6,
+      "carbs": 114.4,
+      "fat": 14.8,
+      "fibre": 14.2,
+      "sugars": 13.6,
+      "satFat": 1.5,
+      "salt": 0.44
+    }
+  },
+  {
+    "id": "chickpea-curry-rice",
+    "name": "Chickpea & spinach curry",
+    "subtitle": "Creamy coconut chickpea curry with rice and yoghurt",
+    "slots": [
+      "lunch",
+      "dinner"
+    ],
+    "tags": [
+      "highProtein",
+      "vegetarian",
+      "mealPrep",
+      "highFibre"
+    ],
+    "cuisine": "South Asian",
+    "prepMinutes": 30,
+    "ingredients": [
+      {
+        "foodId": "chickpeas-tinned",
+        "grams": 200
+      },
+      {
+        "foodId": "coconut-milk-light",
+        "grams": 100
+      },
+      {
+        "foodId": "tinned-tomatoes",
+        "grams": 150
+      },
+      {
+        "foodId": "onion-raw",
+        "grams": 80
+      },
+      {
+        "foodId": "spinach-raw",
+        "grams": 100
+      },
+      {
+        "foodId": "curry-paste",
+        "grams": 20
+      },
+      {
+        "foodId": "rapeseed-oil",
+        "grams": 8
+      },
+      {
+        "foodId": "rice-basmati-dry",
+        "grams": 60
+      },
+      {
+        "foodId": "greek-yoghurt-0",
+        "grams": 150
+      }
+    ],
+    "method": [
+      "Soften the onion in the oil, stir in the curry paste for a minute.",
+      "Add the tomatoes, coconut milk and chickpeas and simmer for 15 minutes.",
+      "Stir through the spinach until wilted.",
+      "Serve with the rice and a spoonful of yoghurt."
+    ],
+    "imagePrompt": "A bowl of orange chickpea curry with wilted spinach next to white basmati rice and a dollop of yoghurt.",
+    "nutrition": {
+      "kcal": 823,
+      "protein": 41.4,
+      "carbs": 99.7,
+      "fat": 23.0,
+      "fibre": 19.7,
+      "sugars": 23.6,
+      "satFat": 6.5,
+      "salt": 2.51
+    }
+  },
+  {
+    "id": "salmon-quinoa-bowl",
+    "name": "Salmon & quinoa bowl",
+    "subtitle": "Baked salmon, avocado, cucumber, lemon dressing",
+    "slots": [
+      "lunch",
+      "dinner"
+    ],
+    "tags": [
+      "highProtein",
+      "fish",
+      "highFibre"
+    ],
+    "cuisine": "Mediterranean",
+    "prepMinutes": 25,
+    "ingredients": [
+      {
+        "foodId": "salmon-farmed-raw",
+        "grams": 150
+      },
+      {
+        "foodId": "quinoa-dry",
+        "grams": 60
+      },
+      {
+        "foodId": "cucumber-raw",
+        "grams": 80
+      },
+      {
+        "foodId": "tomato-raw",
+        "grams": 80
+      },
+      {
+        "foodId": "avocado",
+        "grams": 50
+      },
+      {
+        "foodId": "rocket",
+        "grams": 40
+      },
+      {
+        "foodId": "olive-oil",
+        "grams": 8
+      },
+      {
+        "foodId": "lemon-juice",
+        "grams": 15
+      }
+    ],
+    "method": [
+      "Bake the salmon at 200 C for 12 to 14 minutes.",
+      "Cook the quinoa in boiling water for 12 minutes and drain.",
+      "Arrange the quinoa, rocket, cucumber, tomato and avocado in a bowl.",
+      "Flake the salmon on top and dress with the oil and lemon juice."
+    ],
+    "imagePrompt": "A wide bowl with a flaked pink salmon fillet over quinoa, sliced avocado, cucumber, tomato and rocket with a lemon wedge.",
+    "nutrition": {
+      "kcal": 724,
+      "protein": 42.4,
+      "carbs": 41.7,
+      "fat": 39.7,
+      "fibre": 9.6,
+      "sugars": 5.0,
+      "satFat": 7.1,
+      "salt": 0.27
+    }
+  },
+  {
+    "id": "turkey-burrito-bowl",
+    "name": "Turkey burrito bowl",
+    "subtitle": "Spiced turkey, rice, black beans, salsa, avocado",
+    "slots": [
+      "lunch",
+      "dinner"
+    ],
+    "tags": [
+      "highProtein",
+      "mealPrep",
+      "highFibre"
+    ],
+    "cuisine": "Mexican",
+    "prepMinutes": 25,
+    "ingredients": [
+      {
+        "foodId": "turkey-mince-raw",
+        "grams": 150,
+        "note": "halal"
+      },
+      {
+        "foodId": "rice-microwave",
+        "grams": 125
+      },
+      {
+        "foodId": "black-beans-tinned",
+        "grams": 120
+      },
+      {
+        "foodId": "sweetcorn-tinned",
+        "grams": 60
+      },
+      {
+        "foodId": "salsa-tomato",
+        "grams": 60
+      },
+      {
+        "foodId": "pepper-red-raw",
+        "grams": 100
+      },
+      {
+        "foodId": "avocado",
+        "grams": 50
+      },
+      {
+        "foodId": "cheddar",
+        "grams": 20
+      },
+      {
+        "foodId": "salad-leaves-mixed",
+        "grams": 40
+      },
+      {
+        "foodId": "rapeseed-oil",
+        "grams": 8
+      }
+    ],
+    "method": [
+      "Brown the turkey mince in the oil with cumin, smoked paprika, garlic powder and salt.",
+      "Add the sliced pepper and cook for 4 minutes, then the black beans and sweetcorn.",
+      "Heat the rice in the microwave.",
+      "Build the bowls with rice, turkey mix, leaves, salsa, avocado and grated cheddar."
+    ],
+    "imagePrompt": "A burrito bowl with rice, spiced turkey mince, black beans, sweetcorn, red pepper, salsa, sliced avocado and grated cheese over green leaves.",
+    "nutrition": {
+      "kcal": 803,
+      "protein": 55.1,
+      "carbs": 68.1,
+      "fat": 29.2,
+      "fibre": 15.7,
+      "sugars": 11.5,
+      "satFat": 7.6,
+      "salt": 2.87
+    }
+  },
+  {
+    "id": "falafel-hummus-plate",
+    "name": "Falafel & hummus plate",
+    "subtitle": "Falafel, hummus, pitta, salad and cucumber yoghurt",
+    "slots": [
+      "lunch"
+    ],
+    "tags": [
+      "highProtein",
+      "vegetarian",
+      "highFibre"
+    ],
+    "cuisine": "Middle Eastern",
+    "prepMinutes": 15,
+    "ingredients": [
+      {
+        "foodId": "falafel",
+        "grams": 120
+      },
+      {
+        "foodId": "hummus",
+        "grams": 60
+      },
+      {
+        "foodId": "pitta-wholemeal",
+        "grams": 60
+      },
+      {
+        "foodId": "cucumber-raw",
+        "grams": 80
+      },
+      {
+        "foodId": "tomato-raw",
+        "grams": 80
+      },
+      {
+        "foodId": "greek-yoghurt-0",
+        "grams": 150
+      },
+      {
+        "foodId": "salad-leaves-mixed",
+        "grams": 30
+      }
+    ],
+    "method": [
+      "Heat the falafel in the oven at 200 C for 10 minutes until crisp.",
+      "Warm the pitta.",
+      "Stir chopped cucumber and mint into the yoghurt.",
+      "Plate the falafel with the hummus, pitta, tomato and leaves."
+    ],
+    "imagePrompt": "A round platter with golden falafel balls, a swirl of hummus, warm pitta, tomato wedges, cucumber and a bowl of yoghurt.",
+    "nutrition": {
+      "kcal": 826,
+      "protein": 43.4,
+      "carbs": 73.7,
+      "fat": 35.5,
+      "fibre": 14.5,
+      "sugars": 12.4,
+      "satFat": 5.0,
+      "salt": 2.74
+    }
+  },
+  {
+    "id": "chicken-tikka-wraps",
+    "name": "Chicken tikka wraps",
+    "subtitle": "Yoghurt-marinated chicken, onions, crunchy salad",
+    "slots": [
+      "lunch",
+      "dinner"
+    ],
+    "tags": [
+      "highProtein",
+      "onTheGo",
+      "mealPrep"
+    ],
+    "cuisine": "South Asian",
+    "prepMinutes": 25,
+    "ingredients": [
+      {
+        "foodId": "chicken-breast-raw",
+        "grams": 180,
+        "note": "halal"
+      },
+      {
+        "foodId": "curry-paste",
+        "grams": 20
+      },
+      {
+        "foodId": "greek-yoghurt-0",
+        "grams": 40
+      },
+      {
+        "foodId": "wrap-tortilla",
+        "grams": 124
+      },
+      {
+        "foodId": "salad-leaves-mixed",
+        "grams": 60
+      },
+      {
+        "foodId": "onion-raw",
+        "grams": 30
+      },
+      {
+        "foodId": "rapeseed-oil",
+        "grams": 8
+      }
+    ],
+    "method": [
+      "Mix the curry paste and yoghurt and coat the sliced chicken for 20 minutes or overnight.",
+      "Fry in the oil for 8 minutes until charred and cooked through.",
+      "Warm the wraps.",
+      "Fill with chicken, leaves and sliced onion and roll tightly."
+    ],
+    "imagePrompt": "Two sliced tortilla wraps showing orange tikka chicken, green leaves and red onion rings, stacked on a board.",
+    "nutrition": {
+      "kcal": 708,
+      "protein": 58.9,
+      "carbs": 68.4,
+      "fat": 21.8,
+      "fibre": 4.9,
+      "sugars": 6.4,
+      "satFat": 2.8,
+      "salt": 2.61
+    }
+  },
+  {
+    "id": "tuna-white-bean-salad",
+    "name": "Tuna & white bean salad",
+    "subtitle": "Cannellini, tomatoes, red onion, sourdough on the side",
+    "slots": [
+      "lunch"
+    ],
+    "tags": [
+      "highProtein",
+      "fish",
+      "highFibre",
+      "lowEffort"
+    ],
+    "cuisine": "Mediterranean",
+    "prepMinutes": 10,
+    "ingredients": [
+      {
+        "foodId": "tuna-canned-water",
+        "grams": 160
+      },
+      {
+        "foodId": "cannellini-beans-tinned",
+        "grams": 150
+      },
+      {
+        "foodId": "tomato-raw",
+        "grams": 100
+      },
+      {
+        "foodId": "salad-leaves-mixed",
+        "grams": 80
+      },
+      {
+        "foodId": "onion-raw",
+        "grams": 30
+      },
+      {
+        "foodId": "olive-oil",
+        "grams": 15
+      },
+      {
+        "foodId": "bread-sourdough",
+        "grams": 70
+      }
+    ],
+    "method": [
+      "Drain the tuna and beans and combine in a bowl.",
+      "Add the quartered tomatoes, sliced red onion and leaves.",
+      "Dress with the olive oil, lemon and pepper.",
+      "Serve with the sourdough."
+    ],
+    "imagePrompt": "A shallow bowl of flaked tuna, white cannellini beans, tomato wedges, red onion and salad leaves with a slice of sourdough beside it.",
+    "nutrition": {
+      "kcal": 671,
+      "protein": 59.1,
+      "carbs": 57.8,
+      "fat": 18.6,
+      "fibre": 12.9,
+      "sugars": 7.0,
+      "satFat": 2.8,
+      "salt": 1.82
+    }
+  },
+  {
+    "id": "prawn-egg-fried-rice",
+    "name": "Prawn egg-fried rice",
+    "subtitle": "Quick wok rice with prawns, peas and veg",
+    "slots": [
+      "lunch",
+      "dinner"
+    ],
+    "tags": [
+      "highProtein",
+      "fish",
+      "quick"
+    ],
+    "cuisine": "East Asian",
+    "prepMinutes": 15,
+    "ingredients": [
+      {
+        "foodId": "rice-microwave",
+        "grams": 250
+      },
+      {
+        "foodId": "prawns-cooked",
+        "grams": 120
+      },
+      {
+        "foodId": "egg-whole-raw",
+        "grams": 120
+      },
+      {
+        "foodId": "peas-frozen",
+        "grams": 80
+      },
+      {
+        "foodId": "stir-fry-veg",
+        "grams": 120
+      },
+      {
+        "foodId": "soy-sauce",
+        "grams": 15
+      },
+      {
+        "foodId": "rapeseed-oil",
+        "grams": 10
+      }
+    ],
+    "method": [
+      "Heat the oil in a wok and scramble the eggs, then push aside.",
+      "Add the stir-fry veg and peas and cook for 3 minutes.",
+      "Tip in the rice and prawns and fry for 3 to 4 minutes.",
+      "Season with the soy sauce and serve."
+    ],
+    "imagePrompt": "A wok-style bowl of golden egg-fried rice with pink prawns, green peas and strips of stir-fried vegetables.",
+    "nutrition": {
+      "kcal": 858,
+      "protein": 58.8,
+      "carbs": 89.9,
+      "fat": 27.7,
+      "fibre": 7.9,
+      "sugars": 7.0,
+      "satFat": 5.7,
+      "salt": 4.85
+    }
+  },
+  {
+    "id": "greek-chicken-salad-pitta",
+    "name": "Greek chicken salad with pitta",
+    "subtitle": "Grilled chicken, feta, chickpeas, olive oil",
+    "slots": [
+      "lunch"
+    ],
+    "tags": [
+      "highProtein",
+      "highFibre"
+    ],
+    "cuisine": "Mediterranean",
+    "prepMinutes": 20,
+    "ingredients": [
+      {
+        "foodId": "chicken-breast-raw",
+        "grams": 140,
+        "note": "halal"
+      },
+      {
+        "foodId": "feta",
+        "grams": 40
+      },
+      {
+        "foodId": "cucumber-raw",
+        "grams": 100
+      },
+      {
+        "foodId": "tomato-raw",
+        "grams": 150
+      },
+      {
+        "foodId": "onion-raw",
+        "grams": 30
+      },
+      {
+        "foodId": "olive-oil",
+        "grams": 18
+      },
+      {
+        "foodId": "pitta-wholemeal",
+        "grams": 75
+      },
+      {
+        "foodId": "salad-leaves-mixed",
+        "grams": 60
+      },
+      {
+        "foodId": "chickpeas-tinned",
+        "grams": 80
+      }
+    ],
+    "method": [
+      "Season the chicken with oregano, salt and pepper and grill for 6 to 8 minutes each side, then slice.",
+      "Toss the chopped cucumber, tomato, onion, leaves and chickpeas with the oil.",
+      "Top with the chicken and crumbled feta.",
+      "Serve with the warm pitta."
+    ],
+    "imagePrompt": "A large bowl Greek-style salad of tomato, cucumber, red onion, chickpeas and sliced grilled chicken topped with feta, with a pitta bread beside it.",
+    "nutrition": {
+      "kcal": 763,
+      "protein": 56.0,
+      "carbs": 56.1,
+      "fat": 32.0,
+      "fibre": 13.1,
+      "sugars": 12.9,
+      "satFat": 9.0,
+      "salt": 2.62
+    }
+  },
+  {
+    "id": "halloumi-veg-couscous",
+    "name": "Halloumi & roast veg couscous",
+    "subtitle": "Griddled halloumi, courgette, pepper, aubergine, chickpeas",
+    "slots": [
+      "lunch",
+      "dinner"
+    ],
+    "tags": [
+      "highProtein",
+      "vegetarian",
+      "highFibre"
+    ],
+    "cuisine": "Mediterranean",
+    "prepMinutes": 30,
+    "ingredients": [
+      {
+        "foodId": "halloumi",
+        "grams": 100
+      },
+      {
+        "foodId": "couscous-dry",
+        "grams": 70
+      },
+      {
+        "foodId": "courgette-raw",
+        "grams": 100
+      },
+      {
+        "foodId": "pepper-red-raw",
+        "grams": 100
+      },
+      {
+        "foodId": "aubergine-raw",
+        "grams": 100
+      },
+      {
+        "foodId": "olive-oil",
+        "grams": 10
+      },
+      {
+        "foodId": "chickpeas-tinned",
+        "grams": 100
+      },
+      {
+        "foodId": "lemon-juice",
+        "grams": 15
+      }
+    ],
+    "method": [
+      "Roast the chopped courgette, pepper and aubergine with half the oil at 210 C for 25 minutes.",
+      "Cover the couscous with boiling water and leave for 5 minutes, then fluff.",
+      "Griddle the sliced halloumi for 2 minutes each side.",
+      "Combine everything with the chickpeas, remaining oil and lemon juice."
+    ],
+    "imagePrompt": "A plate of herbed couscous mixed with roasted courgette, pepper, aubergine and chickpeas, topped with golden griddled halloumi slices.",
+    "nutrition": {
+      "kcal": 874,
+      "protein": 40.7,
+      "carbs": 77.2,
+      "fat": 39.8,
+      "fibre": 15.1,
+      "sugars": 13.8,
+      "satFat": 19.5,
+      "salt": 3.36
+    }
+  },
+  {
+    "id": "tuna-jacket-potato",
+    "name": "Tuna & cottage cheese jacket potato",
+    "subtitle": "Fluffy baked potato, tuna, cheddar and sweetcorn",
+    "slots": [
+      "lunch"
+    ],
+    "tags": [
+      "highProtein",
+      "fish"
+    ],
+    "cuisine": "British",
+    "prepMinutes": 60,
+    "ingredients": [
+      {
+        "foodId": "potato-raw",
+        "grams": 300
+      },
+      {
+        "foodId": "tuna-canned-water",
+        "grams": 100
+      },
+      {
+        "foodId": "cottage-cheese",
+        "grams": 100
+      },
+      {
+        "foodId": "sweetcorn-tinned",
+        "grams": 40
+      },
+      {
+        "foodId": "salad-leaves-mixed",
+        "grams": 60
+      },
+      {
+        "foodId": "butter",
+        "grams": 10
+      },
+      {
+        "foodId": "cheddar",
+        "grams": 30
+      }
+    ],
+    "method": [
+      "Prick the potato and bake at 200 C for 50 to 60 minutes, or microwave for 10 minutes then crisp in the oven.",
+      "Mix the tuna, cottage cheese and sweetcorn.",
+      "Split the potato, mash in the butter and spoon over the filling.",
+      "Top with grated cheddar and serve with salad."
+    ],
+    "imagePrompt": "A split baked jacket potato filled with flaked tuna, cottage cheese, sweetcorn and melted cheddar, with a side of mixed salad leaves.",
+    "nutrition": {
+      "kcal": 686,
+      "protein": 53.6,
+      "carbs": 55.2,
+      "fat": 24.2,
+      "fibre": 7.6,
+      "sugars": 7.5,
+      "satFat": 14.4,
+      "salt": 1.49
+    }
+  },
+  {
+    "id": "harissa-chicken-bulgur-tray",
+    "name": "Harissa chicken & bulgur tray bake",
+    "subtitle": "One tray of spiced thighs, peppers and courgette",
+    "slots": [
+      "lunch",
+      "dinner"
+    ],
+    "tags": [
+      "highProtein",
+      "mealPrep",
+      "highFibre"
+    ],
+    "cuisine": "Middle Eastern",
+    "prepMinutes": 40,
+    "ingredients": [
+      {
+        "foodId": "chicken-thigh-raw",
+        "grams": 200,
+        "note": "halal"
+      },
+      {
+        "foodId": "bulgur-dry",
+        "grams": 70
+      },
+      {
+        "foodId": "pepper-red-raw",
+        "grams": 120
+      },
+      {
+        "foodId": "courgette-raw",
+        "grams": 100
+      },
+      {
+        "foodId": "onion-raw",
+        "grams": 80
+      },
+      {
+        "foodId": "olive-oil",
+        "grams": 12
+      },
+      {
+        "foodId": "harissa-paste",
+        "grams": 15
+      }
+    ],
+    "method": [
+      "Mix the oil with the harissa paste and rub over the chicken.",
+      "Roast the chicken, pepper, courgette and onion on a tray at 200 C for 30 minutes.",
+      "Cover the bulgur with boiling water for 10 minutes, then fluff.",
+      "Serve the tray bake over the bulgur."
+    ],
+    "imagePrompt": "A roasting tray of red-glazed chicken thighs with roasted pepper, courgette and onion served over a bed of bulgur wheat.",
+    "nutrition": {
+      "kcal": 684,
+      "protein": 52.3,
+      "carbs": 58.1,
+      "fat": 22.8,
+      "fibre": 14.3,
+      "sugars": 11.1,
+      "satFat": 4.4,
+      "salt": 0.91
+    }
+  },
+  {
+    "id": "salmon-potatoes-greens",
+    "name": "Salmon, roast potatoes & greens",
+    "subtitle": "Crispy herby potatoes, green beans, broccoli",
+    "slots": [
+      "dinner"
+    ],
+    "tags": [
+      "highProtein",
+      "fish",
+      "highFibre"
+    ],
+    "cuisine": "British",
+    "prepMinutes": 40,
+    "ingredients": [
+      {
+        "foodId": "salmon-farmed-raw",
+        "grams": 160
+      },
+      {
+        "foodId": "potato-raw",
+        "grams": 300
+      },
+      {
+        "foodId": "broccoli-raw",
+        "grams": 150
+      },
+      {
+        "foodId": "green-beans-raw",
+        "grams": 100
+      },
+      {
+        "foodId": "olive-oil",
+        "grams": 12
+      },
+      {
+        "foodId": "lemon-juice",
+        "grams": 10
+      }
+    ],
+    "method": [
+      "Cut the potatoes into chunks, toss with half the oil and roast at 210 C for 35 minutes.",
+      "Add the salmon for the last 12 minutes.",
+      "Steam the broccoli and beans for 5 minutes.",
+      "Serve with a squeeze of lemon and the rest of the oil."
+    ],
+    "imagePrompt": "A plate with a roasted salmon fillet, golden roast potato chunks, broccoli florets and green beans with a lemon wedge.",
+    "nutrition": {
+      "kcal": 754,
+      "protein": 44.7,
+      "carbs": 57.2,
+      "fat": 34.6,
+      "fibre": 12.9,
+      "sugars": 6.6,
+      "satFat": 6.7,
+      "salt": 0.4
+    }
+  },
+  {
+    "id": "beef-ragu-spaghetti",
+    "name": "Beef ragu spaghetti",
+    "subtitle": "Slow tomato beef ragu with hidden veg and parmesan",
+    "slots": [
+      "dinner"
+    ],
+    "tags": [
+      "highProtein",
+      "mealPrep"
+    ],
+    "cuisine": "Mediterranean",
+    "prepMinutes": 40,
+    "ingredients": [
+      {
+        "foodId": "beef-mince-12-raw",
+        "grams": 150,
+        "note": "halal"
+      },
+      {
+        "foodId": "pasta-dry",
+        "grams": 90
+      },
+      {
+        "foodId": "tinned-tomatoes",
+        "grams": 200
+      },
+      {
+        "foodId": "onion-raw",
+        "grams": 60
+      },
+      {
+        "foodId": "carrot-raw",
+        "grams": 60
+      },
+      {
+        "foodId": "garlic-raw",
+        "grams": 5
+      },
+      {
+        "foodId": "olive-oil",
+        "grams": 10
+      },
+      {
+        "foodId": "tomato-puree",
+        "grams": 15
+      },
+      {
+        "foodId": "mushrooms-raw",
+        "grams": 80
+      },
+      {
+        "foodId": "parmesan",
+        "grams": 10
+      }
+    ],
+    "method": [
+      "Soften the onion, carrot, mushrooms and garlic in the oil for 8 minutes.",
+      "Brown the mince, stir in the puree, tomatoes and a splash of water and simmer for 25 minutes.",
+      "Boil the spaghetti until al dente.",
+      "Toss together and finish with the parmesan."
+    ],
+    "imagePrompt": "A shallow bowl of spaghetti twirled into a nest topped with rich red beef ragu and a dusting of grated parmesan.",
+    "nutrition": {
+      "kcal": 855,
+      "protein": 52.6,
+      "carbs": 85.3,
+      "fat": 30.7,
+      "fibre": 8.7,
+      "sugars": 17.6,
+      "satFat": 10.4,
+      "salt": 0.99
+    }
+  },
+  {
+    "id": "chicken-sweet-potato-tray",
+    "name": "Chicken & sweet potato tray bake",
+    "subtitle": "Thighs, sweet potato, broccoli and chickpeas",
+    "slots": [
+      "dinner",
+      "lunch"
+    ],
+    "tags": [
+      "highProtein",
+      "mealPrep",
+      "highFibre"
+    ],
+    "cuisine": "British",
+    "prepMinutes": 40,
+    "ingredients": [
+      {
+        "foodId": "chicken-thigh-raw",
+        "grams": 220,
+        "note": "halal"
+      },
+      {
+        "foodId": "sweet-potato-raw",
+        "grams": 250
+      },
+      {
+        "foodId": "broccoli-raw",
+        "grams": 120
+      },
+      {
+        "foodId": "onion-raw",
+        "grams": 80
+      },
+      {
+        "foodId": "olive-oil",
+        "grams": 10
+      },
+      {
+        "foodId": "chickpeas-tinned",
+        "grams": 80
+      }
+    ],
+    "method": [
+      "Toss the chunked sweet potato, onion and chickpeas with the oil, paprika and salt.",
+      "Roast with the chicken thighs at 200 C for 25 minutes.",
+      "Add the broccoli and roast for a further 10 minutes.",
+      "Serve straight from the tray."
+    ],
+    "imagePrompt": "A roasting tray of golden chicken thighs surrounded by cubes of roast sweet potato, chickpeas, red onion and broccoli.",
+    "nutrition": {
+      "kcal": 754,
+      "protein": 57.2,
+      "carbs": 66.5,
+      "fat": 22.1,
+      "fibre": 17.1,
+      "sugars": 19.1,
+      "satFat": 4.1,
+      "salt": 1.47
+    }
+  },
+  {
+    "id": "lamb-apricot-tagine-couscous",
+    "name": "Lamb & apricot tagine",
+    "subtitle": "Fragrant lamb stew with couscous",
+    "slots": [
+      "dinner"
+    ],
+    "tags": [
+      "highProtein",
+      "highFibre"
+    ],
+    "cuisine": "Middle Eastern",
+    "prepMinutes": 50,
+    "ingredients": [
+      {
+        "foodId": "lamb-leg-lean-raw",
+        "grams": 170,
+        "note": "halal"
+      },
+      {
+        "foodId": "couscous-dry",
+        "grams": 70
+      },
+      {
+        "foodId": "chickpeas-tinned",
+        "grams": 100
+      },
+      {
+        "foodId": "tinned-tomatoes",
+        "grams": 150
+      },
+      {
+        "foodId": "onion-raw",
+        "grams": 80
+      },
+      {
+        "foodId": "carrot-raw",
+        "grams": 80
+      },
+      {
+        "foodId": "apricots-dried",
+        "grams": 25
+      },
+      {
+        "foodId": "olive-oil",
+        "grams": 10
+      }
+    ],
+    "method": [
+      "Brown the diced lamb in the oil, add the onion, carrot, cinnamon, cumin and ginger.",
+      "Add the tomatoes, chickpeas, apricots and 200 ml water, cover and simmer for 40 minutes.",
+      "Cover the couscous with boiling water for 5 minutes and fluff.",
+      "Serve the tagine over the couscous."
+    ],
+    "imagePrompt": "A shallow dish of rich lamb stew with chickpeas, carrot and dried apricot beside a mound of fluffy couscous.",
+    "nutrition": {
+      "kcal": 885,
+      "protein": 55.9,
+      "carbs": 97.4,
+      "fat": 23.1,
+      "fibre": 16.7,
+      "sugars": 29.3,
+      "satFat": 5.7,
+      "salt": 1.23
+    }
+  },
+  {
+    "id": "chicken-noodle-stir-fry",
+    "name": "Chicken noodle stir-fry",
+    "subtitle": "Ginger-soy chicken, egg noodles, crunchy veg, peanuts",
+    "slots": [
+      "dinner",
+      "lunch"
+    ],
+    "tags": [
+      "highProtein",
+      "quick"
+    ],
+    "cuisine": "East Asian",
+    "prepMinutes": 15,
+    "ingredients": [
+      {
+        "foodId": "chicken-breast-raw",
+        "grams": 150,
+        "note": "halal"
+      },
+      {
+        "foodId": "noodles-egg-dry",
+        "grams": 80
+      },
+      {
+        "foodId": "stir-fry-veg",
+        "grams": 200
+      },
+      {
+        "foodId": "soy-sauce",
+        "grams": 15
+      },
+      {
+        "foodId": "ginger-fresh",
+        "grams": 5
+      },
+      {
+        "foodId": "garlic-raw",
+        "grams": 5
+      },
+      {
+        "foodId": "rapeseed-oil",
+        "grams": 10
+      },
+      {
+        "foodId": "peanuts-unsalted",
+        "grams": 15
+      }
+    ],
+    "method": [
+      "Cook the noodles, drain and toss with a little oil.",
+      "Stir-fry the sliced chicken, ginger and garlic in a hot wok for 5 minutes.",
+      "Add the vegetables and cook for 3 minutes.",
+      "Add the noodles and soy sauce, toss and top with crushed peanuts."
+    ],
+    "imagePrompt": "A bowl of glossy egg noodles tossed with strips of chicken and colourful stir-fried vegetables, sprinkled with crushed peanuts.",
+    "nutrition": {
+      "kcal": 727,
+      "protein": 56.6,
+      "carbs": 67.8,
+      "fat": 23.4,
+      "fibre": 8.2,
+      "sugars": 9.2,
+      "satFat": 3.4,
+      "salt": 2.39
+    }
+  },
+  {
+    "id": "prawn-coconut-curry",
+    "name": "Prawn & coconut curry",
+    "subtitle": "Light coconut curry with peppers, spinach and rice",
+    "slots": [
+      "dinner"
+    ],
+    "tags": [
+      "highProtein",
+      "fish"
+    ],
+    "cuisine": "South Asian",
+    "prepMinutes": 25,
+    "ingredients": [
+      {
+        "foodId": "prawns-cooked",
+        "grams": 200
+      },
+      {
+        "foodId": "coconut-milk-light",
+        "grams": 200
+      },
+      {
+        "foodId": "curry-paste",
+        "grams": 25
+      },
+      {
+        "foodId": "onion-raw",
+        "grams": 80
+      },
+      {
+        "foodId": "pepper-red-raw",
+        "grams": 100
+      },
+      {
+        "foodId": "spinach-raw",
+        "grams": 80
+      },
+      {
+        "foodId": "rice-basmati-dry",
+        "grams": 70
+      },
+      {
+        "foodId": "rapeseed-oil",
+        "grams": 8
+      }
+    ],
+    "method": [
+      "Soften the onion and pepper in the oil, add the curry paste and cook for a minute.",
+      "Pour in the coconut milk and simmer for 8 minutes.",
+      "Add the prawns and spinach and heat through for 3 minutes.",
+      "Serve with the boiled rice."
+    ],
+    "imagePrompt": "A bowl of orange coconut curry with pink prawns, red pepper and spinach served next to a scoop of white rice.",
+    "nutrition": {
+      "kcal": 747,
+      "protein": 57.5,
+      "carbs": 70.6,
+      "fat": 24.8,
+      "fibre": 8.0,
+      "sugars": 11.8,
+      "satFat": 11.3,
+      "salt": 3.27
+    }
+  },
+  {
+    "id": "turkey-meatballs-wholewheat-spaghetti",
+    "name": "Turkey meatballs & wholewheat spaghetti",
+    "subtitle": "Lean meatballs in a tomato and spinach sauce",
+    "slots": [
+      "dinner"
+    ],
+    "tags": [
+      "highProtein",
+      "highFibre",
+      "mealPrep"
+    ],
+    "cuisine": "Mediterranean",
+    "prepMinutes": 35,
+    "ingredients": [
+      {
+        "foodId": "turkey-mince-raw",
+        "grams": 160,
+        "note": "halal"
+      },
+      {
+        "foodId": "pasta-wholewheat-dry",
+        "grams": 80
+      },
+      {
+        "foodId": "passata",
+        "grams": 200
+      },
+      {
+        "foodId": "spinach-raw",
+        "grams": 100
+      },
+      {
+        "foodId": "onion-raw",
+        "grams": 60
+      },
+      {
+        "foodId": "garlic-raw",
+        "grams": 5
+      },
+      {
+        "foodId": "olive-oil",
+        "grams": 10
+      },
+      {
+        "foodId": "parmesan",
+        "grams": 10
+      }
+    ],
+    "method": [
+      "Mix the turkey with grated onion, half the garlic, salt and pepper and roll into 10 meatballs.",
+      "Brown the meatballs in the oil, add the passata and remaining garlic and simmer for 15 minutes.",
+      "Boil the spaghetti and stir the spinach into the sauce.",
+      "Serve the meatballs over the pasta with parmesan."
+    ],
+    "imagePrompt": "A plate of wholewheat spaghetti topped with round turkey meatballs in tomato sauce, wilted spinach and grated parmesan.",
+    "nutrition": {
+      "kcal": 706,
+      "protein": 57.1,
+      "carbs": 68.7,
+      "fat": 19.0,
+      "fibre": 12.4,
+      "sugars": 14.8,
+      "satFat": 4.7,
+      "salt": 1.12
+    }
+  },
+  {
+    "id": "chicken-veg-biryani",
+    "name": "Chicken & vegetable biryani",
+    "subtitle": "One-pot spiced rice with thigh, peas and carrot",
+    "slots": [
+      "dinner",
+      "lunch"
+    ],
+    "tags": [
+      "highProtein",
+      "mealPrep"
+    ],
+    "cuisine": "South Asian",
+    "prepMinutes": 45,
+    "ingredients": [
+      {
+        "foodId": "chicken-thigh-raw",
+        "grams": 200,
+        "note": "halal"
+      },
+      {
+        "foodId": "rice-basmati-dry",
+        "grams": 90
+      },
+      {
+        "foodId": "onion-raw",
+        "grams": 80
+      },
+      {
+        "foodId": "natural-yoghurt-low-fat",
+        "grams": 80
+      },
+      {
+        "foodId": "peas-frozen",
+        "grams": 60
+      },
+      {
+        "foodId": "carrot-raw",
+        "grams": 60
+      },
+      {
+        "foodId": "ghee",
+        "grams": 10
+      },
+      {
+        "foodId": "curry-paste",
+        "grams": 20
+      },
+      {
+        "foodId": "tomato-raw",
+        "grams": 80
+      }
+    ],
+    "method": [
+      "Marinate the chicken in the yoghurt and curry paste for 20 minutes.",
+      "Fry the onion in the ghee until golden, add the chicken and tomato and cook for 10 minutes.",
+      "Add the rinsed rice, carrot, peas and 180 ml water, cover and cook on low for 15 minutes.",
+      "Rest for 5 minutes and fluff with a fork."
+    ],
+    "imagePrompt": "A pot of golden spiced biryani rice with pieces of chicken, green peas and carrot.",
+    "nutrition": {
+      "kcal": 834,
+      "protein": 57.7,
+      "carbs": 93.8,
+      "fat": 22.9,
+      "fibre": 8.7,
+      "sugars": 16.5,
+      "satFat": 9.6,
+      "salt": 1.53
+    }
+  },
+  {
+    "id": "steak-sweet-potato-greens",
+    "name": "Steak, sweet potato & greens",
+    "subtitle": "Seared sirloin, wedges, green beans and mushrooms",
+    "slots": [
+      "dinner"
+    ],
+    "tags": [
+      "highProtein"
+    ],
+    "cuisine": "British",
+    "prepMinutes": 30,
+    "ingredients": [
+      {
+        "foodId": "beef-sirloin-raw",
+        "grams": 200,
+        "note": "halal"
+      },
+      {
+        "foodId": "sweet-potato-raw",
+        "grams": 250
+      },
+      {
+        "foodId": "green-beans-raw",
+        "grams": 150
+      },
+      {
+        "foodId": "mushrooms-raw",
+        "grams": 100
+      },
+      {
+        "foodId": "olive-oil",
+        "grams": 12
+      }
+    ],
+    "method": [
+      "Cut the sweet potato into wedges, toss with half the oil and roast at 210 C for 30 minutes.",
+      "Sear the steak in a very hot pan for 3 minutes each side and rest for 5 minutes.",
+      "Fry the mushrooms in the remaining oil and steam the green beans.",
+      "Slice the steak and serve with everything."
+    ],
+    "imagePrompt": "A plate of sliced medium-rare steak with roasted sweet potato wedges, green beans and browned mushrooms.",
+    "nutrition": {
+      "kcal": 660,
+      "protein": 53.8,
+      "carbs": 51.5,
+      "fat": 22.2,
+      "fibre": 12.6,
+      "sugars": 14.6,
+      "satFat": 5.9,
+      "salt": 0.68
+    }
+  },
+  {
+    "id": "tofu-coconut-curry-rice",
+    "name": "Tofu & vegetable coconut curry",
+    "subtitle": "Fully vegan, cauliflower, spinach and basmati",
+    "slots": [
+      "dinner",
+      "lunch"
+    ],
+    "tags": [
+      "highProtein",
+      "vegan",
+      "vegetarian",
+      "highFibre"
+    ],
+    "cuisine": "South Asian",
+    "prepMinutes": 30,
+    "ingredients": [
+      {
+        "foodId": "tofu-firm",
+        "grams": 250
+      },
+      {
+        "foodId": "coconut-milk-light",
+        "grams": 150
+      },
+      {
+        "foodId": "curry-paste",
+        "grams": 20
+      },
+      {
+        "foodId": "rice-basmati-dry",
+        "grams": 70
+      },
+      {
+        "foodId": "onion-raw",
+        "grams": 80
+      },
+      {
+        "foodId": "pepper-red-raw",
+        "grams": 100
+      },
+      {
+        "foodId": "spinach-raw",
+        "grams": 100
+      },
+      {
+        "foodId": "rapeseed-oil",
+        "grams": 8
+      },
+      {
+        "foodId": "cauliflower-raw",
+        "grams": 100
+      }
+    ],
+    "method": [
+      "Fry the cubed tofu in half the oil until golden and set aside.",
+      "Soften the onion, pepper and cauliflower in the rest of the oil, add the curry paste.",
+      "Pour in the coconut milk and simmer for 10 minutes, then add the tofu and spinach.",
+      "Serve with the boiled rice."
+    ],
+    "imagePrompt": "A bowl of creamy yellow curry with golden tofu cubes, cauliflower, pepper and spinach beside basmati rice.",
+    "nutrition": {
+      "kcal": 863,
+      "protein": 48.5,
+      "carbs": 74.9,
+      "fat": 38.2,
+      "fibre": 12.1,
+      "sugars": 14.0,
+      "satFat": 11.4,
+      "salt": 1.23
+    }
+  },
+  {
+    "id": "baked-cod-crushed-potatoes",
+    "name": "Baked cod with crushed potatoes & peas",
+    "subtitle": "British fish supper without the deep fryer",
+    "slots": [
+      "dinner"
+    ],
+    "tags": [
+      "highProtein",
+      "fish"
+    ],
+    "cuisine": "British",
+    "prepMinutes": 35,
+    "ingredients": [
+      {
+        "foodId": "cod-raw",
+        "grams": 220
+      },
+      {
+        "foodId": "potato-raw",
+        "grams": 350
+      },
+      {
+        "foodId": "peas-frozen",
+        "grams": 100
+      },
+      {
+        "foodId": "olive-oil",
+        "grams": 18
+      },
+      {
+        "foodId": "lemon-juice",
+        "grams": 10
+      }
+    ],
+    "method": [
+      "Boil the potatoes in their skins for 20 minutes, drain and crush roughly with half the oil.",
+      "Bake the cod with the remaining oil and lemon at 200 C for 12 minutes.",
+      "Boil the peas for 3 minutes.",
+      "Serve the cod on the crushed potatoes with the peas."
+    ],
+    "imagePrompt": "A white plate of flaky baked cod on a bed of crushed potatoes with bright green peas and a lemon wedge.",
+    "nutrition": {
+      "kcal": 683,
+      "protein": 51.7,
+      "carbs": 63.6,
+      "fat": 20.9,
+      "fibre": 12.2,
+      "sugars": 5.5,
+      "satFat": 2.9,
+      "salt": 0.36
+    }
+  },
+  {
+    "id": "chicken-karahi-chapati",
+    "name": "Chicken karahi with chapati",
+    "subtitle": "Tomato-ginger karahi, fresh chapatis",
+    "slots": [
+      "dinner"
+    ],
+    "tags": [
+      "highProtein"
+    ],
+    "cuisine": "South Asian",
+    "prepMinutes": 40,
+    "ingredients": [
+      {
+        "foodId": "chicken-thigh-raw",
+        "grams": 220,
+        "note": "halal"
+      },
+      {
+        "foodId": "tinned-tomatoes",
+        "grams": 200
+      },
+      {
+        "foodId": "onion-raw",
+        "grams": 100
+      },
+      {
+        "foodId": "pepper-red-raw",
+        "grams": 100
+      },
+      {
+        "foodId": "garlic-raw",
+        "grams": 8
+      },
+      {
+        "foodId": "ginger-fresh",
+        "grams": 8
+      },
+      {
+        "foodId": "rapeseed-oil",
+        "grams": 15
+      },
+      {
+        "foodId": "chapati",
+        "grams": 90
+      }
+    ],
+    "method": [
+      "Fry the onion in the oil until golden, add the garlic, ginger and chicken and cook for 8 minutes.",
+      "Add the tomatoes, pepper, cumin, coriander and chilli, cover and simmer for 20 minutes.",
+      "Uncover and reduce until thick.",
+      "Serve with warm chapatis."
+    ],
+    "imagePrompt": "A black karahi pan of thick red tomato chicken curry with strips of pepper and ginger, next to two warm chapatis.",
+    "nutrition": {
+      "kcal": 711,
+      "protein": 55.1,
+      "carbs": 58.2,
+      "fat": 25.8,
+      "fibre": 8.6,
+      "sugars": 15.7,
+      "satFat": 3.8,
+      "salt": 0.96
+    }
+  },
+  {
+    "id": "paneer-tikka-masala-rice",
+    "name": "Paneer tikka masala",
+    "subtitle": "Creamy tomato paneer with spinach and basmati",
+    "slots": [
+      "dinner"
+    ],
+    "tags": [
+      "highProtein",
+      "vegetarian"
+    ],
+    "cuisine": "South Asian",
+    "prepMinutes": 30,
+    "ingredients": [
+      {
+        "foodId": "paneer",
+        "grams": 150
+      },
+      {
+        "foodId": "tinned-tomatoes",
+        "grams": 150
+      },
+      {
+        "foodId": "onion-raw",
+        "grams": 80
+      },
+      {
+        "foodId": "curry-paste",
+        "grams": 20
+      },
+      {
+        "foodId": "rice-basmati-dry",
+        "grams": 60
+      },
+      {
+        "foodId": "spinach-raw",
+        "grams": 100
+      },
+      {
+        "foodId": "rapeseed-oil",
+        "grams": 5
+      },
+      {
+        "foodId": "greek-yoghurt-0",
+        "grams": 60
+      }
+    ],
+    "method": [
+      "Fry the cubed paneer in the oil until golden and set aside.",
+      "Soften the onion, add the curry paste and tomatoes and simmer for 10 minutes, then blend if you like it smooth.",
+      "Return the paneer, stir in the yoghurt and spinach and heat gently.",
+      "Serve with the boiled rice."
+    ],
+    "imagePrompt": "A bowl of orange tikka masala sauce with golden paneer cubes and spinach, served beside basmati rice.",
+    "nutrition": {
+      "kcal": 849,
+      "protein": 44.6,
+      "carbs": 66.8,
+      "fat": 43.0,
+      "fibre": 6.4,
+      "sugars": 15.7,
+      "satFat": 23.5,
+      "salt": 1.32
+    }
+  },
+  {
+    "id": "baked-mackerel-new-potatoes",
+    "name": "Baked mackerel with potatoes & beans",
+    "subtitle": "Oily fish, lemony potatoes, green beans",
+    "slots": [
+      "dinner"
+    ],
+    "tags": [
+      "highProtein",
+      "fish"
+    ],
+    "cuisine": "British",
+    "prepMinutes": 35,
+    "ingredients": [
+      {
+        "foodId": "mackerel-raw",
+        "grams": 200
+      },
+      {
+        "foodId": "potato-boiled",
+        "grams": 250
+      },
+      {
+        "foodId": "green-beans-raw",
+        "grams": 120
+      },
+      {
+        "foodId": "olive-oil",
+        "grams": 5
+      },
+      {
+        "foodId": "lemon-juice",
+        "grams": 15
+      }
+    ],
+    "method": [
+      "Boil the potatoes until tender, about 15 minutes.",
+      "Bake the mackerel with the lemon juice and pepper at 200 C for 12 minutes.",
+      "Steam the green beans for 4 minutes.",
+      "Serve together with a drizzle of the oil."
+    ],
+    "imagePrompt": "A plate of baked mackerel fillets with skin on, boiled new potatoes and green beans with a lemon wedge.",
+    "nutrition": {
+      "kcal": 712,
+      "protein": 44.2,
+      "carbs": 51.9,
+      "fat": 33.3,
+      "fibre": 7.8,
+      "sugars": 4.3,
+      "satFat": 7.4,
+      "salt": 0.5
+    }
+  },
+  {
+    "id": "chicken-fajita-wraps",
+    "name": "Chicken fajita wraps",
+    "subtitle": "Sizzling peppers and onions, salsa, avocado",
+    "slots": [
+      "dinner",
+      "lunch"
+    ],
+    "tags": [
+      "highProtein"
+    ],
+    "cuisine": "Mexican",
+    "prepMinutes": 25,
+    "ingredients": [
+      {
+        "foodId": "chicken-breast-raw",
+        "grams": 160,
+        "note": "halal"
+      },
+      {
+        "foodId": "wrap-tortilla",
+        "grams": 124
+      },
+      {
+        "foodId": "pepper-red-raw",
+        "grams": 150
+      },
+      {
+        "foodId": "onion-raw",
+        "grams": 80
+      },
+      {
+        "foodId": "salsa-tomato",
+        "grams": 60
+      },
+      {
+        "foodId": "greek-yoghurt-0",
+        "grams": 60
+      },
+      {
+        "foodId": "avocado",
+        "grams": 40
+      },
+      {
+        "foodId": "rapeseed-oil",
+        "grams": 8
+      }
+    ],
+    "method": [
+      "Toss the sliced chicken with cumin, smoked paprika, garlic powder and salt.",
+      "Fry in the oil for 6 minutes, add the sliced pepper and onion and cook for 5 more minutes.",
+      "Warm the wraps.",
+      "Fill with the chicken mix, salsa, yoghurt and sliced avocado."
+    ],
+    "imagePrompt": "Two open tortilla wraps with sizzling chicken strips, peppers and onions, salsa, avocado slices and a spoon of yoghurt.",
+    "nutrition": {
+      "kcal": 805,
+      "protein": 58.3,
+      "carbs": 80.4,
+      "fat": 25.8,
+      "fibre": 11.2,
+      "sugars": 17.0,
+      "satFat": 3.5,
+      "salt": 2.53
+    }
+  },
+  {
+    "id": "teriyaki-style-salmon-rice",
+    "name": "Soy-honey salmon with rice & greens",
+    "subtitle": "Glazed salmon, basmati, broccoli",
+    "slots": [
+      "dinner",
+      "lunch"
+    ],
+    "tags": [
+      "highProtein",
+      "fish"
+    ],
+    "cuisine": "East Asian",
+    "prepMinutes": 25,
+    "ingredients": [
+      {
+        "foodId": "salmon-farmed-raw",
+        "grams": 150
+      },
+      {
+        "foodId": "rice-basmati-dry",
+        "grams": 80
+      },
+      {
+        "foodId": "broccoli-raw",
+        "grams": 150
+      },
+      {
+        "foodId": "soy-sauce",
+        "grams": 15
+      },
+      {
+        "foodId": "honey",
+        "grams": 10
+      },
+      {
+        "foodId": "ginger-fresh",
+        "grams": 5
+      },
+      {
+        "foodId": "rapeseed-oil",
+        "grams": 8
+      }
+    ],
+    "method": [
+      "Mix the soy sauce, honey and grated ginger and coat the salmon.",
+      "Pan-fry in the oil for 4 minutes each side, glazing with the sauce.",
+      "Boil the rice and steam the broccoli.",
+      "Serve together with any remaining glaze."
+    ],
+    "imagePrompt": "A bowl of white rice with a glazed salmon fillet and bright green steamed broccoli.",
+    "nutrition": {
+      "kcal": 754,
+      "protein": 43.2,
+      "carbs": 76.4,
+      "fat": 29.6,
+      "fibre": 5.3,
+      "sugars": 11.0,
+      "satFat": 5.4,
+      "salt": 2.41
+    }
+  },
+  {
+    "id": "skyr-berry-bowl",
+    "name": "Skyr & berry bowl",
+    "subtitle": "Cold, creamy and 25 g of protein",
+    "slots": [
+      "snack"
+    ],
+    "tags": [
+      "highProtein",
+      "vegetarian",
+      "quick",
+      "lowEffort"
+    ],
+    "cuisine": "Other",
+    "prepMinutes": 3,
+    "ingredients": [
+      {
+        "foodId": "skyr",
+        "grams": 200
+      },
+      {
+        "foodId": "blueberries",
+        "grams": 80
+      },
+      {
+        "foodId": "honey",
+        "grams": 7
+      },
+      {
+        "foodId": "almonds",
+        "grams": 12
+      }
+    ],
+    "method": [
+      "Spoon the skyr into a bowl.",
+      "Top with the blueberries and chopped almonds.",
+      "Drizzle with the honey."
+    ],
+    "imagePrompt": "A small bowl of white skyr topped with blueberries, chopped almonds and a thin drizzle of honey.",
+    "nutrition": {
+      "kcal": 262,
+      "protein": 25.1,
+      "carbs": 24.5,
+      "fat": 6.6,
+      "fibre": 3.4,
+      "sugars": 22.3,
+      "satFat": 0.7,
+      "salt": 0.2
+    }
+  },
+  {
+    "id": "protein-shake-banana",
+    "name": "Protein shake & banana",
+    "subtitle": "Whey, milk and a banana, post-workout",
+    "slots": [
+      "snack"
+    ],
+    "tags": [
+      "highProtein",
+      "vegetarian",
+      "quick",
+      "postWorkout",
+      "onTheGo"
+    ],
+    "cuisine": "Other",
+    "prepMinutes": 3,
+    "ingredients": [
+      {
+        "foodId": "whey-protein",
+        "grams": 30
+      },
+      {
+        "foodId": "milk-semi-skimmed",
+        "grams": 250
+      },
+      {
+        "foodId": "banana-raw",
+        "grams": 110
+      }
+    ],
+    "method": [
+      "Add the milk and whey to a shaker.",
+      "Shake hard for 20 seconds until smooth.",
+      "Eat the banana alongside, or blend it in."
+    ],
+    "imagePrompt": "A tall glass of creamy shake next to a peeled banana on a wooden board.",
+    "nutrition": {
+      "kcal": 330,
+      "protein": 34.2,
+      "carbs": 35.8,
+      "fat": 6.1,
+      "fibre": 2.9,
+      "sugars": 26.4,
+      "satFat": 3.8,
+      "salt": 0.4
+    }
+  },
+  {
+    "id": "cottage-cheese-toast",
+    "name": "Cottage cheese & tomato toast",
+    "subtitle": "Quick high-protein toast",
+    "slots": [
+      "snack"
+    ],
+    "tags": [
+      "highProtein",
+      "vegetarian",
+      "quick"
+    ],
+    "cuisine": "British",
+    "prepMinutes": 5,
+    "ingredients": [
+      {
+        "foodId": "bread-wholemeal",
+        "grams": 88
+      },
+      {
+        "foodId": "cottage-cheese",
+        "grams": 100
+      },
+      {
+        "foodId": "tomato-raw",
+        "grams": 80
+      }
+    ],
+    "method": [
+      "Toast the bread.",
+      "Spread over the cottage cheese.",
+      "Top with sliced tomato and black pepper."
+    ],
+    "imagePrompt": "Two slices of wholemeal toast spread with cottage cheese and topped with sliced tomato and cracked pepper.",
+    "nutrition": {
+      "kcal": 302,
+      "protein": 21.9,
+      "carbs": 36.6,
+      "fat": 6.4,
+      "fibre": 6.2,
+      "sugars": 7.3,
+      "satFat": 3.0,
+      "salt": 1.39
+    }
+  },
+  {
+    "id": "hummus-veg-pitta",
+    "name": "Hummus & veg sticks with pitta",
+    "subtitle": "Crunchy dippers and warm pitta",
+    "slots": [
+      "snack"
+    ],
+    "tags": [
+      "vegan",
+      "vegetarian",
+      "highFibre",
+      "onTheGo",
+      "lowEffort"
+    ],
+    "cuisine": "Middle Eastern",
+    "prepMinutes": 5,
+    "ingredients": [
+      {
+        "foodId": "hummus",
+        "grams": 60
+      },
+      {
+        "foodId": "carrot-raw",
+        "grams": 100
+      },
+      {
+        "foodId": "cucumber-raw",
+        "grams": 100
+      },
+      {
+        "foodId": "pepper-red-raw",
+        "grams": 100
+      },
+      {
+        "foodId": "pitta-wholemeal",
+        "grams": 30
+      }
+    ],
+    "method": [
+      "Cut the carrot, cucumber and pepper into sticks.",
+      "Cut the pitta into strips and warm if you like.",
+      "Dip into the hummus."
+    ],
+    "imagePrompt": "A platter with a bowl of hummus surrounded by carrot, cucumber and red pepper sticks and strips of pitta.",
+    "nutrition": {
+      "kcal": 318,
+      "protein": 10.1,
+      "carbs": 31.8,
+      "fat": 13.2,
+      "fibre": 10.5,
+      "sugars": 11.4,
+      "satFat": 1.9,
+      "salt": 1.03
+    }
+  },
+  {
+    "id": "dates-nuts",
+    "name": "Dates & nuts",
+    "subtitle": "Energy-dense pre-gym snack",
+    "slots": [
+      "snack"
+    ],
+    "tags": [
+      "vegan",
+      "vegetarian",
+      "onTheGo",
+      "lowEffort"
+    ],
+    "cuisine": "Middle Eastern",
+    "prepMinutes": 1,
+    "ingredients": [
+      {
+        "foodId": "dates-medjool",
+        "grams": 48
+      },
+      {
+        "foodId": "almonds",
+        "grams": 20
+      },
+      {
+        "foodId": "walnuts",
+        "grams": 10
+      }
+    ],
+    "method": [
+      "Stone the dates if needed.",
+      "Tear or halve them and tuck in a few of the nuts.",
+      "Eat with the rest of the almonds and walnuts."
+    ],
+    "imagePrompt": "A small dish with two Medjool dates, a pile of almonds and a few walnut halves.",
+    "nutrition": {
+      "kcal": 314,
+      "protein": 6.6,
+      "carbs": 35.3,
+      "fat": 16.5,
+      "fibre": 6.4,
+      "sugars": 33.0,
+      "satFat": 1.4,
+      "salt": 0.0
+    }
+  },
+  {
+    "id": "greek-yoghurt-walnut-honey",
+    "name": "Greek yoghurt, walnuts & honey",
+    "subtitle": "Simple, thick and satisfying",
+    "slots": [
+      "snack"
+    ],
+    "tags": [
+      "highProtein",
+      "vegetarian",
+      "quick",
+      "lowEffort"
+    ],
+    "cuisine": "Mediterranean",
+    "prepMinutes": 2,
+    "ingredients": [
+      {
+        "foodId": "greek-yoghurt-0",
+        "grams": 200
+      },
+      {
+        "foodId": "walnuts",
+        "grams": 20
+      },
+      {
+        "foodId": "honey",
+        "grams": 10
+      }
+    ],
+    "method": [
+      "Spoon the yoghurt into a bowl.",
+      "Top with the chopped walnuts.",
+      "Drizzle over the honey."
+    ],
+    "imagePrompt": "A glass bowl of thick Greek yoghurt topped with broken walnuts and a swirl of honey.",
+    "nutrition": {
+      "kcal": 279,
+      "protein": 23.5,
+      "carbs": 16.8,
+      "fat": 13.8,
+      "fibre": 1.4,
+      "sugars": 15.1,
+      "satFat": 1.4,
+      "salt": 0.18
+    }
+  },
+  {
+    "id": "tuna-rice-cakes",
+    "name": "Tuna & cucumber rice cakes",
+    "subtitle": "Light, salty, protein-packed",
+    "slots": [
+      "snack"
+    ],
+    "tags": [
+      "highProtein",
+      "fish",
+      "quick",
+      "onTheGo"
+    ],
+    "cuisine": "Other",
+    "prepMinutes": 5,
+    "ingredients": [
+      {
+        "foodId": "rice-cakes",
+        "grams": 36
+      },
+      {
+        "foodId": "tuna-canned-water",
+        "grams": 80
+      },
+      {
+        "foodId": "cucumber-raw",
+        "grams": 50
+      },
+      {
+        "foodId": "greek-yoghurt-0",
+        "grams": 30
+      }
+    ],
+    "method": [
+      "Mix the drained tuna with the yoghurt and black pepper.",
+      "Spread onto the rice cakes.",
+      "Top with sliced cucumber."
+    ],
+    "imagePrompt": "Four round rice cakes topped with flaked tuna and thin cucumber slices on a small plate.",
+    "nutrition": {
+      "kcal": 255,
+      "protein": 26.6,
+      "carbs": 31.4,
+      "fat": 1.7,
+      "fibre": 1.5,
+      "sugars": 2.1,
+      "satFat": 0.4,
+      "salt": 0.16
+    }
+  },
+  {
+    "id": "apple-peanut-butter",
+    "name": "Apple & peanut butter",
+    "subtitle": "Crisp apple slices with a spoonful of peanut butter",
+    "slots": [
+      "snack"
+    ],
+    "tags": [
+      "vegan",
+      "vegetarian",
+      "quick",
+      "onTheGo",
+      "lowEffort"
+    ],
+    "cuisine": "Other",
+    "prepMinutes": 3,
+    "ingredients": [
+      {
+        "foodId": "apple-raw",
+        "grams": 180
+      },
+      {
+        "foodId": "peanut-butter",
+        "grams": 32
+      }
+    ],
+    "method": [
+      "Core and slice the apple.",
+      "Spoon the peanut butter into a small pot.",
+      "Dip the apple slices in and eat."
+    ],
+    "imagePrompt": "Sliced red apple fanned beside a small pot of peanut butter on a plate.",
+    "nutrition": {
+      "kcal": 290,
+      "protein": 9.5,
+      "carbs": 22.8,
+      "fat": 16.4,
+      "fibre": 6.2,
+      "sugars": 20.3,
+      "satFat": 3.0,
+      "salt": 0.16
+    }
+  },
+  {
+    "id": "boiled-eggs-tomatoes",
+    "name": "Boiled eggs & tomatoes with rice cakes",
+    "subtitle": "Three eggs, cherry tomatoes and light crunch",
+    "slots": [
+      "snack"
+    ],
+    "tags": [
+      "highProtein",
+      "vegetarian",
+      "onTheGo",
+      "mealPrep"
+    ],
+    "cuisine": "Other",
+    "prepMinutes": 12,
+    "ingredients": [
+      {
+        "foodId": "egg-whole-raw",
+        "grams": 180
+      },
+      {
+        "foodId": "tomato-raw",
+        "grams": 100
+      },
+      {
+        "foodId": "rice-cakes",
+        "grams": 18
+      }
+    ],
+    "method": [
+      "Boil the eggs for 8 minutes, cool under cold water and peel.",
+      "Halve the eggs and the tomatoes and season with black pepper.",
+      "Serve with the rice cakes."
+    ],
+    "imagePrompt": "Three halved boiled eggs with soft yolks, cherry tomatoes and two rice cakes on a plate.",
+    "nutrition": {
+      "kcal": 344,
+      "protein": 25.0,
+      "carbs": 18.4,
+      "fat": 17.8,
+      "fibre": 1.8,
+      "sugars": 3.5,
+      "satFat": 5.7,
+      "salt": 0.66
+    }
+  },
+  {
+    "id": "protein-mango-lassi",
+    "name": "Protein mango lassi",
+    "subtitle": "Yoghurt, mango and whey blended cold",
+    "slots": [
+      "snack"
+    ],
+    "tags": [
+      "highProtein",
+      "vegetarian",
+      "quick",
+      "postWorkout"
+    ],
+    "cuisine": "South Asian",
+    "prepMinutes": 5,
+    "ingredients": [
+      {
+        "foodId": "natural-yoghurt-low-fat",
+        "grams": 150
+      },
+      {
+        "foodId": "mango-raw",
+        "grams": 100
+      },
+      {
+        "foodId": "milk-semi-skimmed",
+        "grams": 100
+      },
+      {
+        "foodId": "whey-protein",
+        "grams": 20
+      }
+    ],
+    "method": [
+      "Add the yoghurt, mango, milk and whey to a blender with a few ice cubes.",
+      "Blend for 30 seconds until smooth.",
+      "Pour into a tall glass."
+    ],
+    "imagePrompt": "A tall glass of thick orange mango lassi with a mint leaf on top.",
+    "nutrition": {
+      "kcal": 268,
+      "protein": 28.5,
+      "carbs": 30.4,
+      "fat": 4.6,
+      "fibre": 1.6,
+      "sugars": 30.3,
+      "satFat": 2.9,
+      "salt": 0.43
+    }
+  },
+  {
+    "id": "berry-oat-protein-smoothie",
+    "name": "Berry & oat protein smoothie",
+    "subtitle": "Frozen berries, oats, whey and almond drink",
+    "slots": [
+      "snack"
+    ],
+    "tags": [
+      "highProtein",
+      "vegetarian",
+      "quick",
+      "onTheGo",
+      "postWorkout"
+    ],
+    "cuisine": "Other",
+    "prepMinutes": 5,
+    "ingredients": [
+      {
+        "foodId": "mixed-berries-frozen",
+        "grams": 100
+      },
+      {
+        "foodId": "oats-rolled-dry",
+        "grams": 25
+      },
+      {
+        "foodId": "whey-protein",
+        "grams": 25
+      },
+      {
+        "foodId": "almond-drink",
+        "grams": 200
+      }
+    ],
+    "method": [
+      "Add the berries, oats, whey and almond drink to a blender.",
+      "Blend for 45 seconds until smooth.",
+      "Pour into a glass and drink straight away."
+    ],
+    "imagePrompt": "A tall glass of thick purple berry smoothie with a few frozen berries on the rim.",
+    "nutrition": {
+      "kcal": 258,
+      "protein": 25.2,
+      "carbs": 23.0,
+      "fat": 5.5,
+      "fibre": 6.4,
+      "sugars": 6.8,
+      "satFat": 1.2,
+      "salt": 0.34
+    }
+  },
+  {
+    "id": "cheddar-apple-walnuts",
+    "name": "Cheddar, apple & walnuts",
+    "subtitle": "A British cheese-and-fruit plate",
+    "slots": [
+      "snack"
+    ],
+    "tags": [
+      "vegetarian",
+      "lowEffort",
+      "onTheGo"
+    ],
+    "cuisine": "British",
+    "prepMinutes": 3,
+    "ingredients": [
+      {
+        "foodId": "cheddar",
+        "grams": 30
+      },
+      {
+        "foodId": "apple-raw",
+        "grams": 150
+      },
+      {
+        "foodId": "walnuts",
+        "grams": 15
+      }
+    ],
+    "method": [
+      "Slice the apple.",
+      "Cut the cheddar into thin slices.",
+      "Serve together with the walnuts."
+    ],
+    "imagePrompt": "A small board with slices of cheddar, fanned red apple and a few walnut halves.",
+    "nutrition": {
+      "kcal": 301,
+      "protein": 10.3,
+      "carbs": 18.2,
+      "fat": 20.6,
+      "fibre": 4.6,
+      "sugars": 16.0,
+      "satFat": 7.4,
+      "salt": 0.54
+    }
+  }
+]

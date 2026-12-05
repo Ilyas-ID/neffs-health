@@ -1,0 +1,1150 @@
+[
+ {
+  "id": "barbell-bench-press",
+  "name": "Bench press",
+  "equipment": "barbell",
+  "primary": "chest",
+  "secondary": [
+   "triceps",
+   "shoulders"
+  ],
+  "kind": "weightReps",
+  "isCompound": true
+ },
+ {
+  "id": "incline-barbell-bench-press",
+  "name": "Incline bench press",
+  "equipment": "barbell",
+  "primary": "chest",
+  "secondary": [
+   "shoulders",
+   "triceps"
+  ],
+  "kind": "weightReps",
+  "isCompound": true
+ },
+ {
+  "id": "close-grip-bench-press",
+  "name": "Close-grip bench press",
+  "equipment": "barbell",
+  "primary": "triceps",
+  "secondary": [
+   "chest",
+   "shoulders"
+  ],
+  "kind": "weightReps",
+  "isCompound": true
+ },
+ {
+  "id": "barbell-back-squat",
+  "name": "Back squat",
+  "equipment": "barbell",
+  "primary": "quads",
+  "secondary": [
+   "glutes",
+   "hamstrings",
+   "core"
+  ],
+  "kind": "weightReps",
+  "isCompound": true
+ },
+ {
+  "id": "barbell-front-squat",
+  "name": "Front squat",
+  "equipment": "barbell",
+  "primary": "quads",
+  "secondary": [
+   "glutes",
+   "core"
+  ],
+  "kind": "weightReps",
+  "isCompound": true
+ },
+ {
+  "id": "conventional-deadlift",
+  "name": "Deadlift",
+  "equipment": "barbell",
+  "primary": "back",
+  "secondary": [
+   "glutes",
+   "hamstrings",
+   "forearms"
+  ],
+  "kind": "weightReps",
+  "isCompound": true
+ },
+ {
+  "id": "sumo-deadlift",
+  "name": "Sumo deadlift",
+  "equipment": "barbell",
+  "primary": "glutes",
+  "secondary": [
+   "hamstrings",
+   "quads",
+   "back"
+  ],
+  "kind": "weightReps",
+  "isCompound": true
+ },
+ {
+  "id": "barbell-romanian-deadlift",
+  "name": "Romanian deadlift",
+  "equipment": "barbell",
+  "primary": "hamstrings",
+  "secondary": [
+   "glutes",
+   "back"
+  ],
+  "kind": "weightReps",
+  "isCompound": true
+ },
+ {
+  "id": "barbell-overhead-press",
+  "name": "Overhead press",
+  "equipment": "barbell",
+  "primary": "shoulders",
+  "secondary": [
+   "triceps",
+   "core"
+  ],
+  "kind": "weightReps",
+  "isCompound": true
+ },
+ {
+  "id": "barbell-row",
+  "name": "Barbell row",
+  "equipment": "barbell",
+  "primary": "back",
+  "secondary": [
+   "biceps",
+   "forearms"
+  ],
+  "kind": "weightReps",
+  "isCompound": true
+ },
+ {
+  "id": "t-bar-row",
+  "name": "T-bar row",
+  "equipment": "barbell",
+  "primary": "back",
+  "secondary": [
+   "biceps",
+   "forearms"
+  ],
+  "kind": "weightReps",
+  "isCompound": true
+ },
+ {
+  "id": "barbell-hip-thrust",
+  "name": "Hip thrust",
+  "equipment": "barbell",
+  "primary": "glutes",
+  "secondary": [
+   "hamstrings"
+  ],
+  "kind": "weightReps",
+  "isCompound": true
+ },
+ {
+  "id": "barbell-lunge",
+  "name": "Barbell lunge",
+  "equipment": "barbell",
+  "primary": "quads",
+  "secondary": [
+   "glutes",
+   "hamstrings"
+  ],
+  "kind": "weightReps",
+  "isCompound": true
+ },
+ {
+  "id": "barbell-curl",
+  "name": "Barbell curl",
+  "equipment": "barbell",
+  "primary": "biceps",
+  "secondary": [
+   "forearms"
+  ],
+  "kind": "weightReps",
+  "isCompound": false
+ },
+ {
+  "id": "ez-bar-skullcrusher",
+  "name": "Skullcrusher",
+  "equipment": "barbell",
+  "primary": "triceps",
+  "secondary": [],
+  "kind": "weightReps",
+  "isCompound": false
+ },
+ {
+  "id": "barbell-shrug",
+  "name": "Barbell shrug",
+  "equipment": "barbell",
+  "primary": "back",
+  "secondary": [
+   "forearms"
+  ],
+  "kind": "weightReps",
+  "isCompound": false
+ },
+ {
+  "id": "barbell-good-morning",
+  "name": "Good morning",
+  "equipment": "barbell",
+  "primary": "hamstrings",
+  "secondary": [
+   "glutes",
+   "back"
+  ],
+  "kind": "weightReps",
+  "isCompound": true
+ },
+ {
+  "id": "dumbbell-bench-press",
+  "name": "Dumbbell bench press",
+  "equipment": "dumbbell",
+  "primary": "chest",
+  "secondary": [
+   "triceps",
+   "shoulders"
+  ],
+  "kind": "weightReps",
+  "isCompound": true
+ },
+ {
+  "id": "incline-dumbbell-press",
+  "name": "Incline dumbbell press",
+  "equipment": "dumbbell",
+  "primary": "chest",
+  "secondary": [
+   "shoulders",
+   "triceps"
+  ],
+  "kind": "weightReps",
+  "isCompound": true
+ },
+ {
+  "id": "dumbbell-fly",
+  "name": "Dumbbell fly",
+  "equipment": "dumbbell",
+  "primary": "chest",
+  "secondary": [
+   "shoulders"
+  ],
+  "kind": "weightReps",
+  "isCompound": false
+ },
+ {
+  "id": "dumbbell-shoulder-press",
+  "name": "Dumbbell shoulder press",
+  "equipment": "dumbbell",
+  "primary": "shoulders",
+  "secondary": [
+   "triceps"
+  ],
+  "kind": "weightReps",
+  "isCompound": true
+ },
+ {
+  "id": "arnold-press",
+  "name": "Arnold press",
+  "equipment": "dumbbell",
+  "primary": "shoulders",
+  "secondary": [
+   "triceps"
+  ],
+  "kind": "weightReps",
+  "isCompound": true
+ },
+ {
+  "id": "dumbbell-lateral-raise",
+  "name": "Lateral raise",
+  "equipment": "dumbbell",
+  "primary": "shoulders",
+  "secondary": [],
+  "kind": "weightReps",
+  "isCompound": false
+ },
+ {
+  "id": "dumbbell-front-raise",
+  "name": "Front raise",
+  "equipment": "dumbbell",
+  "primary": "shoulders",
+  "secondary": [],
+  "kind": "weightReps",
+  "isCompound": false
+ },
+ {
+  "id": "dumbbell-rear-delt-fly",
+  "name": "Rear delt fly",
+  "equipment": "dumbbell",
+  "primary": "shoulders",
+  "secondary": [
+   "back"
+  ],
+  "kind": "weightReps",
+  "isCompound": false
+ },
+ {
+  "id": "dumbbell-row",
+  "name": "One-arm dumbbell row",
+  "equipment": "dumbbell",
+  "primary": "back",
+  "secondary": [
+   "biceps",
+   "forearms"
+  ],
+  "kind": "weightReps",
+  "isCompound": true
+ },
+ {
+  "id": "chest-supported-dumbbell-row",
+  "name": "Chest-supported row",
+  "equipment": "dumbbell",
+  "primary": "back",
+  "secondary": [
+   "biceps",
+   "shoulders"
+  ],
+  "kind": "weightReps",
+  "isCompound": true
+ },
+ {
+  "id": "dumbbell-curl",
+  "name": "Dumbbell curl",
+  "equipment": "dumbbell",
+  "primary": "biceps",
+  "secondary": [
+   "forearms"
+  ],
+  "kind": "weightReps",
+  "isCompound": false
+ },
+ {
+  "id": "hammer-curl",
+  "name": "Hammer curl",
+  "equipment": "dumbbell",
+  "primary": "biceps",
+  "secondary": [
+   "forearms"
+  ],
+  "kind": "weightReps",
+  "isCompound": false
+ },
+ {
+  "id": "incline-dumbbell-curl",
+  "name": "Incline dumbbell curl",
+  "equipment": "dumbbell",
+  "primary": "biceps",
+  "secondary": [],
+  "kind": "weightReps",
+  "isCompound": false
+ },
+ {
+  "id": "dumbbell-overhead-triceps-extension",
+  "name": "Overhead triceps extension",
+  "equipment": "dumbbell",
+  "primary": "triceps",
+  "secondary": [],
+  "kind": "weightReps",
+  "isCompound": false
+ },
+ {
+  "id": "dumbbell-romanian-deadlift",
+  "name": "Dumbbell Romanian deadlift",
+  "equipment": "dumbbell",
+  "primary": "hamstrings",
+  "secondary": [
+   "glutes",
+   "back"
+  ],
+  "kind": "weightReps",
+  "isCompound": true
+ },
+ {
+  "id": "goblet-squat",
+  "name": "Goblet squat",
+  "equipment": "dumbbell",
+  "primary": "quads",
+  "secondary": [
+   "glutes",
+   "core"
+  ],
+  "kind": "weightReps",
+  "isCompound": true
+ },
+ {
+  "id": "bulgarian-split-squat",
+  "name": "Bulgarian split squat",
+  "equipment": "dumbbell",
+  "primary": "quads",
+  "secondary": [
+   "glutes",
+   "hamstrings"
+  ],
+  "kind": "weightReps",
+  "isCompound": true
+ },
+ {
+  "id": "dumbbell-walking-lunge",
+  "name": "Walking lunge",
+  "equipment": "dumbbell",
+  "primary": "quads",
+  "secondary": [
+   "glutes",
+   "hamstrings"
+  ],
+  "kind": "weightReps",
+  "isCompound": true
+ },
+ {
+  "id": "dumbbell-step-up",
+  "name": "Step-up",
+  "equipment": "dumbbell",
+  "primary": "quads",
+  "secondary": [
+   "glutes"
+  ],
+  "kind": "weightReps",
+  "isCompound": true
+ },
+ {
+  "id": "dumbbell-shrug",
+  "name": "Dumbbell shrug",
+  "equipment": "dumbbell",
+  "primary": "back",
+  "secondary": [
+   "forearms"
+  ],
+  "kind": "weightReps",
+  "isCompound": false
+ },
+ {
+  "id": "dumbbell-pullover",
+  "name": "Dumbbell pullover",
+  "equipment": "dumbbell",
+  "primary": "chest",
+  "secondary": [
+   "back",
+   "triceps"
+  ],
+  "kind": "weightReps",
+  "isCompound": false
+ },
+ {
+  "id": "dumbbell-calf-raise",
+  "name": "Dumbbell calf raise",
+  "equipment": "dumbbell",
+  "primary": "calves",
+  "secondary": [],
+  "kind": "weightReps",
+  "isCompound": false
+ },
+ {
+  "id": "farmers-walk",
+  "name": "Farmer's walk",
+  "equipment": "dumbbell",
+  "primary": "forearms",
+  "secondary": [
+   "core",
+   "back"
+  ],
+  "kind": "distance",
+  "isCompound": true
+ },
+ {
+  "id": "leg-press",
+  "name": "Leg press",
+  "equipment": "machine",
+  "primary": "quads",
+  "secondary": [
+   "glutes",
+   "hamstrings"
+  ],
+  "kind": "weightReps",
+  "isCompound": true
+ },
+ {
+  "id": "hack-squat",
+  "name": "Hack squat",
+  "equipment": "machine",
+  "primary": "quads",
+  "secondary": [
+   "glutes"
+  ],
+  "kind": "weightReps",
+  "isCompound": true
+ },
+ {
+  "id": "leg-extension",
+  "name": "Leg extension",
+  "equipment": "machine",
+  "primary": "quads",
+  "secondary": [],
+  "kind": "weightReps",
+  "isCompound": false
+ },
+ {
+  "id": "seated-leg-curl",
+  "name": "Seated leg curl",
+  "equipment": "machine",
+  "primary": "hamstrings",
+  "secondary": [],
+  "kind": "weightReps",
+  "isCompound": false
+ },
+ {
+  "id": "lying-leg-curl",
+  "name": "Lying leg curl",
+  "equipment": "machine",
+  "primary": "hamstrings",
+  "secondary": [],
+  "kind": "weightReps",
+  "isCompound": false
+ },
+ {
+  "id": "standing-calf-raise",
+  "name": "Standing calf raise",
+  "equipment": "machine",
+  "primary": "calves",
+  "secondary": [],
+  "kind": "weightReps",
+  "isCompound": false
+ },
+ {
+  "id": "seated-calf-raise",
+  "name": "Seated calf raise",
+  "equipment": "machine",
+  "primary": "calves",
+  "secondary": [],
+  "kind": "weightReps",
+  "isCompound": false
+ },
+ {
+  "id": "hip-abduction-machine",
+  "name": "Hip abduction",
+  "equipment": "machine",
+  "primary": "glutes",
+  "secondary": [],
+  "kind": "weightReps",
+  "isCompound": false
+ },
+ {
+  "id": "hip-adduction-machine",
+  "name": "Hip adduction",
+  "equipment": "machine",
+  "primary": "quads",
+  "secondary": [],
+  "kind": "weightReps",
+  "isCompound": false
+ },
+ {
+  "id": "machine-chest-press",
+  "name": "Machine chest press",
+  "equipment": "machine",
+  "primary": "chest",
+  "secondary": [
+   "triceps",
+   "shoulders"
+  ],
+  "kind": "weightReps",
+  "isCompound": true
+ },
+ {
+  "id": "pec-deck",
+  "name": "Pec deck",
+  "equipment": "machine",
+  "primary": "chest",
+  "secondary": [
+   "shoulders"
+  ],
+  "kind": "weightReps",
+  "isCompound": false
+ },
+ {
+  "id": "machine-shoulder-press",
+  "name": "Machine shoulder press",
+  "equipment": "machine",
+  "primary": "shoulders",
+  "secondary": [
+   "triceps"
+  ],
+  "kind": "weightReps",
+  "isCompound": true
+ },
+ {
+  "id": "reverse-pec-deck",
+  "name": "Reverse pec deck",
+  "equipment": "machine",
+  "primary": "shoulders",
+  "secondary": [
+   "back"
+  ],
+  "kind": "weightReps",
+  "isCompound": false
+ },
+ {
+  "id": "seated-machine-row",
+  "name": "Seated machine row",
+  "equipment": "machine",
+  "primary": "back",
+  "secondary": [
+   "biceps"
+  ],
+  "kind": "weightReps",
+  "isCompound": true
+ },
+ {
+  "id": "assisted-pull-up",
+  "name": "Assisted pull-up",
+  "equipment": "machine",
+  "primary": "back",
+  "secondary": [
+   "biceps"
+  ],
+  "kind": "weightReps",
+  "isCompound": true
+ },
+ {
+  "id": "smith-machine-squat",
+  "name": "Smith machine squat",
+  "equipment": "machine",
+  "primary": "quads",
+  "secondary": [
+   "glutes"
+  ],
+  "kind": "weightReps",
+  "isCompound": true
+ },
+ {
+  "id": "smith-machine-bench-press",
+  "name": "Smith machine bench press",
+  "equipment": "machine",
+  "primary": "chest",
+  "secondary": [
+   "triceps",
+   "shoulders"
+  ],
+  "kind": "weightReps",
+  "isCompound": true
+ },
+ {
+  "id": "machine-crunch",
+  "name": "Ab crunch machine",
+  "equipment": "machine",
+  "primary": "core",
+  "secondary": [],
+  "kind": "weightReps",
+  "isCompound": false
+ },
+ {
+  "id": "back-extension",
+  "name": "Back extension",
+  "equipment": "machine",
+  "primary": "back",
+  "secondary": [
+   "glutes",
+   "hamstrings"
+  ],
+  "kind": "bodyweightReps",
+  "isCompound": false
+ },
+ {
+  "id": "lat-pulldown",
+  "name": "Lat pulldown",
+  "equipment": "cable",
+  "primary": "back",
+  "secondary": [
+   "biceps",
+   "forearms"
+  ],
+  "kind": "weightReps",
+  "isCompound": true
+ },
+ {
+  "id": "close-grip-lat-pulldown",
+  "name": "Close-grip lat pulldown",
+  "equipment": "cable",
+  "primary": "back",
+  "secondary": [
+   "biceps"
+  ],
+  "kind": "weightReps",
+  "isCompound": true
+ },
+ {
+  "id": "seated-cable-row",
+  "name": "Seated cable row",
+  "equipment": "cable",
+  "primary": "back",
+  "secondary": [
+   "biceps",
+   "forearms"
+  ],
+  "kind": "weightReps",
+  "isCompound": true
+ },
+ {
+  "id": "straight-arm-pulldown",
+  "name": "Straight-arm pulldown",
+  "equipment": "cable",
+  "primary": "back",
+  "secondary": [
+   "triceps"
+  ],
+  "kind": "weightReps",
+  "isCompound": false
+ },
+ {
+  "id": "face-pull",
+  "name": "Face pull",
+  "equipment": "cable",
+  "primary": "shoulders",
+  "secondary": [
+   "back"
+  ],
+  "kind": "weightReps",
+  "isCompound": false
+ },
+ {
+  "id": "triceps-pushdown",
+  "name": "Triceps pushdown",
+  "equipment": "cable",
+  "primary": "triceps",
+  "secondary": [],
+  "kind": "weightReps",
+  "isCompound": false
+ },
+ {
+  "id": "cable-overhead-triceps-extension",
+  "name": "Cable overhead triceps extension",
+  "equipment": "cable",
+  "primary": "triceps",
+  "secondary": [],
+  "kind": "weightReps",
+  "isCompound": false
+ },
+ {
+  "id": "cable-curl",
+  "name": "Cable curl",
+  "equipment": "cable",
+  "primary": "biceps",
+  "secondary": [
+   "forearms"
+  ],
+  "kind": "weightReps",
+  "isCompound": false
+ },
+ {
+  "id": "cable-lateral-raise",
+  "name": "Cable lateral raise",
+  "equipment": "cable",
+  "primary": "shoulders",
+  "secondary": [],
+  "kind": "weightReps",
+  "isCompound": false
+ },
+ {
+  "id": "cable-chest-fly",
+  "name": "Cable chest fly",
+  "equipment": "cable",
+  "primary": "chest",
+  "secondary": [
+   "shoulders"
+  ],
+  "kind": "weightReps",
+  "isCompound": false
+ },
+ {
+  "id": "cable-crunch",
+  "name": "Cable crunch",
+  "equipment": "cable",
+  "primary": "core",
+  "secondary": [],
+  "kind": "weightReps",
+  "isCompound": false
+ },
+ {
+  "id": "cable-woodchop",
+  "name": "Cable woodchop",
+  "equipment": "cable",
+  "primary": "core",
+  "secondary": [
+   "shoulders"
+  ],
+  "kind": "weightReps",
+  "isCompound": false
+ },
+ {
+  "id": "cable-pull-through",
+  "name": "Cable pull-through",
+  "equipment": "cable",
+  "primary": "glutes",
+  "secondary": [
+   "hamstrings"
+  ],
+  "kind": "weightReps",
+  "isCompound": true
+ },
+ {
+  "id": "pull-up",
+  "name": "Pull-up",
+  "equipment": "bodyweight",
+  "primary": "back",
+  "secondary": [
+   "biceps",
+   "forearms"
+  ],
+  "kind": "bodyweightReps",
+  "isCompound": true
+ },
+ {
+  "id": "chin-up",
+  "name": "Chin-up",
+  "equipment": "bodyweight",
+  "primary": "back",
+  "secondary": [
+   "biceps",
+   "forearms"
+  ],
+  "kind": "bodyweightReps",
+  "isCompound": true
+ },
+ {
+  "id": "push-up",
+  "name": "Push-up",
+  "equipment": "bodyweight",
+  "primary": "chest",
+  "secondary": [
+   "triceps",
+   "shoulders",
+   "core"
+  ],
+  "kind": "bodyweightReps",
+  "isCompound": true
+ },
+ {
+  "id": "dip",
+  "name": "Dip",
+  "equipment": "bodyweight",
+  "primary": "triceps",
+  "secondary": [
+   "chest",
+   "shoulders"
+  ],
+  "kind": "bodyweightReps",
+  "isCompound": true
+ },
+ {
+  "id": "inverted-row",
+  "name": "Inverted row",
+  "equipment": "bodyweight",
+  "primary": "back",
+  "secondary": [
+   "biceps"
+  ],
+  "kind": "bodyweightReps",
+  "isCompound": true
+ },
+ {
+  "id": "pike-push-up",
+  "name": "Pike push-up",
+  "equipment": "bodyweight",
+  "primary": "shoulders",
+  "secondary": [
+   "triceps"
+  ],
+  "kind": "bodyweightReps",
+  "isCompound": true
+ },
+ {
+  "id": "bodyweight-squat",
+  "name": "Bodyweight squat",
+  "equipment": "bodyweight",
+  "primary": "quads",
+  "secondary": [
+   "glutes"
+  ],
+  "kind": "bodyweightReps",
+  "isCompound": true
+ },
+ {
+  "id": "glute-bridge",
+  "name": "Glute bridge",
+  "equipment": "bodyweight",
+  "primary": "glutes",
+  "secondary": [
+   "hamstrings"
+  ],
+  "kind": "bodyweightReps",
+  "isCompound": false
+ },
+ {
+  "id": "hanging-leg-raise",
+  "name": "Hanging leg raise",
+  "equipment": "bodyweight",
+  "primary": "core",
+  "secondary": [
+   "forearms"
+  ],
+  "kind": "bodyweightReps",
+  "isCompound": false
+ },
+ {
+  "id": "plank",
+  "name": "Plank",
+  "equipment": "bodyweight",
+  "primary": "core",
+  "secondary": [
+   "shoulders"
+  ],
+  "kind": "timed",
+  "isCompound": false
+ },
+ {
+  "id": "side-plank",
+  "name": "Side plank",
+  "equipment": "bodyweight",
+  "primary": "core",
+  "secondary": [],
+  "kind": "timed",
+  "isCompound": false
+ },
+ {
+  "id": "mountain-climbers",
+  "name": "Mountain climbers",
+  "equipment": "bodyweight",
+  "primary": "core",
+  "secondary": [
+   "shoulders",
+   "cardio"
+  ],
+  "kind": "timed",
+  "isCompound": false
+ },
+ {
+  "id": "dead-hang",
+  "name": "Dead hang",
+  "equipment": "bodyweight",
+  "primary": "forearms",
+  "secondary": [
+   "back"
+  ],
+  "kind": "timed",
+  "isCompound": false
+ },
+ {
+  "id": "burpee",
+  "name": "Burpee",
+  "equipment": "bodyweight",
+  "primary": "fullBody",
+  "secondary": [
+   "chest",
+   "quads",
+   "cardio"
+  ],
+  "kind": "bodyweightReps",
+  "isCompound": true
+ },
+ {
+  "id": "box-jump",
+  "name": "Box jump",
+  "equipment": "bodyweight",
+  "primary": "quads",
+  "secondary": [
+   "glutes",
+   "calves"
+  ],
+  "kind": "bodyweightReps",
+  "isCompound": true
+ },
+ {
+  "id": "single-leg-calf-raise",
+  "name": "Single-leg calf raise",
+  "equipment": "bodyweight",
+  "primary": "calves",
+  "secondary": [],
+  "kind": "bodyweightReps",
+  "isCompound": false
+ },
+ {
+  "id": "kettlebell-swing",
+  "name": "Kettlebell swing",
+  "equipment": "kettlebell",
+  "primary": "glutes",
+  "secondary": [
+   "hamstrings",
+   "back",
+   "core"
+  ],
+  "kind": "weightReps",
+  "isCompound": true
+ },
+ {
+  "id": "kettlebell-goblet-squat",
+  "name": "Kettlebell goblet squat",
+  "equipment": "kettlebell",
+  "primary": "quads",
+  "secondary": [
+   "glutes",
+   "core"
+  ],
+  "kind": "weightReps",
+  "isCompound": true
+ },
+ {
+  "id": "kettlebell-turkish-get-up",
+  "name": "Turkish get-up",
+  "equipment": "kettlebell",
+  "primary": "fullBody",
+  "secondary": [
+   "shoulders",
+   "core"
+  ],
+  "kind": "weightReps",
+  "isCompound": true
+ },
+ {
+  "id": "ab-wheel-rollout",
+  "name": "Ab wheel rollout",
+  "equipment": "other",
+  "primary": "core",
+  "secondary": [
+   "shoulders"
+  ],
+  "kind": "bodyweightReps",
+  "isCompound": false
+ },
+ {
+  "id": "sled-push",
+  "name": "Sled push",
+  "equipment": "other",
+  "primary": "quads",
+  "secondary": [
+   "glutes",
+   "calves"
+  ],
+  "kind": "distance",
+  "isCompound": true
+ },
+ {
+  "id": "battle-ropes",
+  "name": "Battle ropes",
+  "equipment": "other",
+  "primary": "cardio",
+  "secondary": [
+   "shoulders",
+   "core"
+  ],
+  "kind": "timed",
+  "isCompound": false
+ },
+ {
+  "id": "medicine-ball-slam",
+  "name": "Medicine ball slam",
+  "equipment": "other",
+  "primary": "fullBody",
+  "secondary": [
+   "core",
+   "shoulders"
+  ],
+  "kind": "bodyweightReps",
+  "isCompound": true
+ },
+ {
+  "id": "boxing-bag-rounds",
+  "name": "Boxing bag rounds",
+  "equipment": "other",
+  "primary": "cardio",
+  "secondary": [
+   "shoulders",
+   "core"
+  ],
+  "kind": "timed",
+  "isCompound": false
+ },
+ {
+  "id": "football",
+  "name": "Football",
+  "equipment": "other",
+  "primary": "cardio",
+  "secondary": [
+   "quads",
+   "calves"
+  ],
+  "kind": "timed",
+  "isCompound": false
+ },
+ {
+  "id": "running",
+  "name": "Running",
+  "equipment": "other",
+  "primary": "cardio",
+  "secondary": [
+   "quads",
+   "calves",
+   "hamstrings"
+  ],
+  "kind": "distance",
+  "isCompound": false
+ },
+ {
+  "id": "rowing-machine",
+  "name": "Rowing machine",
+  "equipment": "machine",
+  "primary": "cardio",
+  "secondary": [
+   "back",
+   "quads"
+  ],
+  "kind": "distance",
+  "isCompound": false
+ },
+ {
+  "id": "cycling",
+  "name": "Exercise bike",
+  "equipment": "machine",
+  "primary": "cardio",
+  "secondary": [
+   "quads"
+  ],
+  "kind": "timed",
+  "isCompound": false
+ },
+ {
+  "id": "incline-treadmill-walk",
+  "name": "Incline treadmill walk",
+  "equipment": "machine",
+  "primary": "cardio",
+  "secondary": [
+   "calves",
+   "glutes"
+  ],
+  "kind": "timed",
+  "isCompound": false
+ },
+ {
+  "id": "skipping-rope",
+  "name": "Skipping rope",
+  "equipment": "other",
+  "primary": "cardio",
+  "secondary": [
+   "calves"
+  ],
+  "kind": "timed",
+  "isCompound": false
+ },
+ {
+  "id": "swimming",
+  "name": "Swimming",
+  "equipment": "other",
+  "primary": "cardio",
+  "secondary": [
+   "back",
+   "shoulders"
+  ],
+  "kind": "distance",
+  "isCompound": false
+ }
+]

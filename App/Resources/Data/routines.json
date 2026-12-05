@@ -1,0 +1,128 @@
+[
+ {
+  "id": "full-body-a",
+  "name": "Full body A",
+  "summary": "Squat, bench and row focus. Heavy compounds first, then arms and core.",
+  "exercises": [
+   {
+    "exerciseId": "barbell-back-squat",
+    "sets": 3,
+    "repRange": "5-8"
+   },
+   {
+    "exerciseId": "barbell-bench-press",
+    "sets": 3,
+    "repRange": "6-10"
+   },
+   {
+    "exerciseId": "seated-cable-row",
+    "sets": 3,
+    "repRange": "8-12"
+   },
+   {
+    "exerciseId": "dumbbell-romanian-deadlift",
+    "sets": 3,
+    "repRange": "8-12"
+   },
+   {
+    "exerciseId": "dumbbell-lateral-raise",
+    "sets": 3,
+    "repRange": "12-15"
+   },
+   {
+    "exerciseId": "triceps-pushdown",
+    "sets": 3,
+    "repRange": "10-15"
+   },
+   {
+    "exerciseId": "machine-crunch",
+    "sets": 3,
+    "repRange": "12-15"
+   }
+  ]
+ },
+ {
+  "id": "full-body-b",
+  "name": "Full body B",
+  "summary": "Deadlift, overhead press and pull-down focus.",
+  "exercises": [
+   {
+    "exerciseId": "conventional-deadlift",
+    "sets": 3,
+    "repRange": "4-6"
+   },
+   {
+    "exerciseId": "barbell-overhead-press",
+    "sets": 3,
+    "repRange": "6-10"
+   },
+   {
+    "exerciseId": "lat-pulldown",
+    "sets": 3,
+    "repRange": "8-12"
+   },
+   {
+    "exerciseId": "bulgarian-split-squat",
+    "sets": 3,
+    "repRange": "8-12"
+   },
+   {
+    "exerciseId": "incline-dumbbell-press",
+    "sets": 3,
+    "repRange": "8-12"
+   },
+   {
+    "exerciseId": "dumbbell-curl",
+    "sets": 3,
+    "repRange": "10-12"
+   },
+   {
+    "exerciseId": "hanging-leg-raise",
+    "sets": 3,
+    "repRange": "8-15"
+   }
+  ]
+ },
+ {
+  "id": "full-body-c",
+  "name": "Full body C",
+  "summary": "Leg press, incline press and rows with extra arm and shoulder volume.",
+  "exercises": [
+   {
+    "exerciseId": "leg-press",
+    "sets": 3,
+    "repRange": "8-12"
+   },
+   {
+    "exerciseId": "incline-barbell-bench-press",
+    "sets": 3,
+    "repRange": "6-10"
+   },
+   {
+    "exerciseId": "barbell-row",
+    "sets": 3,
+    "repRange": "6-10"
+   },
+   {
+    "exerciseId": "barbell-hip-thrust",
+    "sets": 3,
+    "repRange": "8-12"
+   },
+   {
+    "exerciseId": "face-pull",
+    "sets": 3,
+    "repRange": "12-15"
+   },
+   {
+    "exerciseId": "hammer-curl",
+    "sets": 3,
+    "repRange": "10-12"
+   },
+   {
+    "exerciseId": "cable-crunch",
+    "sets": 3,
+    "repRange": "10-15"
+   }
+  ]
+ }
+]

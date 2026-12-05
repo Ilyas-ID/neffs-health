@@ -1,0 +1,4432 @@
+[
+ {
+  "id": "chicken-breast-raw",
+  "name": "Chicken breast",
+  "detail": "skinless, raw",
+  "category": "protein",
+  "per100g": {
+   "kcal": 106,
+   "protein": 24.0,
+   "carbs": 0.0,
+   "fat": 1.1,
+   "fibre": 0,
+   "sugars": 0,
+   "satFat": 0.3,
+   "salt": 0.15
+  },
+  "portions": [
+   {
+    "label": "1 medium breast",
+    "grams": 150
+   },
+   {
+    "label": "1 small breast",
+    "grams": 120
+   }
+  ],
+  "halal": "needsCertified",
+  "source": "CoFID",
+  "checked": false
+ },
+ {
+  "id": "chicken-breast-cooked",
+  "name": "Chicken breast",
+  "detail": "skinless, grilled or roasted",
+  "category": "protein",
+  "per100g": {
+   "kcal": 150,
+   "protein": 32.0,
+   "carbs": 0.0,
+   "fat": 2.5,
+   "fibre": 0,
+   "sugars": 0,
+   "satFat": 0.7,
+   "salt": 0.2
+  },
+  "portions": [
+   {
+    "label": "1 medium breast",
+    "grams": 120
+   }
+  ],
+  "halal": "needsCertified",
+  "source": "CoFID",
+  "checked": false
+ },
+ {
+  "id": "chicken-thigh-raw",
+  "name": "Chicken thigh",
+  "detail": "skinless, boneless, raw",
+  "category": "protein",
+  "per100g": {
+   "kcal": 121,
+   "protein": 19.7,
+   "carbs": 0.0,
+   "fat": 4.1,
+   "fibre": 0.0,
+   "sugars": 0.0,
+   "satFat": 1.1,
+   "salt": 0.24
+  },
+  "portions": [
+   {
+    "label": "1 thigh",
+    "grams": 110
+   },
+   {
+    "label": "2 thighs",
+    "grams": 220
+   }
+  ],
+  "halal": "needsCertified",
+  "source": "USDA",
+  "checked": true
+ },
+ {
+  "id": "chicken-thigh-cooked",
+  "name": "Chicken thigh",
+  "detail": "skinless, roasted",
+  "category": "protein",
+  "per100g": {
+   "kcal": 179,
+   "protein": 24.8,
+   "carbs": 0.0,
+   "fat": 8.2,
+   "fibre": 0.0,
+   "sugars": 0.0,
+   "satFat": 2.3,
+   "salt": 0.27
+  },
+  "portions": [
+   {
+    "label": "1 thigh",
+    "grams": 90
+   }
+  ],
+  "halal": "needsCertified",
+  "source": "USDA",
+  "checked": true
+ },
+ {
+  "id": "beef-mince-5-raw",
+  "name": "Beef mince, 5% fat",
+  "detail": "extra lean, raw",
+  "category": "protein",
+  "per100g": {
+   "kcal": 137,
+   "protein": 21.4,
+   "carbs": 0.0,
+   "fat": 5.0,
+   "fibre": 0.0,
+   "sugars": 0.0,
+   "satFat": 2.2,
+   "salt": 0.17
+  },
+  "portions": [
+   {
+    "label": "1 serving",
+    "grams": 125
+   }
+  ],
+  "halal": "needsCertified",
+  "source": "USDA",
+  "checked": true
+ },
+ {
+  "id": "beef-mince-12-raw",
+  "name": "Beef mince, 12% fat",
+  "detail": "lean, raw",
+  "category": "protein",
+  "per100g": {
+   "kcal": 175,
+   "protein": 20.0,
+   "carbs": 0.0,
+   "fat": 10.5,
+   "fibre": 0,
+   "sugars": 0,
+   "satFat": 4.5,
+   "salt": 0.2
+  },
+  "portions": [
+   {
+    "label": "1 serving",
+    "grams": 125
+   },
+   {
+    "label": "1 patty",
+    "grams": 113
+   }
+  ],
+  "halal": "needsCertified",
+  "source": "CoFID",
+  "checked": false
+ },
+ {
+  "id": "beef-sirloin-raw",
+  "name": "Beef sirloin steak",
+  "detail": "trimmed of fat, raw",
+  "category": "protein",
+  "per100g": {
+   "kcal": 135,
+   "protein": 22.0,
+   "carbs": 0.0,
+   "fat": 4.7,
+   "fibre": 0,
+   "sugars": 0,
+   "satFat": 2.0,
+   "salt": 0.15
+  },
+  "portions": [
+   {
+    "label": "1 steak",
+    "grams": 200
+   }
+  ],
+  "halal": "needsCertified",
+  "source": "CoFID",
+  "checked": false
+ },
+ {
+  "id": "lamb-mince-raw",
+  "name": "Lamb mince",
+  "detail": "raw",
+  "category": "protein",
+  "per100g": {
+   "kcal": 282,
+   "protein": 16.6,
+   "carbs": 0.0,
+   "fat": 23.4,
+   "fibre": 0.0,
+   "sugars": 0.0,
+   "satFat": 10.2,
+   "salt": 0.15
+  },
+  "portions": [
+   {
+    "label": "1 serving",
+    "grams": 125
+   }
+  ],
+  "halal": "needsCertified",
+  "source": "USDA",
+  "checked": true
+ },
+ {
+  "id": "lamb-leg-lean-raw",
+  "name": "Lamb leg",
+  "detail": "lean, diced, raw",
+  "category": "protein",
+  "per100g": {
+   "kcal": 140,
+   "protein": 21.0,
+   "carbs": 0.0,
+   "fat": 5.5,
+   "fibre": 0,
+   "sugars": 0,
+   "satFat": 2.4,
+   "salt": 0.2
+  },
+  "portions": [
+   {
+    "label": "1 serving",
+    "grams": 150
+   }
+  ],
+  "halal": "needsCertified",
+  "source": "CoFID",
+  "checked": false
+ },
+ {
+  "id": "turkey-breast-raw",
+  "name": "Turkey breast",
+  "detail": "fillet, raw",
+  "category": "protein",
+  "per100g": {
+   "kcal": 114,
+   "protein": 23.7,
+   "carbs": 0.1,
+   "fat": 1.5,
+   "fibre": 0.0,
+   "sugars": 0.1,
+   "satFat": 0.3,
+   "salt": 0.28
+  },
+  "portions": [
+   {
+    "label": "1 fillet",
+    "grams": 150
+   }
+  ],
+  "halal": "needsCertified",
+  "source": "USDA",
+  "checked": true
+ },
+ {
+  "id": "turkey-mince-raw",
+  "name": "Turkey mince, 2% fat",
+  "detail": "raw",
+  "category": "protein",
+  "per100g": {
+   "kcal": 110,
+   "protein": 22.5,
+   "carbs": 0.0,
+   "fat": 2.0,
+   "fibre": 0,
+   "sugars": 0,
+   "satFat": 0.6,
+   "salt": 0.2
+  },
+  "portions": [
+   {
+    "label": "1 serving",
+    "grams": 150
+   }
+  ],
+  "halal": "needsCertified",
+  "source": "label",
+  "checked": false
+ },
+ {
+  "id": "egg-whole-raw",
+  "name": "Egg",
+  "detail": "whole, raw",
+  "category": "protein",
+  "per100g": {
+   "kcal": 143,
+   "protein": 12.6,
+   "carbs": 0.7,
+   "fat": 9.5,
+   "fibre": 0.0,
+   "sugars": 0.4,
+   "satFat": 3.1,
+   "salt": 0.35
+  },
+  "portions": [
+   {
+    "label": "1 large egg",
+    "grams": 60
+   },
+   {
+    "label": "1 medium egg",
+    "grams": 53
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": true
+ },
+ {
+  "id": "salmon-farmed-raw",
+  "name": "Salmon fillet",
+  "detail": "farmed, raw",
+  "category": "protein",
+  "per100g": {
+   "kcal": 208,
+   "protein": 20.4,
+   "carbs": 0.0,
+   "fat": 13.4,
+   "fibre": 0.0,
+   "sugars": 0.0,
+   "satFat": 3.0,
+   "salt": 0.15
+  },
+  "portions": [
+   {
+    "label": "1 fillet",
+    "grams": 125
+   },
+   {
+    "label": "1 large fillet",
+    "grams": 160
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": true
+ },
+ {
+  "id": "smoked-salmon",
+  "name": "Smoked salmon",
+  "detail": "sliced",
+  "category": "protein",
+  "per100g": {
+   "kcal": 142,
+   "protein": 25.4,
+   "carbs": 0.0,
+   "fat": 4.5,
+   "fibre": 0,
+   "sugars": 0,
+   "satFat": 0.8,
+   "salt": 3.0
+  },
+  "portions": [
+   {
+    "label": "1 slice",
+    "grams": 25
+   },
+   {
+    "label": "1 serving",
+    "grams": 60
+   }
+  ],
+  "halal": "ok",
+  "source": "CoFID",
+  "checked": false
+ },
+ {
+  "id": "tuna-canned-water",
+  "name": "Tuna",
+  "detail": "canned in water, drained",
+  "category": "protein",
+  "per100g": {
+   "kcal": 116,
+   "protein": 25.5,
+   "carbs": 0.0,
+   "fat": 0.8,
+   "fibre": 0.0,
+   "sugars": 0.0,
+   "satFat": 0.2,
+   "salt": 0.12
+  },
+  "portions": [
+   {
+    "label": "1 small tin (drained)",
+    "grams": 112
+   },
+   {
+    "label": "1 tin (drained)",
+    "grams": 145
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": true
+ },
+ {
+  "id": "tuna-steak-raw",
+  "name": "Tuna steak",
+  "detail": "yellowfin, raw",
+  "category": "protein",
+  "per100g": {
+   "kcal": 109,
+   "protein": 24.4,
+   "carbs": 0.0,
+   "fat": 0.5,
+   "fibre": 0.0,
+   "sugars": 0.0,
+   "satFat": 0.2,
+   "salt": 0.11
+  },
+  "portions": [
+   {
+    "label": "1 steak",
+    "grams": 140
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": true
+ },
+ {
+  "id": "cod-raw",
+  "name": "Cod fillet",
+  "detail": "raw",
+  "category": "protein",
+  "per100g": {
+   "kcal": 82,
+   "protein": 17.8,
+   "carbs": 0.0,
+   "fat": 0.7,
+   "fibre": 0.0,
+   "sugars": 0.0,
+   "satFat": 0.1,
+   "salt": 0.14
+  },
+  "portions": [
+   {
+    "label": "1 fillet",
+    "grams": 150
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": true
+ },
+ {
+  "id": "prawns-cooked",
+  "name": "Prawns",
+  "detail": "cooked, peeled",
+  "category": "protein",
+  "per100g": {
+   "kcal": 99,
+   "protein": 22.6,
+   "carbs": 0.0,
+   "fat": 0.9,
+   "fibre": 0,
+   "sugars": 0,
+   "satFat": 0.2,
+   "salt": 1.0
+  },
+  "portions": [
+   {
+    "label": "1 handful",
+    "grams": 60
+   },
+   {
+    "label": "1 serving",
+    "grams": 100
+   }
+  ],
+  "halal": "ok",
+  "source": "CoFID",
+  "checked": false
+ },
+ {
+  "id": "sardines-canned-oil",
+  "name": "Sardines",
+  "detail": "canned in oil, drained",
+  "category": "protein",
+  "per100g": {
+   "kcal": 208,
+   "protein": 24.6,
+   "carbs": 0.0,
+   "fat": 11.4,
+   "fibre": 0.0,
+   "sugars": 0.0,
+   "satFat": 1.5,
+   "salt": 0.77
+  },
+  "portions": [
+   {
+    "label": "1 tin (drained)",
+    "grams": 95
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": true
+ },
+ {
+  "id": "mackerel-raw",
+  "name": "Mackerel fillet",
+  "detail": "raw",
+  "category": "protein",
+  "per100g": {
+   "kcal": 205,
+   "protein": 18.6,
+   "carbs": 0.0,
+   "fat": 13.9,
+   "fibre": 0.0,
+   "sugars": 0.0,
+   "satFat": 3.3,
+   "salt": 0.23
+  },
+  "portions": [
+   {
+    "label": "1 fillet",
+    "grams": 110
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": true
+ },
+ {
+  "id": "mackerel-smoked",
+  "name": "Smoked mackerel",
+  "detail": "peppered fillet, ready to eat",
+  "category": "protein",
+  "per100g": {
+   "kcal": 305,
+   "protein": 19.0,
+   "carbs": 0.0,
+   "fat": 25.5,
+   "fibre": 0,
+   "sugars": 0,
+   "satFat": 5.0,
+   "salt": 2.0
+  },
+  "portions": [
+   {
+    "label": "1 fillet",
+    "grams": 75
+   }
+  ],
+  "halal": "ok",
+  "source": "label",
+  "checked": false
+ },
+ {
+  "id": "whey-protein",
+  "name": "Whey protein powder",
+  "detail": "dry powder",
+  "category": "protein",
+  "per100g": {
+   "kcal": 389,
+   "protein": 80.0,
+   "carbs": 6.0,
+   "fat": 5.0,
+   "fibre": 0,
+   "sugars": 4.0,
+   "satFat": 3.0,
+   "salt": 0.5
+  },
+  "portions": [
+   {
+    "label": "1 scoop",
+    "grams": 30
+   },
+   {
+    "label": "1 level scoop",
+    "grams": 25
+   }
+  ],
+  "halal": "needsCertified",
+  "source": "label",
+  "checked": false
+ },
+ {
+  "id": "greek-yoghurt-0",
+  "name": "Greek yoghurt, 0% fat",
+  "detail": "plain",
+  "category": "dairy",
+  "per100g": {
+   "kcal": 59,
+   "protein": 10.2,
+   "carbs": 3.6,
+   "fat": 0.4,
+   "fibre": 0.0,
+   "sugars": 3.2,
+   "satFat": 0.1,
+   "salt": 0.09
+  },
+  "portions": [
+   {
+    "label": "1 pot",
+    "grams": 170
+   },
+   {
+    "label": "1 heaped tbsp",
+    "grams": 30
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": true
+ },
+ {
+  "id": "greek-yoghurt-full",
+  "name": "Greek yoghurt, full fat",
+  "detail": "plain",
+  "category": "dairy",
+  "per100g": {
+   "kcal": 97,
+   "protein": 9.0,
+   "carbs": 3.9,
+   "fat": 5.0,
+   "fibre": 0,
+   "sugars": 3.9,
+   "satFat": 3.5,
+   "salt": 0.1
+  },
+  "portions": [
+   {
+    "label": "1 pot",
+    "grams": 170
+   },
+   {
+    "label": "1 heaped tbsp",
+    "grams": 30
+   }
+  ],
+  "halal": "ok",
+  "source": "label",
+  "checked": false
+ },
+ {
+  "id": "natural-yoghurt-low-fat",
+  "name": "Natural yoghurt",
+  "detail": "low fat, plain",
+  "category": "dairy",
+  "per100g": {
+   "kcal": 56,
+   "protein": 5.4,
+   "carbs": 7.4,
+   "fat": 1.0,
+   "fibre": 0,
+   "sugars": 7.4,
+   "satFat": 0.7,
+   "salt": 0.15
+  },
+  "portions": [
+   {
+    "label": "1 pot",
+    "grams": 150
+   },
+   {
+    "label": "1 tbsp",
+    "grams": 20
+   }
+  ],
+  "halal": "ok",
+  "source": "CoFID",
+  "checked": false
+ },
+ {
+  "id": "skyr",
+  "name": "Skyr",
+  "detail": "plain, 0.2% fat",
+  "category": "dairy",
+  "per100g": {
+   "kcal": 63,
+   "protein": 11.0,
+   "carbs": 4.0,
+   "fat": 0.2,
+   "fibre": 0,
+   "sugars": 4.0,
+   "satFat": 0.1,
+   "salt": 0.1
+  },
+  "portions": [
+   {
+    "label": "1 pot",
+    "grams": 150
+   },
+   {
+    "label": "1 large pot",
+    "grams": 450
+   }
+  ],
+  "halal": "ok",
+  "source": "label",
+  "checked": false
+ },
+ {
+  "id": "milk-semi-skimmed",
+  "name": "Milk",
+  "detail": "semi-skimmed",
+  "category": "dairy",
+  "per100g": {
+   "kcal": 46,
+   "protein": 3.6,
+   "carbs": 4.7,
+   "fat": 1.7,
+   "fibre": 0,
+   "sugars": 4.7,
+   "satFat": 1.1,
+   "salt": 0.1
+  },
+  "portions": [
+   {
+    "label": "1 glass (200 ml)",
+    "grams": 206
+   },
+   {
+    "label": "splash (30 ml)",
+    "grams": 31
+   }
+  ],
+  "halal": "ok",
+  "source": "CoFID",
+  "checked": false
+ },
+ {
+  "id": "milk-whole",
+  "name": "Milk",
+  "detail": "whole",
+  "category": "dairy",
+  "per100g": {
+   "kcal": 64,
+   "protein": 3.4,
+   "carbs": 4.6,
+   "fat": 3.6,
+   "fibre": 0,
+   "sugars": 4.6,
+   "satFat": 2.3,
+   "salt": 0.1
+  },
+  "portions": [
+   {
+    "label": "1 glass (200 ml)",
+    "grams": 206
+   }
+  ],
+  "halal": "ok",
+  "source": "CoFID",
+  "checked": false
+ },
+ {
+  "id": "cheddar",
+  "name": "Cheddar cheese",
+  "detail": "mature",
+  "category": "dairy",
+  "per100g": {
+   "kcal": 416,
+   "protein": 25.4,
+   "carbs": 0.1,
+   "fat": 34.9,
+   "fibre": 0,
+   "sugars": 0.1,
+   "satFat": 21.7,
+   "salt": 1.8
+  },
+  "portions": [
+   {
+    "label": "1 matchbox piece",
+    "grams": 30
+   },
+   {
+    "label": "1 slice",
+    "grams": 20
+   }
+  ],
+  "halal": "needsCertified",
+  "source": "CoFID",
+  "checked": false
+ },
+ {
+  "id": "halloumi",
+  "name": "Halloumi",
+  "detail": "block",
+  "category": "dairy",
+  "per100g": {
+   "kcal": 321,
+   "protein": 21.0,
+   "carbs": 1.5,
+   "fat": 25.5,
+   "fibre": 0,
+   "sugars": 1.5,
+   "satFat": 17.5,
+   "salt": 2.7
+  },
+  "portions": [
+   {
+    "label": "1 slice",
+    "grams": 30
+   },
+   {
+    "label": "1 serving",
+    "grams": 100
+   }
+  ],
+  "halal": "needsCertified",
+  "source": "label",
+  "checked": false
+ },
+ {
+  "id": "feta",
+  "name": "Feta cheese",
+  "detail": "in brine",
+  "category": "dairy",
+  "per100g": {
+   "kcal": 250,
+   "protein": 15.6,
+   "carbs": 1.5,
+   "fat": 20.2,
+   "fibre": 0,
+   "sugars": 1.5,
+   "satFat": 14.0,
+   "salt": 2.8
+  },
+  "portions": [
+   {
+    "label": "1 serving",
+    "grams": 30
+   }
+  ],
+  "halal": "needsCertified",
+  "source": "CoFID",
+  "checked": false
+ },
+ {
+  "id": "parmesan",
+  "name": "Parmesan",
+  "detail": "grated",
+  "category": "dairy",
+  "per100g": {
+   "kcal": 431,
+   "protein": 38.0,
+   "carbs": 0.0,
+   "fat": 29.0,
+   "fibre": 0,
+   "sugars": 0,
+   "satFat": 19.0,
+   "salt": 3.8
+  },
+  "portions": [
+   {
+    "label": "1 tbsp",
+    "grams": 10
+   },
+   {
+    "label": "1 serving",
+    "grams": 20
+   }
+  ],
+  "halal": "needsCertified",
+  "source": "USDA",
+  "checked": false
+ },
+ {
+  "id": "cottage-cheese",
+  "name": "Cottage cheese",
+  "detail": "plain",
+  "category": "dairy",
+  "per100g": {
+   "kcal": 98,
+   "protein": 12.6,
+   "carbs": 2.1,
+   "fat": 3.9,
+   "fibre": 0,
+   "sugars": 2.1,
+   "satFat": 2.5,
+   "salt": 0.5
+  },
+  "portions": [
+   {
+    "label": "1 tub",
+    "grams": 300
+   },
+   {
+    "label": "1 serving",
+    "grams": 100
+   }
+  ],
+  "halal": "ok",
+  "source": "CoFID",
+  "checked": false
+ },
+ {
+  "id": "paneer",
+  "name": "Paneer",
+  "detail": "block",
+  "category": "dairy",
+  "per100g": {
+   "kcal": 296,
+   "protein": 18.0,
+   "carbs": 3.0,
+   "fat": 23.0,
+   "fibre": 0,
+   "sugars": 3.0,
+   "satFat": 15.0,
+   "salt": 0.1
+  },
+  "portions": [
+   {
+    "label": "1 serving",
+    "grams": 100
+   }
+  ],
+  "halal": "ok",
+  "source": "label",
+  "checked": false
+ },
+ {
+  "id": "oats-rolled-dry",
+  "name": "Porridge oats",
+  "detail": "rolled, dry",
+  "category": "grain",
+  "per100g": {
+   "kcal": 380,
+   "protein": 13.2,
+   "carbs": 57.6,
+   "fat": 6.5,
+   "fibre": 10.1,
+   "sugars": 1.0,
+   "satFat": 1.1,
+   "salt": 0.01
+  },
+  "portions": [
+   {
+    "label": "1 serving",
+    "grams": 50
+   },
+   {
+    "label": "1 large serving",
+    "grams": 80
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": true
+ },
+ {
+  "id": "rice-basmati-dry",
+  "name": "Basmati rice",
+  "detail": "dry",
+  "category": "grain",
+  "per100g": {
+   "kcal": 348,
+   "protein": 8.8,
+   "carbs": 76.0,
+   "fat": 0.9,
+   "fibre": 1.4,
+   "sugars": 0.1,
+   "satFat": 0.2,
+   "salt": 0.01
+  },
+  "portions": [
+   {
+    "label": "1 serving",
+    "grams": 75
+   },
+   {
+    "label": "1 large serving",
+    "grams": 100
+   }
+  ],
+  "halal": "ok",
+  "source": "label",
+  "checked": false
+ },
+ {
+  "id": "rice-basmati-cooked",
+  "name": "Basmati rice",
+  "detail": "boiled",
+  "category": "grain",
+  "per100g": {
+   "kcal": 124,
+   "protein": 3.1,
+   "carbs": 27.0,
+   "fat": 0.3,
+   "fibre": 0.5,
+   "sugars": 0.0,
+   "satFat": 0.1,
+   "salt": 0.01
+  },
+  "portions": [
+   {
+    "label": "1 serving",
+    "grams": 190
+   },
+   {
+    "label": "1 cup",
+    "grams": 160
+   }
+  ],
+  "halal": "ok",
+  "source": "label",
+  "checked": false
+ },
+ {
+  "id": "rice-brown-dry",
+  "name": "Brown rice",
+  "detail": "long-grain, dry",
+  "category": "grain",
+  "per100g": {
+   "kcal": 366,
+   "protein": 7.5,
+   "carbs": 72.6,
+   "fat": 3.2,
+   "fibre": 3.6,
+   "sugars": 0.7,
+   "satFat": 0.6,
+   "salt": 0.01
+  },
+  "portions": [
+   {
+    "label": "1 serving",
+    "grams": 75
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": true
+ },
+ {
+  "id": "rice-microwave",
+  "name": "Microwave rice",
+  "detail": "basmati, cooked, ready-to-heat",
+  "category": "grain",
+  "per100g": {
+   "kcal": 150,
+   "protein": 3.4,
+   "carbs": 30.5,
+   "fat": 1.6,
+   "fibre": 0.6,
+   "sugars": 0.1,
+   "satFat": 0.3,
+   "salt": 0.45
+  },
+  "portions": [
+   {
+    "label": "half pouch",
+    "grams": 125
+   },
+   {
+    "label": "1 pouch",
+    "grams": 250
+   }
+  ],
+  "halal": "ok",
+  "source": "label",
+  "checked": false
+ },
+ {
+  "id": "pasta-dry",
+  "name": "Pasta",
+  "detail": "white, dry",
+  "category": "grain",
+  "per100g": {
+   "kcal": 371,
+   "protein": 13.0,
+   "carbs": 71.5,
+   "fat": 1.5,
+   "fibre": 3.2,
+   "sugars": 2.7,
+   "satFat": 0.3,
+   "salt": 0.01
+  },
+  "portions": [
+   {
+    "label": "1 serving",
+    "grams": 75
+   },
+   {
+    "label": "1 large serving",
+    "grams": 100
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": true
+ },
+ {
+  "id": "pasta-cooked",
+  "name": "Pasta",
+  "detail": "white, boiled",
+  "category": "grain",
+  "per100g": {
+   "kcal": 158,
+   "protein": 5.8,
+   "carbs": 29.1,
+   "fat": 0.9,
+   "fibre": 1.8,
+   "sugars": 0.6,
+   "satFat": 0.2,
+   "salt": 0.0
+  },
+  "portions": [
+   {
+    "label": "1 serving",
+    "grams": 200
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": true
+ },
+ {
+  "id": "pasta-wholewheat-dry",
+  "name": "Wholewheat pasta",
+  "detail": "dry",
+  "category": "grain",
+  "per100g": {
+   "kcal": 348,
+   "protein": 13.0,
+   "carbs": 64.0,
+   "fat": 2.5,
+   "fibre": 8.3,
+   "sugars": 3.5,
+   "satFat": 0.5,
+   "salt": 0.02
+  },
+  "portions": [
+   {
+    "label": "1 serving",
+    "grams": 75
+   }
+  ],
+  "halal": "ok",
+  "source": "label",
+  "checked": false
+ },
+ {
+  "id": "pasta-wholewheat-cooked",
+  "name": "Wholewheat pasta",
+  "detail": "boiled",
+  "category": "grain",
+  "per100g": {
+   "kcal": 150,
+   "protein": 5.7,
+   "carbs": 27.0,
+   "fat": 1.0,
+   "fibre": 3.8,
+   "sugars": 0.8,
+   "satFat": 0.2,
+   "salt": 0.01
+  },
+  "portions": [
+   {
+    "label": "1 serving",
+    "grams": 200
+   }
+  ],
+  "halal": "ok",
+  "source": "label",
+  "checked": false
+ },
+ {
+  "id": "noodles-egg-dry",
+  "name": "Egg noodles",
+  "detail": "dry",
+  "category": "grain",
+  "per100g": {
+   "kcal": 385,
+   "protein": 14.2,
+   "carbs": 68.0,
+   "fat": 4.4,
+   "fibre": 3.3,
+   "sugars": 1.9,
+   "satFat": 1.2,
+   "salt": 0.05
+  },
+  "portions": [
+   {
+    "label": "1 nest",
+    "grams": 65
+   },
+   {
+    "label": "2 nests",
+    "grams": 130
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": true
+ },
+ {
+  "id": "noodles-rice-dry",
+  "name": "Rice noodles",
+  "detail": "dry",
+  "category": "grain",
+  "per100g": {
+   "kcal": 359,
+   "protein": 3.4,
+   "carbs": 83.0,
+   "fat": 0.6,
+   "fibre": 1.6,
+   "sugars": 0.2,
+   "satFat": 0.2,
+   "salt": 0.05
+  },
+  "portions": [
+   {
+    "label": "1 serving",
+    "grams": 75
+   }
+  ],
+  "halal": "ok",
+  "source": "label",
+  "checked": false
+ },
+ {
+  "id": "couscous-dry",
+  "name": "Couscous",
+  "detail": "dry",
+  "category": "grain",
+  "per100g": {
+   "kcal": 376,
+   "protein": 12.8,
+   "carbs": 72.4,
+   "fat": 0.6,
+   "fibre": 5.0,
+   "sugars": 0.0,
+   "satFat": 0.1,
+   "salt": 0.03
+  },
+  "portions": [
+   {
+    "label": "1 serving",
+    "grams": 60
+   },
+   {
+    "label": "1 large serving",
+    "grams": 80
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": true
+ },
+ {
+  "id": "couscous-cooked",
+  "name": "Couscous",
+  "detail": "cooked",
+  "category": "grain",
+  "per100g": {
+   "kcal": 112,
+   "protein": 3.8,
+   "carbs": 21.8,
+   "fat": 0.2,
+   "fibre": 1.4,
+   "sugars": 0.1,
+   "satFat": 0.0,
+   "salt": 0.01
+  },
+  "portions": [
+   {
+    "label": "1 serving",
+    "grams": 180
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": true
+ },
+ {
+  "id": "bulgur-dry",
+  "name": "Bulgur wheat",
+  "detail": "dry",
+  "category": "grain",
+  "per100g": {
+   "kcal": 342,
+   "protein": 12.3,
+   "carbs": 63.4,
+   "fat": 1.3,
+   "fibre": 12.5,
+   "sugars": 0.4,
+   "satFat": 0.2,
+   "salt": 0.04
+  },
+  "portions": [
+   {
+    "label": "1 serving",
+    "grams": 60
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": true
+ },
+ {
+  "id": "bulgur-cooked",
+  "name": "Bulgur wheat",
+  "detail": "cooked",
+  "category": "grain",
+  "per100g": {
+   "kcal": 83,
+   "protein": 3.1,
+   "carbs": 14.1,
+   "fat": 0.2,
+   "fibre": 4.5,
+   "sugars": 0.1,
+   "satFat": 0.0,
+   "salt": 0.01
+  },
+  "portions": [
+   {
+    "label": "1 serving",
+    "grams": 180
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": true
+ },
+ {
+  "id": "quinoa-dry",
+  "name": "Quinoa",
+  "detail": "dry",
+  "category": "grain",
+  "per100g": {
+   "kcal": 368,
+   "protein": 14.1,
+   "carbs": 57.2,
+   "fat": 6.1,
+   "fibre": 7.0,
+   "sugars": 0.0,
+   "satFat": 0.7,
+   "salt": 0.02
+  },
+  "portions": [
+   {
+    "label": "1 serving",
+    "grams": 60
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": false
+ },
+ {
+  "id": "quinoa-cooked",
+  "name": "Quinoa",
+  "detail": "cooked",
+  "category": "grain",
+  "per100g": {
+   "kcal": 120,
+   "protein": 4.4,
+   "carbs": 18.5,
+   "fat": 1.9,
+   "fibre": 2.8,
+   "sugars": 0.9,
+   "satFat": 0.2,
+   "salt": 0.01
+  },
+  "portions": [
+   {
+    "label": "1 serving",
+    "grams": 180
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": false
+ },
+ {
+  "id": "bread-wholemeal",
+  "name": "Wholemeal bread",
+  "detail": "sliced loaf",
+  "category": "grain",
+  "per100g": {
+   "kcal": 215,
+   "protein": 9.8,
+   "carbs": 36.7,
+   "fat": 2.7,
+   "fibre": 6.0,
+   "sugars": 3.5,
+   "satFat": 0.6,
+   "salt": 1.0
+  },
+  "portions": [
+   {
+    "label": "1 medium slice",
+    "grams": 36
+   },
+   {
+    "label": "1 thick slice",
+    "grams": 44
+   }
+  ],
+  "halal": "ok",
+  "source": "label",
+  "checked": false
+ },
+ {
+  "id": "bread-sourdough",
+  "name": "Sourdough bread",
+  "detail": "white, sliced",
+  "category": "grain",
+  "per100g": {
+   "kcal": 240,
+   "protein": 8.5,
+   "carbs": 47.0,
+   "fat": 1.5,
+   "fibre": 2.8,
+   "sugars": 2.0,
+   "satFat": 0.3,
+   "salt": 1.2
+  },
+  "portions": [
+   {
+    "label": "1 slice",
+    "grams": 50
+   },
+   {
+    "label": "1 thick slice",
+    "grams": 70
+   }
+  ],
+  "halal": "ok",
+  "source": "label",
+  "checked": false
+ },
+ {
+  "id": "pitta-white",
+  "name": "Pitta bread",
+  "detail": "white",
+  "category": "grain",
+  "per100g": {
+   "kcal": 275,
+   "protein": 9.1,
+   "carbs": 53.5,
+   "fat": 1.2,
+   "fibre": 2.2,
+   "sugars": 1.3,
+   "satFat": 0.2,
+   "salt": 1.34
+  },
+  "portions": [
+   {
+    "label": "1 pitta",
+    "grams": 60
+   },
+   {
+    "label": "1 large pitta",
+    "grams": 75
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": true
+ },
+ {
+  "id": "pitta-wholemeal",
+  "name": "Pitta bread",
+  "detail": "wholemeal",
+  "category": "grain",
+  "per100g": {
+   "kcal": 240,
+   "protein": 10.0,
+   "carbs": 43.0,
+   "fat": 2.0,
+   "fibre": 6.0,
+   "sugars": 2.0,
+   "satFat": 0.4,
+   "salt": 1.0
+  },
+  "portions": [
+   {
+    "label": "1 pitta",
+    "grams": 60
+   },
+   {
+    "label": "1 large pitta",
+    "grams": 75
+   }
+  ],
+  "halal": "ok",
+  "source": "label",
+  "checked": false
+ },
+ {
+  "id": "wrap-tortilla",
+  "name": "Tortilla wrap",
+  "detail": "plain wheat, 8 inch",
+  "category": "grain",
+  "per100g": {
+   "kcal": 300,
+   "protein": 8.0,
+   "carbs": 50.0,
+   "fat": 7.5,
+   "fibre": 2.5,
+   "sugars": 2.0,
+   "satFat": 1.1,
+   "salt": 1.2
+  },
+  "portions": [
+   {
+    "label": "1 wrap",
+    "grams": 62
+   },
+   {
+    "label": "1 small wrap",
+    "grams": 40
+   }
+  ],
+  "halal": "ok",
+  "source": "label",
+  "checked": false
+ },
+ {
+  "id": "bagel-plain",
+  "name": "Bagel",
+  "detail": "plain",
+  "category": "grain",
+  "per100g": {
+   "kcal": 257,
+   "protein": 10.0,
+   "carbs": 48.8,
+   "fat": 1.6,
+   "fibre": 2.1,
+   "sugars": 5.0,
+   "satFat": 0.3,
+   "salt": 1.1
+  },
+  "portions": [
+   {
+    "label": "1 bagel",
+    "grams": 90
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": false
+ },
+ {
+  "id": "naan-plain",
+  "name": "Naan bread",
+  "detail": "plain",
+  "category": "grain",
+  "per100g": {
+   "kcal": 285,
+   "protein": 8.7,
+   "carbs": 48.0,
+   "fat": 6.3,
+   "fibre": 2.0,
+   "sugars": 3.5,
+   "satFat": 1.2,
+   "salt": 1.3
+  },
+  "portions": [
+   {
+    "label": "1 small naan",
+    "grams": 80
+   },
+   {
+    "label": "1 large naan",
+    "grams": 130
+   }
+  ],
+  "halal": "ok",
+  "source": "CoFID",
+  "checked": false
+ },
+ {
+  "id": "chapati",
+  "name": "Chapati / roti",
+  "detail": "made without fat",
+  "category": "grain",
+  "per100g": {
+   "kcal": 205,
+   "protein": 7.3,
+   "carbs": 40.0,
+   "fat": 1.2,
+   "fibre": 3.0,
+   "sugars": 0.8,
+   "satFat": 0.2,
+   "salt": 0.3
+  },
+  "portions": [
+   {
+    "label": "1 roti",
+    "grams": 45
+   }
+  ],
+  "halal": "ok",
+  "source": "CoFID",
+  "checked": false
+ },
+ {
+  "id": "potato-boiled",
+  "name": "Potato",
+  "detail": "boiled in skin",
+  "category": "grain",
+  "per100g": {
+   "kcal": 87,
+   "protein": 1.9,
+   "carbs": 18.3,
+   "fat": 0.1,
+   "fibre": 1.8,
+   "sugars": 0.9,
+   "satFat": 0.0,
+   "salt": 0.01
+  },
+  "portions": [
+   {
+    "label": "1 medium potato",
+    "grams": 150
+   },
+   {
+    "label": "1 large potato",
+    "grams": 200
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": true
+ },
+ {
+  "id": "potato-raw",
+  "name": "Potato",
+  "detail": "raw, with skin",
+  "category": "grain",
+  "per100g": {
+   "kcal": 77,
+   "protein": 2.0,
+   "carbs": 15.4,
+   "fat": 0.1,
+   "fibre": 2.1,
+   "sugars": 0.8,
+   "satFat": 0.0,
+   "salt": 0.01
+  },
+  "portions": [
+   {
+    "label": "1 medium potato",
+    "grams": 170
+   },
+   {
+    "label": "1 baking potato",
+    "grams": 250
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": true
+ },
+ {
+  "id": "sweet-potato-raw",
+  "name": "Sweet potato",
+  "detail": "raw",
+  "category": "grain",
+  "per100g": {
+   "kcal": 86,
+   "protein": 1.6,
+   "carbs": 17.1,
+   "fat": 0.1,
+   "fibre": 3.0,
+   "sugars": 4.2,
+   "satFat": 0.0,
+   "salt": 0.14
+  },
+  "portions": [
+   {
+    "label": "1 medium sweet potato",
+    "grams": 200
+   },
+   {
+    "label": "1 small",
+    "grams": 130
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": true
+ },
+ {
+  "id": "granola",
+  "name": "Granola",
+  "detail": "oat and nut",
+  "category": "grain",
+  "per100g": {
+   "kcal": 440,
+   "protein": 9.0,
+   "carbs": 60.0,
+   "fat": 16.0,
+   "fibre": 6.5,
+   "sugars": 20.0,
+   "satFat": 3.0,
+   "salt": 0.1
+  },
+  "portions": [
+   {
+    "label": "1 serving",
+    "grams": 40
+   }
+  ],
+  "halal": "ok",
+  "source": "label",
+  "checked": false
+ },
+ {
+  "id": "weetabix",
+  "name": "Wheat biscuits",
+  "detail": "e.g. Weetabix",
+  "category": "grain",
+  "per100g": {
+   "kcal": 362,
+   "protein": 11.5,
+   "carbs": 66.0,
+   "fat": 2.0,
+   "fibre": 10.0,
+   "sugars": 4.4,
+   "satFat": 0.5,
+   "salt": 0.28
+  },
+  "portions": [
+   {
+    "label": "1 biscuit",
+    "grams": 19
+   },
+   {
+    "label": "2 biscuits",
+    "grams": 38
+   }
+  ],
+  "halal": "ok",
+  "source": "label",
+  "checked": false
+ },
+ {
+  "id": "rice-cakes",
+  "name": "Rice cakes",
+  "detail": "plain",
+  "category": "snack",
+  "per100g": {
+   "kcal": 380,
+   "protein": 7.8,
+   "carbs": 80.0,
+   "fat": 2.5,
+   "fibre": 3.5,
+   "sugars": 0.9,
+   "satFat": 0.5,
+   "salt": 0.1
+  },
+  "portions": [
+   {
+    "label": "1 cake",
+    "grams": 9
+   },
+   {
+    "label": "2 cakes",
+    "grams": 18
+   }
+  ],
+  "halal": "ok",
+  "source": "label",
+  "checked": false
+ },
+ {
+  "id": "lentils-red-dry",
+  "name": "Red lentils",
+  "detail": "split, dry",
+  "category": "legume",
+  "per100g": {
+   "kcal": 352,
+   "protein": 24.6,
+   "carbs": 52.7,
+   "fat": 1.1,
+   "fibre": 10.7,
+   "sugars": 2.0,
+   "satFat": 0.2,
+   "salt": 0.02
+  },
+  "portions": [
+   {
+    "label": "1 serving",
+    "grams": 75
+   },
+   {
+    "label": "1 small serving",
+    "grams": 50
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": false
+ },
+ {
+  "id": "lentils-cooked",
+  "name": "Lentils",
+  "detail": "boiled",
+  "category": "legume",
+  "per100g": {
+   "kcal": 116,
+   "protein": 9.0,
+   "carbs": 12.2,
+   "fat": 0.4,
+   "fibre": 7.9,
+   "sugars": 1.8,
+   "satFat": 0.1,
+   "salt": 0.01
+  },
+  "portions": [
+   {
+    "label": "1 serving",
+    "grams": 150
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": true
+ },
+ {
+  "id": "chickpeas-tinned",
+  "name": "Chickpeas",
+  "detail": "tinned, drained",
+  "category": "legume",
+  "per100g": {
+   "kcal": 139,
+   "protein": 7.0,
+   "carbs": 16.1,
+   "fat": 2.8,
+   "fibre": 6.4,
+   "sugars": 4.0,
+   "satFat": 0.2,
+   "salt": 0.61
+  },
+  "portions": [
+   {
+    "label": "half a tin (drained)",
+    "grams": 120
+   },
+   {
+    "label": "1 tin (drained)",
+    "grams": 240
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": true
+ },
+ {
+  "id": "kidney-beans-tinned",
+  "name": "Kidney beans",
+  "detail": "tinned, drained",
+  "category": "legume",
+  "per100g": {
+   "kcal": 124,
+   "protein": 8.0,
+   "carbs": 16.0,
+   "fat": 1.1,
+   "fibre": 5.5,
+   "sugars": 3.8,
+   "satFat": 0.2,
+   "salt": 0.58
+  },
+  "portions": [
+   {
+    "label": "half a tin (drained)",
+    "grams": 120
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": true
+ },
+ {
+  "id": "black-beans-tinned",
+  "name": "Black beans",
+  "detail": "tinned, drained",
+  "category": "legume",
+  "per100g": {
+   "kcal": 91,
+   "protein": 6.0,
+   "carbs": 10.0,
+   "fat": 0.5,
+   "fibre": 6.0,
+   "sugars": 0.3,
+   "satFat": 0.1,
+   "salt": 0.6
+  },
+  "portions": [
+   {
+    "label": "half a tin (drained)",
+    "grams": 120
+   }
+  ],
+  "halal": "ok",
+  "source": "label",
+  "checked": false
+ },
+ {
+  "id": "cannellini-beans-tinned",
+  "name": "Cannellini beans",
+  "detail": "tinned, drained",
+  "category": "legume",
+  "per100g": {
+   "kcal": 95,
+   "protein": 6.8,
+   "carbs": 12.5,
+   "fat": 0.5,
+   "fibre": 5.5,
+   "sugars": 0.5,
+   "satFat": 0.1,
+   "salt": 0.5
+  },
+  "portions": [
+   {
+    "label": "half a tin (drained)",
+    "grams": 120
+   }
+  ],
+  "halal": "ok",
+  "source": "label",
+  "checked": false
+ },
+ {
+  "id": "baked-beans",
+  "name": "Baked beans",
+  "detail": "in tomato sauce, tinned",
+  "category": "legume",
+  "per100g": {
+   "kcal": 78,
+   "protein": 4.7,
+   "carbs": 13.0,
+   "fat": 0.2,
+   "fibre": 3.7,
+   "sugars": 4.8,
+   "satFat": 0.0,
+   "salt": 0.9
+  },
+  "portions": [
+   {
+    "label": "half a tin",
+    "grams": 200
+   },
+   {
+    "label": "1 small tin",
+    "grams": 150
+   }
+  ],
+  "halal": "ok",
+  "source": "label",
+  "checked": false
+ },
+ {
+  "id": "hummus",
+  "name": "Hummus",
+  "detail": "chilled, plain",
+  "category": "legume",
+  "per100g": {
+   "kcal": 270,
+   "protein": 7.5,
+   "carbs": 8.5,
+   "fat": 20.0,
+   "fibre": 5.5,
+   "sugars": 0.4,
+   "satFat": 2.8,
+   "salt": 0.9
+  },
+  "portions": [
+   {
+    "label": "2 tbsp",
+    "grams": 50
+   },
+   {
+    "label": "1 tbsp",
+    "grams": 25
+   }
+  ],
+  "halal": "ok",
+  "source": "CoFID",
+  "checked": false
+ },
+ {
+  "id": "tofu-firm",
+  "name": "Tofu",
+  "detail": "firm, plain",
+  "category": "legume",
+  "per100g": {
+   "kcal": 125,
+   "protein": 13.0,
+   "carbs": 1.0,
+   "fat": 7.0,
+   "fibre": 1.0,
+   "sugars": 0.5,
+   "satFat": 1.1,
+   "salt": 0.05
+  },
+  "portions": [
+   {
+    "label": "half a block",
+    "grams": 150
+   },
+   {
+    "label": "1 serving",
+    "grams": 100
+   }
+  ],
+  "halal": "ok",
+  "source": "label",
+  "checked": false
+ },
+ {
+  "id": "falafel",
+  "name": "Falafel",
+  "detail": "cooked",
+  "category": "legume",
+  "per100g": {
+   "kcal": 333,
+   "protein": 13.3,
+   "carbs": 26.9,
+   "fat": 17.8,
+   "fibre": 4.9,
+   "sugars": 2.0,
+   "satFat": 2.4,
+   "salt": 1.2
+  },
+  "portions": [
+   {
+    "label": "1 falafel",
+    "grams": 20
+   },
+   {
+    "label": "5 falafel",
+    "grams": 100
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": false
+ },
+ {
+  "id": "broccoli-raw",
+  "name": "Broccoli",
+  "detail": "raw",
+  "category": "veg",
+  "per100g": {
+   "kcal": 34,
+   "protein": 2.8,
+   "carbs": 4.0,
+   "fat": 0.4,
+   "fibre": 2.6,
+   "sugars": 1.7,
+   "satFat": 0.1,
+   "salt": 0.08
+  },
+  "portions": [
+   {
+    "label": "1 handful",
+    "grams": 80
+   },
+   {
+    "label": "1 head",
+    "grams": 300
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": true
+ },
+ {
+  "id": "spinach-raw",
+  "name": "Spinach",
+  "detail": "raw",
+  "category": "veg",
+  "per100g": {
+   "kcal": 23,
+   "protein": 2.9,
+   "carbs": 1.4,
+   "fat": 0.4,
+   "fibre": 2.2,
+   "sugars": 0.4,
+   "satFat": 0.1,
+   "salt": 0.2
+  },
+  "portions": [
+   {
+    "label": "1 handful",
+    "grams": 30
+   },
+   {
+    "label": "1 large handful",
+    "grams": 60
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": true
+ },
+ {
+  "id": "kale-raw",
+  "name": "Kale",
+  "detail": "curly, raw",
+  "category": "veg",
+  "per100g": {
+   "kcal": 49,
+   "protein": 4.3,
+   "carbs": 5.2,
+   "fat": 0.9,
+   "fibre": 3.6,
+   "sugars": 2.3,
+   "satFat": 0.1,
+   "salt": 0.06
+  },
+  "portions": [
+   {
+    "label": "1 handful",
+    "grams": 40
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": false
+ },
+ {
+  "id": "carrot-raw",
+  "name": "Carrot",
+  "detail": "raw",
+  "category": "veg",
+  "per100g": {
+   "kcal": 41,
+   "protein": 0.9,
+   "carbs": 6.8,
+   "fat": 0.2,
+   "fibre": 2.8,
+   "sugars": 4.7,
+   "satFat": 0.0,
+   "salt": 0.17
+  },
+  "portions": [
+   {
+    "label": "1 medium carrot",
+    "grams": 80
+   },
+   {
+    "label": "1 large carrot",
+    "grams": 120
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": true
+ },
+ {
+  "id": "tomato-raw",
+  "name": "Tomato",
+  "detail": "fresh, raw",
+  "category": "veg",
+  "per100g": {
+   "kcal": 18,
+   "protein": 0.9,
+   "carbs": 2.7,
+   "fat": 0.2,
+   "fibre": 1.2,
+   "sugars": 2.6,
+   "satFat": 0.0,
+   "salt": 0.01
+  },
+  "portions": [
+   {
+    "label": "1 medium tomato",
+    "grams": 100
+   },
+   {
+    "label": "1 handful cherry",
+    "grams": 80
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": true
+ },
+ {
+  "id": "cucumber-raw",
+  "name": "Cucumber",
+  "detail": "raw",
+  "category": "veg",
+  "per100g": {
+   "kcal": 16,
+   "protein": 0.7,
+   "carbs": 3.1,
+   "fat": 0.1,
+   "fibre": 0.5,
+   "sugars": 1.7,
+   "satFat": 0.0,
+   "salt": 0.01
+  },
+  "portions": [
+   {
+    "label": "half a cucumber",
+    "grams": 150
+   },
+   {
+    "label": "5 slices",
+    "grams": 30
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": true
+ },
+ {
+  "id": "onion-raw",
+  "name": "Onion",
+  "detail": "raw",
+  "category": "veg",
+  "per100g": {
+   "kcal": 40,
+   "protein": 1.1,
+   "carbs": 7.6,
+   "fat": 0.1,
+   "fibre": 1.7,
+   "sugars": 4.2,
+   "satFat": 0.0,
+   "salt": 0.01
+  },
+  "portions": [
+   {
+    "label": "1 medium onion",
+    "grams": 110
+   },
+   {
+    "label": "1 small onion",
+    "grams": 70
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": true
+ },
+ {
+  "id": "pepper-red-raw",
+  "name": "Red pepper",
+  "detail": "raw",
+  "category": "veg",
+  "per100g": {
+   "kcal": 27,
+   "protein": 1.0,
+   "carbs": 3.9,
+   "fat": 0.3,
+   "fibre": 2.1,
+   "sugars": 4.2,
+   "satFat": 0.1,
+   "salt": 0.01
+  },
+  "portions": [
+   {
+    "label": "1 medium pepper",
+    "grams": 160
+   },
+   {
+    "label": "half a pepper",
+    "grams": 80
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": true
+ },
+ {
+  "id": "mushrooms-raw",
+  "name": "Mushrooms",
+  "detail": "white, raw",
+  "category": "veg",
+  "per100g": {
+   "kcal": 22,
+   "protein": 3.1,
+   "carbs": 2.3,
+   "fat": 0.3,
+   "fibre": 1.0,
+   "sugars": 2.0,
+   "satFat": 0.1,
+   "salt": 0.01
+  },
+  "portions": [
+   {
+    "label": "1 handful",
+    "grams": 70
+   },
+   {
+    "label": "1 serving",
+    "grams": 100
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": true
+ },
+ {
+  "id": "courgette-raw",
+  "name": "Courgette",
+  "detail": "raw",
+  "category": "veg",
+  "per100g": {
+   "kcal": 17,
+   "protein": 1.8,
+   "carbs": 1.8,
+   "fat": 0.4,
+   "fibre": 1.1,
+   "sugars": 1.7,
+   "satFat": 0.1,
+   "salt": 0.01
+  },
+  "portions": [
+   {
+    "label": "1 medium courgette",
+    "grams": 200
+   }
+  ],
+  "halal": "ok",
+  "source": "CoFID",
+  "checked": false
+ },
+ {
+  "id": "aubergine-raw",
+  "name": "Aubergine",
+  "detail": "raw",
+  "category": "veg",
+  "per100g": {
+   "kcal": 15,
+   "protein": 0.9,
+   "carbs": 2.2,
+   "fat": 0.4,
+   "fibre": 2.0,
+   "sugars": 2.0,
+   "satFat": 0.1,
+   "salt": 0.01
+  },
+  "portions": [
+   {
+    "label": "1 medium aubergine",
+    "grams": 250
+   }
+  ],
+  "halal": "ok",
+  "source": "CoFID",
+  "checked": false
+ },
+ {
+  "id": "cauliflower-raw",
+  "name": "Cauliflower",
+  "detail": "raw",
+  "category": "veg",
+  "per100g": {
+   "kcal": 34,
+   "protein": 3.6,
+   "carbs": 3.0,
+   "fat": 0.9,
+   "fibre": 1.6,
+   "sugars": 1.8,
+   "satFat": 0.2,
+   "salt": 0.02
+  },
+  "portions": [
+   {
+    "label": "1 serving",
+    "grams": 100
+   },
+   {
+    "label": "half a head",
+    "grams": 300
+   }
+  ],
+  "halal": "ok",
+  "source": "CoFID",
+  "checked": false
+ },
+ {
+  "id": "green-beans-raw",
+  "name": "Green beans",
+  "detail": "raw",
+  "category": "veg",
+  "per100g": {
+   "kcal": 31,
+   "protein": 1.8,
+   "carbs": 4.3,
+   "fat": 0.2,
+   "fibre": 2.7,
+   "sugars": 1.4,
+   "satFat": 0.1,
+   "salt": 0.01
+  },
+  "portions": [
+   {
+    "label": "1 handful",
+    "grams": 80
+   },
+   {
+    "label": "1 serving",
+    "grams": 120
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": false
+ },
+ {
+  "id": "peas-frozen",
+  "name": "Peas",
+  "detail": "frozen, boiled",
+  "category": "veg",
+  "per100g": {
+   "kcal": 72,
+   "protein": 5.5,
+   "carbs": 9.0,
+   "fat": 1.0,
+   "fibre": 4.8,
+   "sugars": 2.5,
+   "satFat": 0.2,
+   "salt": 0.01
+  },
+  "portions": [
+   {
+    "label": "3 tbsp",
+    "grams": 80
+   },
+   {
+    "label": "1 serving",
+    "grams": 120
+   }
+  ],
+  "halal": "ok",
+  "source": "CoFID",
+  "checked": false
+ },
+ {
+  "id": "sweetcorn-tinned",
+  "name": "Sweetcorn",
+  "detail": "tinned, drained",
+  "category": "veg",
+  "per100g": {
+   "kcal": 90,
+   "protein": 2.7,
+   "carbs": 15.0,
+   "fat": 1.2,
+   "fibre": 1.5,
+   "sugars": 5.5,
+   "satFat": 0.2,
+   "salt": 0.3
+  },
+  "portions": [
+   {
+    "label": "3 tbsp",
+    "grams": 80
+   },
+   {
+    "label": "half a tin",
+    "grams": 100
+   }
+  ],
+  "halal": "ok",
+  "source": "label",
+  "checked": false
+ },
+ {
+  "id": "salad-leaves-mixed",
+  "name": "Mixed salad leaves",
+  "detail": "washed, ready to eat",
+  "category": "veg",
+  "per100g": {
+   "kcal": 15,
+   "protein": 1.2,
+   "carbs": 1.5,
+   "fat": 0.3,
+   "fibre": 1.2,
+   "sugars": 1.2,
+   "satFat": 0.0,
+   "salt": 0.03
+  },
+  "portions": [
+   {
+    "label": "1 handful",
+    "grams": 30
+   },
+   {
+    "label": "1 large bowl",
+    "grams": 80
+   }
+  ],
+  "halal": "ok",
+  "source": "CoFID",
+  "checked": false
+ },
+ {
+  "id": "rocket",
+  "name": "Rocket",
+  "detail": "raw",
+  "category": "veg",
+  "per100g": {
+   "kcal": 25,
+   "protein": 2.6,
+   "carbs": 2.1,
+   "fat": 0.7,
+   "fibre": 1.6,
+   "sugars": 2.0,
+   "satFat": 0.1,
+   "salt": 0.02
+  },
+  "portions": [
+   {
+    "label": "1 handful",
+    "grams": 20
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": false
+ },
+ {
+  "id": "cabbage-raw",
+  "name": "Cabbage",
+  "detail": "white, raw",
+  "category": "veg",
+  "per100g": {
+   "kcal": 25,
+   "protein": 1.3,
+   "carbs": 3.3,
+   "fat": 0.1,
+   "fibre": 2.5,
+   "sugars": 3.2,
+   "satFat": 0.0,
+   "salt": 0.02
+  },
+  "portions": [
+   {
+    "label": "1 serving",
+    "grams": 80
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": false
+ },
+ {
+  "id": "asparagus-raw",
+  "name": "Asparagus",
+  "detail": "raw",
+  "category": "veg",
+  "per100g": {
+   "kcal": 20,
+   "protein": 2.2,
+   "carbs": 1.8,
+   "fat": 0.1,
+   "fibre": 2.1,
+   "sugars": 1.9,
+   "satFat": 0.0,
+   "salt": 0.01
+  },
+  "portions": [
+   {
+    "label": "5 spears",
+    "grams": 90
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": false
+ },
+ {
+  "id": "butternut-squash-raw",
+  "name": "Butternut squash",
+  "detail": "raw",
+  "category": "veg",
+  "per100g": {
+   "kcal": 45,
+   "protein": 1.0,
+   "carbs": 9.7,
+   "fat": 0.1,
+   "fibre": 2.0,
+   "sugars": 2.2,
+   "satFat": 0.0,
+   "salt": 0.01
+  },
+  "portions": [
+   {
+    "label": "1 serving",
+    "grams": 150
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": false
+ },
+ {
+  "id": "beetroot-cooked",
+  "name": "Beetroot",
+  "detail": "cooked, vacuum-packed",
+  "category": "veg",
+  "per100g": {
+   "kcal": 45,
+   "protein": 1.7,
+   "carbs": 8.0,
+   "fat": 0.1,
+   "fibre": 2.0,
+   "sugars": 6.5,
+   "satFat": 0.0,
+   "salt": 0.1
+  },
+  "portions": [
+   {
+    "label": "1 serving",
+    "grams": 80
+   }
+  ],
+  "halal": "ok",
+  "source": "CoFID",
+  "checked": false
+ },
+ {
+  "id": "stir-fry-veg",
+  "name": "Stir-fry vegetables",
+  "detail": "mixed, raw",
+  "category": "veg",
+  "per100g": {
+   "kcal": 32,
+   "protein": 2.0,
+   "carbs": 4.2,
+   "fat": 0.3,
+   "fibre": 2.0,
+   "sugars": 3.5,
+   "satFat": 0.1,
+   "salt": 0.03
+  },
+  "portions": [
+   {
+    "label": "1 bag",
+    "grams": 300
+   },
+   {
+    "label": "1 serving",
+    "grams": 150
+   }
+  ],
+  "halal": "ok",
+  "source": "label",
+  "checked": false
+ },
+ {
+  "id": "garlic-raw",
+  "name": "Garlic",
+  "detail": "raw",
+  "category": "veg",
+  "per100g": {
+   "kcal": 149,
+   "protein": 6.4,
+   "carbs": 30.9,
+   "fat": 0.5,
+   "fibre": 2.1,
+   "sugars": 1.0,
+   "satFat": 0.1,
+   "salt": 0.04
+  },
+  "portions": [
+   {
+    "label": "1 clove",
+    "grams": 4
+   },
+   {
+    "label": "1 large clove",
+    "grams": 6
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": false
+ },
+ {
+  "id": "ginger-fresh",
+  "name": "Ginger",
+  "detail": "fresh, raw",
+  "category": "veg",
+  "per100g": {
+   "kcal": 80,
+   "protein": 1.8,
+   "carbs": 15.8,
+   "fat": 0.8,
+   "fibre": 2.0,
+   "sugars": 1.7,
+   "satFat": 0.2,
+   "salt": 0.01
+  },
+  "portions": [
+   {
+    "label": "1 thumb (5 g)",
+    "grams": 5
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": false
+ },
+ {
+  "id": "banana-raw",
+  "name": "Banana",
+  "detail": "peeled, raw",
+  "category": "fruit",
+  "per100g": {
+   "kcal": 89,
+   "protein": 1.1,
+   "carbs": 20.2,
+   "fat": 0.3,
+   "fibre": 2.6,
+   "sugars": 12.2,
+   "satFat": 0.1,
+   "salt": 0.0
+  },
+  "portions": [
+   {
+    "label": "1 medium banana",
+    "grams": 110
+   },
+   {
+    "label": "1 large banana",
+    "grams": 130
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": true
+ },
+ {
+  "id": "apple-raw",
+  "name": "Apple",
+  "detail": "raw, with skin",
+  "category": "fruit",
+  "per100g": {
+   "kcal": 52,
+   "protein": 0.3,
+   "carbs": 11.4,
+   "fat": 0.2,
+   "fibre": 2.4,
+   "sugars": 10.4,
+   "satFat": 0.0,
+   "salt": 0.0
+  },
+  "portions": [
+   {
+    "label": "1 medium apple",
+    "grams": 150
+   },
+   {
+    "label": "1 large apple",
+    "grams": 200
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": true
+ },
+ {
+  "id": "orange-raw",
+  "name": "Orange",
+  "detail": "peeled, raw",
+  "category": "fruit",
+  "per100g": {
+   "kcal": 47,
+   "protein": 0.9,
+   "carbs": 9.4,
+   "fat": 0.1,
+   "fibre": 2.4,
+   "sugars": 9.3,
+   "satFat": 0.0,
+   "salt": 0.0
+  },
+  "portions": [
+   {
+    "label": "1 medium orange",
+    "grams": 130
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": true
+ },
+ {
+  "id": "blueberries",
+  "name": "Blueberries",
+  "detail": "raw",
+  "category": "fruit",
+  "per100g": {
+   "kcal": 57,
+   "protein": 0.7,
+   "carbs": 12.1,
+   "fat": 0.3,
+   "fibre": 2.4,
+   "sugars": 10.0,
+   "satFat": 0.0,
+   "salt": 0.0
+  },
+  "portions": [
+   {
+    "label": "1 handful",
+    "grams": 80
+   },
+   {
+    "label": "1 punnet",
+    "grams": 150
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": true
+ },
+ {
+  "id": "strawberries",
+  "name": "Strawberries",
+  "detail": "raw",
+  "category": "fruit",
+  "per100g": {
+   "kcal": 33,
+   "protein": 0.7,
+   "carbs": 5.7,
+   "fat": 0.3,
+   "fibre": 2.0,
+   "sugars": 4.9,
+   "satFat": 0.0,
+   "salt": 0.0
+  },
+  "portions": [
+   {
+    "label": "1 handful (5 berries)",
+    "grams": 80
+   },
+   {
+    "label": "1 punnet",
+    "grams": 300
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": true
+ },
+ {
+  "id": "raspberries",
+  "name": "Raspberries",
+  "detail": "raw",
+  "category": "fruit",
+  "per100g": {
+   "kcal": 52,
+   "protein": 1.2,
+   "carbs": 5.4,
+   "fat": 0.7,
+   "fibre": 6.5,
+   "sugars": 4.4,
+   "satFat": 0.0,
+   "salt": 0.0
+  },
+  "portions": [
+   {
+    "label": "1 handful",
+    "grams": 60
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": false
+ },
+ {
+  "id": "mixed-berries-frozen",
+  "name": "Mixed berries",
+  "detail": "frozen",
+  "category": "fruit",
+  "per100g": {
+   "kcal": 40,
+   "protein": 0.9,
+   "carbs": 6.5,
+   "fat": 0.4,
+   "fibre": 3.5,
+   "sugars": 5.5,
+   "satFat": 0.0,
+   "salt": 0.01
+  },
+  "portions": [
+   {
+    "label": "1 serving",
+    "grams": 100
+   },
+   {
+    "label": "1 handful",
+    "grams": 50
+   }
+  ],
+  "halal": "ok",
+  "source": "label",
+  "checked": false
+ },
+ {
+  "id": "mango-raw",
+  "name": "Mango",
+  "detail": "raw, flesh",
+  "category": "fruit",
+  "per100g": {
+   "kcal": 60,
+   "protein": 0.8,
+   "carbs": 13.4,
+   "fat": 0.4,
+   "fibre": 1.6,
+   "sugars": 13.7,
+   "satFat": 0.1,
+   "salt": 0.0
+  },
+  "portions": [
+   {
+    "label": "1 handful of chunks",
+    "grams": 80
+   },
+   {
+    "label": "1 cup of chunks",
+    "grams": 165
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": true
+ },
+ {
+  "id": "grapes",
+  "name": "Grapes",
+  "detail": "red or green",
+  "category": "fruit",
+  "per100g": {
+   "kcal": 69,
+   "protein": 0.7,
+   "carbs": 17.2,
+   "fat": 0.2,
+   "fibre": 0.9,
+   "sugars": 15.5,
+   "satFat": 0.1,
+   "salt": 0.01
+  },
+  "portions": [
+   {
+    "label": "1 handful",
+    "grams": 80
+   },
+   {
+    "label": "1 bunch",
+    "grams": 150
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": true
+ },
+ {
+  "id": "pineapple-raw",
+  "name": "Pineapple",
+  "detail": "raw",
+  "category": "fruit",
+  "per100g": {
+   "kcal": 50,
+   "protein": 0.5,
+   "carbs": 11.7,
+   "fat": 0.1,
+   "fibre": 1.4,
+   "sugars": 9.9,
+   "satFat": 0.0,
+   "salt": 0.0
+  },
+  "portions": [
+   {
+    "label": "1 serving",
+    "grams": 120
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": false
+ },
+ {
+  "id": "watermelon-raw",
+  "name": "Watermelon",
+  "detail": "raw",
+  "category": "fruit",
+  "per100g": {
+   "kcal": 30,
+   "protein": 0.6,
+   "carbs": 7.2,
+   "fat": 0.2,
+   "fibre": 0.4,
+   "sugars": 6.2,
+   "satFat": 0.0,
+   "salt": 0.0
+  },
+  "portions": [
+   {
+    "label": "1 wedge",
+    "grams": 250
+   },
+   {
+    "label": "1 serving",
+    "grams": 150
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": false
+ },
+ {
+  "id": "kiwi-raw",
+  "name": "Kiwi",
+  "detail": "peeled, raw",
+  "category": "fruit",
+  "per100g": {
+   "kcal": 61,
+   "protein": 1.1,
+   "carbs": 11.7,
+   "fat": 0.5,
+   "fibre": 3.0,
+   "sugars": 9.0,
+   "satFat": 0.0,
+   "salt": 0.01
+  },
+  "portions": [
+   {
+    "label": "1 kiwi",
+    "grams": 70
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": false
+ },
+ {
+  "id": "pear-raw",
+  "name": "Pear",
+  "detail": "raw, with skin",
+  "category": "fruit",
+  "per100g": {
+   "kcal": 57,
+   "protein": 0.4,
+   "carbs": 12.1,
+   "fat": 0.1,
+   "fibre": 3.1,
+   "sugars": 9.8,
+   "satFat": 0.0,
+   "salt": 0.0
+  },
+  "portions": [
+   {
+    "label": "1 medium pear",
+    "grams": 160
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": false
+ },
+ {
+  "id": "dates-medjool",
+  "name": "Medjool dates",
+  "detail": "stoned",
+  "category": "fruit",
+  "per100g": {
+   "kcal": 277,
+   "protein": 1.8,
+   "carbs": 68.3,
+   "fat": 0.1,
+   "fibre": 6.7,
+   "sugars": 66.5,
+   "satFat": 0.0,
+   "salt": 0.0
+  },
+  "portions": [
+   {
+    "label": "1 date",
+    "grams": 24
+   },
+   {
+    "label": "3 dates",
+    "grams": 72
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": true
+ },
+ {
+  "id": "apricots-dried",
+  "name": "Dried apricots",
+  "detail": "ready to eat",
+  "category": "fruit",
+  "per100g": {
+   "kcal": 241,
+   "protein": 3.4,
+   "carbs": 55.3,
+   "fat": 0.5,
+   "fibre": 7.3,
+   "sugars": 53.4,
+   "satFat": 0.0,
+   "salt": 0.03
+  },
+  "portions": [
+   {
+    "label": "1 handful (6)",
+    "grams": 30
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": false
+ },
+ {
+  "id": "olive-oil",
+  "name": "Olive oil",
+  "detail": "extra virgin",
+  "category": "fat",
+  "per100g": {
+   "kcal": 884,
+   "protein": 0.0,
+   "carbs": 0.0,
+   "fat": 100,
+   "fibre": 0.0,
+   "sugars": 0.0,
+   "satFat": 13.8,
+   "salt": 0.01
+  },
+  "portions": [
+   {
+    "label": "1 tbsp",
+    "grams": 14
+   },
+   {
+    "label": "1 tsp",
+    "grams": 5
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": true
+ },
+ {
+  "id": "rapeseed-oil",
+  "name": "Rapeseed oil",
+  "detail": "cold-pressed",
+  "category": "fat",
+  "per100g": {
+   "kcal": 884,
+   "protein": 0.0,
+   "carbs": 0.0,
+   "fat": 100.0,
+   "fibre": 0,
+   "sugars": 0,
+   "satFat": 7.4,
+   "salt": 0.0
+  },
+  "portions": [
+   {
+    "label": "1 tbsp",
+    "grams": 14
+   },
+   {
+    "label": "1 tsp",
+    "grams": 5
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": false
+ },
+ {
+  "id": "butter",
+  "name": "Butter",
+  "detail": "salted",
+  "category": "fat",
+  "per100g": {
+   "kcal": 717,
+   "protein": 0.8,
+   "carbs": 0.1,
+   "fat": 81.1,
+   "fibre": 0.0,
+   "sugars": 0.1,
+   "satFat": 51.4,
+   "salt": 1.61
+  },
+  "portions": [
+   {
+    "label": "1 tsp",
+    "grams": 5
+   },
+   {
+    "label": "1 knob",
+    "grams": 10
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": true
+ },
+ {
+  "id": "ghee",
+  "name": "Ghee",
+  "detail": "clarified butter",
+  "category": "fat",
+  "per100g": {
+   "kcal": 899,
+   "protein": 0.0,
+   "carbs": 0.0,
+   "fat": 99.8,
+   "fibre": 0,
+   "sugars": 0,
+   "satFat": 62.0,
+   "salt": 0.0
+  },
+  "portions": [
+   {
+    "label": "1 tsp",
+    "grams": 5
+   },
+   {
+    "label": "1 tbsp",
+    "grams": 14
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": false
+ },
+ {
+  "id": "avocado",
+  "name": "Avocado",
+  "detail": "flesh, raw",
+  "category": "fat",
+  "per100g": {
+   "kcal": 160,
+   "protein": 2.0,
+   "carbs": 1.8,
+   "fat": 14.7,
+   "fibre": 6.7,
+   "sugars": 0.7,
+   "satFat": 2.1,
+   "salt": 0.02
+  },
+  "portions": [
+   {
+    "label": "half an avocado",
+    "grams": 75
+   },
+   {
+    "label": "1 whole avocado",
+    "grams": 150
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": true
+ },
+ {
+  "id": "peanut-butter",
+  "name": "Peanut butter",
+  "detail": "smooth, 100% peanuts",
+  "category": "nutSeed",
+  "per100g": {
+   "kcal": 614,
+   "protein": 28.0,
+   "carbs": 7.0,
+   "fat": 50.0,
+   "fibre": 6.0,
+   "sugars": 5.0,
+   "satFat": 9.5,
+   "salt": 0.5
+  },
+  "portions": [
+   {
+    "label": "1 tbsp",
+    "grams": 16
+   },
+   {
+    "label": "2 tbsp",
+    "grams": 32
+   }
+  ],
+  "halal": "ok",
+  "source": "label",
+  "checked": false
+ },
+ {
+  "id": "almond-butter",
+  "name": "Almond butter",
+  "detail": "smooth",
+  "category": "nutSeed",
+  "per100g": {
+   "kcal": 625,
+   "protein": 21.0,
+   "carbs": 6.0,
+   "fat": 54.0,
+   "fibre": 9.0,
+   "sugars": 4.5,
+   "satFat": 4.0,
+   "salt": 0.05
+  },
+  "portions": [
+   {
+    "label": "1 tbsp",
+    "grams": 16
+   }
+  ],
+  "halal": "ok",
+  "source": "label",
+  "checked": false
+ },
+ {
+  "id": "almonds",
+  "name": "Almonds",
+  "detail": "raw",
+  "category": "nutSeed",
+  "per100g": {
+   "kcal": 579,
+   "protein": 21.2,
+   "carbs": 9.1,
+   "fat": 49.9,
+   "fibre": 12.5,
+   "sugars": 4.3,
+   "satFat": 3.8,
+   "salt": 0.0
+  },
+  "portions": [
+   {
+    "label": "1 handful",
+    "grams": 25
+   },
+   {
+    "label": "small handful",
+    "grams": 15
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": true
+ },
+ {
+  "id": "walnuts",
+  "name": "Walnuts",
+  "detail": "shelled",
+  "category": "nutSeed",
+  "per100g": {
+   "kcal": 654,
+   "protein": 15.2,
+   "carbs": 7.0,
+   "fat": 65.2,
+   "fibre": 6.7,
+   "sugars": 2.6,
+   "satFat": 6.1,
+   "salt": 0.01
+  },
+  "portions": [
+   {
+    "label": "1 handful",
+    "grams": 25
+   },
+   {
+    "label": "5 halves",
+    "grams": 15
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": true
+ },
+ {
+  "id": "cashews",
+  "name": "Cashew nuts",
+  "detail": "raw, unsalted",
+  "category": "nutSeed",
+  "per100g": {
+   "kcal": 553,
+   "protein": 18.2,
+   "carbs": 26.9,
+   "fat": 43.9,
+   "fibre": 3.3,
+   "sugars": 5.9,
+   "satFat": 7.8,
+   "salt": 0.03
+  },
+  "portions": [
+   {
+    "label": "1 handful",
+    "grams": 25
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": false
+ },
+ {
+  "id": "peanuts-unsalted",
+  "name": "Peanuts",
+  "detail": "dry roasted, unsalted",
+  "category": "nutSeed",
+  "per100g": {
+   "kcal": 587,
+   "protein": 24.0,
+   "carbs": 13.5,
+   "fat": 49.7,
+   "fibre": 8.0,
+   "sugars": 3.5,
+   "satFat": 6.9,
+   "salt": 0.01
+  },
+  "portions": [
+   {
+    "label": "1 handful",
+    "grams": 25
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": false
+ },
+ {
+  "id": "mixed-nuts",
+  "name": "Mixed nuts",
+  "detail": "unsalted",
+  "category": "nutSeed",
+  "per100g": {
+   "kcal": 621,
+   "protein": 20.0,
+   "carbs": 8.0,
+   "fat": 55.0,
+   "fibre": 7.0,
+   "sugars": 4.0,
+   "satFat": 7.0,
+   "salt": 0.01
+  },
+  "portions": [
+   {
+    "label": "1 handful",
+    "grams": 25
+   }
+  ],
+  "halal": "ok",
+  "source": "label",
+  "checked": false
+ },
+ {
+  "id": "chia-seeds",
+  "name": "Chia seeds",
+  "detail": "dried",
+  "category": "nutSeed",
+  "per100g": {
+   "kcal": 486,
+   "protein": 16.5,
+   "carbs": 7.7,
+   "fat": 30.7,
+   "fibre": 34.4,
+   "sugars": 0.0,
+   "satFat": 3.3,
+   "salt": 0.04
+  },
+  "portions": [
+   {
+    "label": "1 tbsp",
+    "grams": 12
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": true
+ },
+ {
+  "id": "flaxseed-ground",
+  "name": "Ground flaxseed",
+  "detail": "linseed",
+  "category": "nutSeed",
+  "per100g": {
+   "kcal": 534,
+   "protein": 18.3,
+   "carbs": 1.6,
+   "fat": 42.2,
+   "fibre": 27.3,
+   "sugars": 1.6,
+   "satFat": 3.7,
+   "salt": 0.08
+  },
+  "portions": [
+   {
+    "label": "1 tbsp",
+    "grams": 10
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": false
+ },
+ {
+  "id": "pumpkin-seeds",
+  "name": "Pumpkin seeds",
+  "detail": "dried",
+  "category": "nutSeed",
+  "per100g": {
+   "kcal": 559,
+   "protein": 30.2,
+   "carbs": 4.7,
+   "fat": 49.1,
+   "fibre": 6.0,
+   "sugars": 1.4,
+   "satFat": 8.7,
+   "salt": 0.03
+  },
+  "portions": [
+   {
+    "label": "1 tbsp",
+    "grams": 10
+   },
+   {
+    "label": "1 handful",
+    "grams": 25
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": false
+ },
+ {
+  "id": "sunflower-seeds",
+  "name": "Sunflower seeds",
+  "detail": "dried",
+  "category": "nutSeed",
+  "per100g": {
+   "kcal": 584,
+   "protein": 20.8,
+   "carbs": 11.4,
+   "fat": 51.5,
+   "fibre": 8.6,
+   "sugars": 2.6,
+   "satFat": 4.5,
+   "salt": 0.01
+  },
+  "portions": [
+   {
+    "label": "1 tbsp",
+    "grams": 10
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": false
+ },
+ {
+  "id": "tahini",
+  "name": "Tahini",
+  "detail": "sesame paste",
+  "category": "nutSeed",
+  "per100g": {
+   "kcal": 595,
+   "protein": 17.0,
+   "carbs": 11.9,
+   "fat": 53.8,
+   "fibre": 9.3,
+   "sugars": 0.5,
+   "satFat": 7.5,
+   "salt": 0.29
+  },
+  "portions": [
+   {
+    "label": "1 tbsp",
+    "grams": 15
+   },
+   {
+    "label": "1 tsp",
+    "grams": 5
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": true
+ },
+ {
+  "id": "garlic-yoghurt-sauce",
+  "name": "Garlic yoghurt sauce",
+  "detail": "homemade, Greek yoghurt, garlic, lemon",
+  "category": "sauce",
+  "per100g": {
+   "kcal": 62,
+   "protein": 7.0,
+   "carbs": 4.0,
+   "fat": 1.5,
+   "fibre": 0,
+   "sugars": 3.8,
+   "satFat": 0.9,
+   "salt": 0.4
+  },
+  "portions": [
+   {
+    "label": "2 tbsp",
+    "grams": 40
+   },
+   {
+    "label": "1 serving",
+    "grams": 60
+   }
+  ],
+  "halal": "ok",
+  "source": "label",
+  "checked": false
+ },
+ {
+  "id": "tzatziki",
+  "name": "Tzatziki",
+  "detail": "chilled",
+  "category": "sauce",
+  "per100g": {
+   "kcal": 105,
+   "protein": 3.5,
+   "carbs": 3.0,
+   "fat": 8.5,
+   "fibre": 0.5,
+   "sugars": 3.0,
+   "satFat": 4.8,
+   "salt": 0.6
+  },
+  "portions": [
+   {
+    "label": "2 tbsp",
+    "grams": 40
+   },
+   {
+    "label": "1 serving",
+    "grams": 60
+   }
+  ],
+  "halal": "ok",
+  "source": "label",
+  "checked": false
+ },
+ {
+  "id": "passata",
+  "name": "Passata",
+  "detail": "sieved tomatoes",
+  "category": "sauce",
+  "per100g": {
+   "kcal": 33,
+   "protein": 1.5,
+   "carbs": 5.0,
+   "fat": 0.2,
+   "fibre": 1.2,
+   "sugars": 4.5,
+   "satFat": 0.0,
+   "salt": 0.1
+  },
+  "portions": [
+   {
+    "label": "1 serving",
+    "grams": 150
+   }
+  ],
+  "halal": "ok",
+  "source": "label",
+  "checked": false
+ },
+ {
+  "id": "tinned-tomatoes",
+  "name": "Chopped tomatoes",
+  "detail": "tinned",
+  "category": "sauce",
+  "per100g": {
+   "kcal": 21,
+   "protein": 1.2,
+   "carbs": 3.5,
+   "fat": 0.1,
+   "fibre": 0.9,
+   "sugars": 3.2,
+   "satFat": 0.0,
+   "salt": 0.07
+  },
+  "portions": [
+   {
+    "label": "half a tin",
+    "grams": 200
+   },
+   {
+    "label": "1 tin",
+    "grams": 400
+   }
+  ],
+  "halal": "ok",
+  "source": "label",
+  "checked": false
+ },
+ {
+  "id": "tomato-puree",
+  "name": "Tomato puree",
+  "detail": "concentrated",
+  "category": "sauce",
+  "per100g": {
+   "kcal": 75,
+   "protein": 4.5,
+   "carbs": 13.0,
+   "fat": 0.3,
+   "fibre": 3.0,
+   "sugars": 12.0,
+   "satFat": 0.1,
+   "salt": 0.28
+  },
+  "portions": [
+   {
+    "label": "1 tbsp",
+    "grams": 15
+   },
+   {
+    "label": "1 tsp",
+    "grams": 5
+   }
+  ],
+  "halal": "ok",
+  "source": "label",
+  "checked": false
+ },
+ {
+  "id": "coconut-milk-light",
+  "name": "Coconut milk, light",
+  "detail": "tinned",
+  "category": "sauce",
+  "per100g": {
+   "kcal": 60,
+   "protein": 0.6,
+   "carbs": 2.0,
+   "fat": 5.5,
+   "fibre": 0.5,
+   "sugars": 1.5,
+   "satFat": 4.8,
+   "salt": 0.04
+  },
+  "portions": [
+   {
+    "label": "1 serving",
+    "grams": 100
+   },
+   {
+    "label": "half a tin",
+    "grams": 200
+   }
+  ],
+  "halal": "ok",
+  "source": "label",
+  "checked": false
+ },
+ {
+  "id": "soy-sauce",
+  "name": "Soy sauce",
+  "detail": "brewed",
+  "category": "sauce",
+  "per100g": {
+   "kcal": 53,
+   "protein": 8.1,
+   "carbs": 4.1,
+   "fat": 0.6,
+   "fibre": 0.8,
+   "sugars": 0.4,
+   "satFat": 0.1,
+   "salt": 13.72
+  },
+  "portions": [
+   {
+    "label": "1 tbsp",
+    "grams": 15
+   },
+   {
+    "label": "1 tsp",
+    "grams": 5
+   }
+  ],
+  "halal": "needsCertified",
+  "source": "USDA",
+  "checked": true
+ },
+ {
+  "id": "sweet-chilli-sauce",
+  "name": "Sweet chilli sauce",
+  "detail": "bottled",
+  "category": "sauce",
+  "per100g": {
+   "kcal": 230,
+   "protein": 0.5,
+   "carbs": 54.0,
+   "fat": 0.1,
+   "fibre": 0.5,
+   "sugars": 50.0,
+   "satFat": 0.0,
+   "salt": 1.5
+  },
+  "portions": [
+   {
+    "label": "1 tbsp",
+    "grams": 15
+   }
+  ],
+  "halal": "ok",
+  "source": "label",
+  "checked": false
+ },
+ {
+  "id": "ketchup",
+  "name": "Tomato ketchup",
+  "detail": "bottled",
+  "category": "sauce",
+  "per100g": {
+   "kcal": 99,
+   "protein": 1.2,
+   "carbs": 23.0,
+   "fat": 0.1,
+   "fibre": 0.6,
+   "sugars": 22.0,
+   "satFat": 0.0,
+   "salt": 1.8
+  },
+  "portions": [
+   {
+    "label": "1 tbsp",
+    "grams": 17
+   }
+  ],
+  "halal": "ok",
+  "source": "label",
+  "checked": false
+ },
+ {
+  "id": "mayonnaise",
+  "name": "Mayonnaise",
+  "detail": "full fat",
+  "category": "sauce",
+  "per100g": {
+   "kcal": 700,
+   "protein": 1.1,
+   "carbs": 1.8,
+   "fat": 75.0,
+   "fibre": 0,
+   "sugars": 1.5,
+   "satFat": 5.5,
+   "salt": 1.4
+  },
+  "portions": [
+   {
+    "label": "1 tbsp",
+    "grams": 15
+   },
+   {
+    "label": "1 tsp",
+    "grams": 5
+   }
+  ],
+  "halal": "ok",
+  "source": "label",
+  "checked": false
+ },
+ {
+  "id": "harissa-paste",
+  "name": "Harissa paste",
+  "detail": "chilli and spice paste",
+  "category": "sauce",
+  "per100g": {
+   "kcal": 104,
+   "protein": 2.5,
+   "carbs": 8.0,
+   "fat": 6.0,
+   "fibre": 4.0,
+   "sugars": 5.0,
+   "satFat": 0.9,
+   "salt": 2.5
+  },
+  "portions": [
+   {
+    "label": "1 tbsp",
+    "grams": 15
+   },
+   {
+    "label": "1 tsp",
+    "grams": 5
+   }
+  ],
+  "halal": "ok",
+  "source": "label",
+  "checked": false
+ },
+ {
+  "id": "curry-paste",
+  "name": "Curry paste",
+  "detail": "tikka or madras",
+  "category": "sauce",
+  "per100g": {
+   "kcal": 150,
+   "protein": 3.0,
+   "carbs": 9.0,
+   "fat": 10.5,
+   "fibre": 3.0,
+   "sugars": 3.5,
+   "satFat": 1.5,
+   "salt": 4.0
+  },
+  "portions": [
+   {
+    "label": "1 tbsp",
+    "grams": 20
+   }
+  ],
+  "halal": "ok",
+  "source": "label",
+  "checked": false
+ },
+ {
+  "id": "pesto-green",
+  "name": "Green pesto",
+  "detail": "basil and Parmesan",
+  "category": "sauce",
+  "per100g": {
+   "kcal": 421,
+   "protein": 5.0,
+   "carbs": 3.5,
+   "fat": 43.0,
+   "fibre": 1.5,
+   "sugars": 2.0,
+   "satFat": 6.5,
+   "salt": 1.5
+  },
+  "portions": [
+   {
+    "label": "1 tbsp",
+    "grams": 15
+   }
+  ],
+  "halal": "needsCertified",
+  "source": "label",
+  "checked": false
+ },
+ {
+  "id": "pasta-sauce-tomato",
+  "name": "Tomato and basil pasta sauce",
+  "detail": "jar",
+  "category": "sauce",
+  "per100g": {
+   "kcal": 52,
+   "protein": 1.5,
+   "carbs": 8.0,
+   "fat": 1.2,
+   "fibre": 1.5,
+   "sugars": 6.5,
+   "satFat": 0.2,
+   "salt": 0.8
+  },
+  "portions": [
+   {
+    "label": "1 serving",
+    "grams": 125
+   }
+  ],
+  "halal": "ok",
+  "source": "label",
+  "checked": false
+ },
+ {
+  "id": "lemon-juice",
+  "name": "Lemon juice",
+  "detail": "fresh or bottled",
+  "category": "sauce",
+  "per100g": {
+   "kcal": 22,
+   "protein": 0.4,
+   "carbs": 6.6,
+   "fat": 0.2,
+   "fibre": 0.3,
+   "sugars": 2.5,
+   "satFat": 0.0,
+   "salt": 0.01
+  },
+  "portions": [
+   {
+    "label": "1 tbsp",
+    "grams": 15
+   },
+   {
+    "label": "juice of 1 lemon",
+    "grams": 45
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": false
+ },
+ {
+  "id": "salsa-tomato",
+  "name": "Tomato salsa",
+  "detail": "chilled",
+  "category": "sauce",
+  "per100g": {
+   "kcal": 34,
+   "protein": 1.2,
+   "carbs": 6.0,
+   "fat": 0.2,
+   "fibre": 1.5,
+   "sugars": 4.5,
+   "satFat": 0.0,
+   "salt": 1.2
+  },
+  "portions": [
+   {
+    "label": "2 tbsp",
+    "grams": 40
+   },
+   {
+    "label": "1 serving",
+    "grams": 60
+   }
+  ],
+  "halal": "ok",
+  "source": "label",
+  "checked": false
+ },
+ {
+  "id": "veg-stock",
+  "name": "Vegetable stock",
+  "detail": "made up",
+  "category": "sauce",
+  "per100g": {
+   "kcal": 4,
+   "protein": 0.2,
+   "carbs": 0.8,
+   "fat": 0.1,
+   "fibre": 0,
+   "sugars": 0.4,
+   "satFat": 0.0,
+   "salt": 0.9
+  },
+  "portions": [
+   {
+    "label": "1 mug",
+    "grams": 250
+   }
+  ],
+  "halal": "ok",
+  "source": "label",
+  "checked": false
+ },
+ {
+  "id": "orange-juice",
+  "name": "Orange juice",
+  "detail": "not from concentrate",
+  "category": "drink",
+  "per100g": {
+   "kcal": 43,
+   "protein": 0.7,
+   "carbs": 8.8,
+   "fat": 0.1,
+   "fibre": 0.3,
+   "sugars": 8.5,
+   "satFat": 0.0,
+   "salt": 0.01
+  },
+  "portions": [
+   {
+    "label": "1 glass (200 ml)",
+    "grams": 205
+   },
+   {
+    "label": "small glass (150 ml)",
+    "grams": 154
+   }
+  ],
+  "halal": "ok",
+  "source": "label",
+  "checked": false
+ },
+ {
+  "id": "latte-semi",
+  "name": "Latte",
+  "detail": "semi-skimmed milk, no sugar",
+  "category": "drink",
+  "per100g": {
+   "kcal": 40,
+   "protein": 3.0,
+   "carbs": 3.8,
+   "fat": 1.4,
+   "fibre": 0,
+   "sugars": 3.8,
+   "satFat": 0.9,
+   "salt": 0.08
+  },
+  "portions": [
+   {
+    "label": "regular (300 ml)",
+    "grams": 300
+   },
+   {
+    "label": "small (200 ml)",
+    "grams": 200
+   }
+  ],
+  "halal": "ok",
+  "source": "label",
+  "checked": false
+ },
+ {
+  "id": "oat-drink",
+  "name": "Oat drink",
+  "detail": "unsweetened",
+  "category": "drink",
+  "per100g": {
+   "kcal": 46,
+   "protein": 1.0,
+   "carbs": 6.7,
+   "fat": 1.5,
+   "fibre": 0.8,
+   "sugars": 3.9,
+   "satFat": 0.2,
+   "salt": 0.1
+  },
+  "portions": [
+   {
+    "label": "1 glass (200 ml)",
+    "grams": 204
+   }
+  ],
+  "halal": "ok",
+  "source": "label",
+  "checked": false
+ },
+ {
+  "id": "almond-drink",
+  "name": "Almond drink",
+  "detail": "unsweetened",
+  "category": "drink",
+  "per100g": {
+   "kcal": 13,
+   "protein": 0.5,
+   "carbs": 0.3,
+   "fat": 1.1,
+   "fibre": 0.2,
+   "sugars": 0.0,
+   "satFat": 0.1,
+   "salt": 0.1
+  },
+  "portions": [
+   {
+    "label": "1 glass (200 ml)",
+    "grams": 202
+   }
+  ],
+  "halal": "ok",
+  "source": "label",
+  "checked": false
+ },
+ {
+  "id": "soy-drink",
+  "name": "Soya drink",
+  "detail": "unsweetened",
+  "category": "drink",
+  "per100g": {
+   "kcal": 33,
+   "protein": 3.3,
+   "carbs": 0.2,
+   "fat": 1.8,
+   "fibre": 0.6,
+   "sugars": 0.1,
+   "satFat": 0.3,
+   "salt": 0.1
+  },
+  "portions": [
+   {
+    "label": "1 glass (200 ml)",
+    "grams": 203
+   }
+  ],
+  "halal": "ok",
+  "source": "label",
+  "checked": false
+ },
+ {
+  "id": "cola",
+  "name": "Cola",
+  "detail": "regular",
+  "category": "drink",
+  "per100g": {
+   "kcal": 42,
+   "protein": 0.0,
+   "carbs": 10.6,
+   "fat": 0.0,
+   "fibre": 0,
+   "sugars": 10.6,
+   "satFat": 0.0,
+   "salt": 0.01
+  },
+  "portions": [
+   {
+    "label": "1 can (330 ml)",
+    "grams": 333
+   }
+  ],
+  "halal": "ok",
+  "source": "label",
+  "checked": false
+ },
+ {
+  "id": "black-coffee",
+  "name": "Coffee",
+  "detail": "black, no sugar",
+  "category": "drink",
+  "per100g": {
+   "kcal": 1,
+   "protein": 0.1,
+   "carbs": 0.0,
+   "fat": 0.0,
+   "fibre": 0,
+   "sugars": 0.0,
+   "satFat": 0.0,
+   "salt": 0.0
+  },
+  "portions": [
+   {
+    "label": "1 mug (250 ml)",
+    "grams": 250
+   }
+  ],
+  "halal": "ok",
+  "source": "CoFID",
+  "checked": false
+ },
+ {
+  "id": "dark-chocolate",
+  "name": "Dark chocolate",
+  "detail": "70-85% cocoa",
+  "category": "snack",
+  "per100g": {
+   "kcal": 598,
+   "protein": 7.8,
+   "carbs": 35.0,
+   "fat": 42.6,
+   "fibre": 10.9,
+   "sugars": 24.0,
+   "satFat": 24.5,
+   "salt": 0.05
+  },
+  "portions": [
+   {
+    "label": "2 squares",
+    "grams": 20
+   },
+   {
+    "label": "1 square",
+    "grams": 10
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": true
+ },
+ {
+  "id": "honey",
+  "name": "Honey",
+  "detail": "runny",
+  "category": "snack",
+  "per100g": {
+   "kcal": 304,
+   "protein": 0.3,
+   "carbs": 82.2,
+   "fat": 0.0,
+   "fibre": 0.2,
+   "sugars": 82.1,
+   "satFat": 0.0,
+   "salt": 0.01
+  },
+  "portions": [
+   {
+    "label": "1 tsp",
+    "grams": 7
+   },
+   {
+    "label": "1 tbsp",
+    "grams": 21
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": true
+ },
+ {
+  "id": "jam",
+  "name": "Jam",
+  "detail": "fruit, reduced sugar",
+  "category": "snack",
+  "per100g": {
+   "kcal": 250,
+   "protein": 0.4,
+   "carbs": 62.0,
+   "fat": 0.0,
+   "fibre": 0.5,
+   "sugars": 60.0,
+   "satFat": 0.0,
+   "salt": 0.02
+  },
+  "portions": [
+   {
+    "label": "1 tbsp",
+    "grams": 15
+   },
+   {
+    "label": "1 tsp",
+    "grams": 7
+   }
+  ],
+  "halal": "ok",
+  "source": "label",
+  "checked": false
+ },
+ {
+  "id": "crisps",
+  "name": "Crisps",
+  "detail": "ready salted",
+  "category": "snack",
+  "per100g": {
+   "kcal": 529,
+   "protein": 5.9,
+   "carbs": 50.0,
+   "fat": 33.0,
+   "fibre": 4.4,
+   "sugars": 0.5,
+   "satFat": 2.9,
+   "salt": 1.2
+  },
+  "portions": [
+   {
+    "label": "1 standard bag",
+    "grams": 25
+   },
+   {
+    "label": "1 grab bag",
+    "grams": 40
+   }
+  ],
+  "halal": "ok",
+  "source": "label",
+  "checked": false
+ },
+ {
+  "id": "biscuit-digestive",
+  "name": "Digestive biscuit",
+  "detail": "plain",
+  "category": "snack",
+  "per100g": {
+   "kcal": 470,
+   "protein": 6.8,
+   "carbs": 62.0,
+   "fat": 20.5,
+   "fibre": 3.5,
+   "sugars": 17.0,
+   "satFat": 9.0,
+   "salt": 1.0
+  },
+  "portions": [
+   {
+    "label": "1 biscuit",
+    "grams": 15
+   },
+   {
+    "label": "2 biscuits",
+    "grams": 30
+   }
+  ],
+  "halal": "needsCertified",
+  "source": "label",
+  "checked": false
+ },
+ {
+  "id": "protein-bar",
+  "name": "Protein bar",
+  "detail": "generic, 20 g protein",
+  "category": "snack",
+  "per100g": {
+   "kcal": 370,
+   "protein": 33.0,
+   "carbs": 28.0,
+   "fat": 14.0,
+   "fibre": 6.0,
+   "sugars": 6.0,
+   "satFat": 7.0,
+   "salt": 0.6
+  },
+  "portions": [
+   {
+    "label": "1 bar",
+    "grams": 60
+   },
+   {
+    "label": "1 small bar",
+    "grams": 45
+   }
+  ],
+  "halal": "needsCertified",
+  "source": "label",
+  "checked": false
+ },
+ {
+  "id": "popcorn",
+  "name": "Popcorn",
+  "detail": "plain, popped",
+  "category": "snack",
+  "per100g": {
+   "kcal": 374,
+   "protein": 12.9,
+   "carbs": 63.3,
+   "fat": 4.5,
+   "fibre": 14.5,
+   "sugars": 0.9,
+   "satFat": 0.6,
+   "salt": 0.01
+  },
+  "portions": [
+   {
+    "label": "1 large handful",
+    "grams": 20
+   },
+   {
+    "label": "1 bowl",
+    "grams": 30
+   }
+  ],
+  "halal": "ok",
+  "source": "USDA",
+  "checked": false
+ }
+]
