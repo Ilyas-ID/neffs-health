@@ -26,7 +26,7 @@ nonisolated enum FoodSearch {
     /// How well the query matches. The tier is the primary sort key; boosts only reorder within it.
     /// `wordStem` is a whole-word match on the plural or singular form ("lentils" finds "Lentil curry").
     enum Tier: Int, Comparable, Sendable {
-        case secondaryContains = 1, secondaryWord, contains, wordStem, wordPrefix, prefix, exact
+        case secondaryContains = 1, secondaryWord, nameAndSecondary, contains, wordStem, wordPrefix, prefix, exact
 
         static func < (lhs: Tier, rhs: Tier) -> Bool { lhs.rawValue < rhs.rawValue }
     }
@@ -111,7 +111,12 @@ nonisolated enum FoodSearch {
         // user typed exactly is pushed down the list (results are cut at 40).
         if q.allSatisfy({ word in n.contains { wordMatches(word, $0) } }) { return .wordStem }
         if insideWords, namePhrase.contains(phrase) { return .contains }
-        if q.allSatisfy({ word in all.contains { wordMatches(word, $0) } }) { return .secondaryWord }
+        if q.allSatisfy({ word in all.contains { wordMatches(word, $0) } }) {
+            // Part of the query names the thing itself ("Milk" with "semi-skimmed"), which beats a match
+            // found only in the description ("Tea, with semi-skimmed milk").
+            let namesIt = q.contains { word in n.contains { wordMatches(word, $0) } }
+            return namesIt ? .nameAndSecondary : .secondaryWord
+        }
         if insideWords, all.joined(separator: " ").contains(phrase) { return .secondaryContains }
         return nil
     }
@@ -133,16 +138,25 @@ nonisolated enum FoodSearch {
         struct Scored { var candidate: SearchCandidate; var tier: Tier; var boost: Double; var plainness: Int }
         let scored: [Scored] = candidates.compactMap { candidate in
             guard !candidate.isArchived,
-                  let tier = tier(query: query, name: candidate.name, secondary: candidate.secondary) else { return nil }
+                  var tier = tier(query: query, name: candidate.name, secondary: candidate.secondary) else { return nil }
+            // The bulk UK tables hold a dish for almost every everyday word ("Chicken, stir-fried with peppers"
+            // is an exact match for "chicken"). The hand-checked foods and the user's own come first whenever
+            // the words match, so a UK entry never outranks them on the name match alone.
+            if !candidate.isCurated { tier = min(tier, .wordPrefix) }
             // Only matches pay for this, which keeps the work off the thousands of rows that don't match.
             return Scored(candidate: candidate, tier: tier, boost: boost(for: candidate, now: now),
                           plainness: words(candidate.qualifier).count)
         }
+        // A single everyday word ("chicken") wants plain foods before dishes, even dishes the user logs often.
+        let generic = words(query).count == 1
         return scored.sorted { a, b in
             if a.tier != b.tier { return a.tier > b.tier }
+            if generic, a.candidate.kind != b.candidate.kind { return a.candidate.kind == .food }
             if a.boost != b.boost { return a.boost > b.boost }
             // Among equal matches the curated everyday foods come before the bulk composition tables...
             if a.candidate.isCurated != b.candidate.isCurated { return a.candidate.isCurated }
+            // A plain food before a prepared meal: "Chicken breast" before "Chicken & rice bowl".
+            if a.candidate.kind != b.candidate.kind { return a.candidate.kind == .food }
             if a.candidate.name.count != b.candidate.name.count { return a.candidate.name.count < b.candidate.name.count }
             // ...and the plain version before a dish: "raw, meat only" before "stir-fried with peppers...".
             if a.plainness != b.plainness { return a.plainness < b.plainness }
@@ -285,6 +299,7 @@ nonisolated struct FoodDraft: Hashable, Sendable {
         self.name = product.name == "Unnamed product" ? "" : product.name
         self.brand = product.brand
         self.per100g = product.per100g
+        self.category = product.category
         self.barcode = product.code.isEmpty ? nil : product.code
         if let grams = product.servingGrams {
             portions = [FoodPortion(label: "1 serving", grams: grams)]
@@ -303,7 +318,23 @@ nonisolated struct FoodDraft: Hashable, Sendable {
 
     var showsEnergyHint: Bool { (energyMismatch ?? 0) > 0.15 }
 
-    var canSave: Bool { !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+    /// What gets stored: the label values, with energy worked out from the macros when it was left empty
+    /// (the same rule as Quick add), so a food with only macros never logs as 0 kcal.
+    var savedPer100g: Nutrition {
+        var n = per100g
+        if n.kcal <= 0 { n.kcal = n.kcalFromMacros }
+        return n
+    }
+
+    /// A food needs some energy, or it would quietly log as 0 kcal.
+    var hasEnergy: Bool { savedPer100g.kcal > 0 }
+
+    var canSave: Bool { canSave(typedEnergy: false) }
+
+    /// A typed 0 for energy is an answer (black coffee, diet drinks), so it saves even with no macros.
+    func canSave(typedEnergy: Bool) -> Bool {
+        !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && (hasEnergy || typedEnergy)
+    }
 
     /// The portion typed into the add row, when it has both a label and a positive weight. Save keeps
     /// it as well as the + button, so a portion typed without tapping + is not lost.
@@ -311,6 +342,51 @@ nonisolated struct FoodDraft: Hashable, Sendable {
         let label = label.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !label.isEmpty, let grams, grams > 0 else { return nil }
         return FoodPortion(label: label, grams: grams)
+    }
+}
+
+/// Catches a mistyped barcode before a network lookup. UPC-E prints 8 digits, but its check digit
+/// belongs to the 12-digit UPC-A it stands for, so an 8-digit code is accepted under either rule.
+nonisolated enum BarcodeNumber {
+    enum Problem: Equatable { case length, checkDigit }
+    static let lengths: Set<Int> = [8, 12, 13, 14]
+
+    static func problem(_ code: String) -> Problem? {
+        let d = code.compactMap(\.wholeNumberValue)
+        guard d.count == code.count, lengths.contains(d.count) else { return .length }
+        if checkDigitIsValid(d) { return nil }
+        if let upcA = upcA(fromUPCE: d), checkDigitIsValid(upcA) { return nil }
+        return .checkDigit
+    }
+
+    static func checkDigitIsValid(_ d: [Int]) -> Bool {
+        guard let check = d.last else { return false }
+        let sum = d.dropLast().reversed().enumerated()
+            .reduce(0) { $0 + $1.element * ($1.offset.isMultiple(of: 2) ? 3 : 1) }
+        return (10 - sum % 10) % 10 == check
+    }
+
+    static func upcA(fromUPCE d: [Int]) -> [Int]? {
+        guard d.count == 8, d[0] == 0 || d[0] == 1 else { return nil }
+        let m = Array(d[1...6])
+        let body: [Int] = switch m[5] {
+        case 0...2: [m[0], m[1], m[5], 0, 0, 0, 0, m[2], m[3], m[4]]
+        case 3:     [m[0], m[1], m[2], 0, 0, 0, 0, 0, m[3], m[4]]
+        case 4:     [m[0], m[1], m[2], m[3], 0, 0, 0, 0, 0, m[4]]
+        default:    [m[0], m[1], m[2], m[3], m[4], 0, 0, 0, 0, m[5]]
+        }
+        return [d[0]] + body + [d[7]]
+    }
+}
+
+nonisolated extension String {
+    /// Search text is usually typed in lower case ("flaxjack"). When it seeds a new name, give it the
+    /// sentence case the rest of the library uses ("Flaxjack"). Only the first letter changes, so names
+    /// the user cased on purpose ("McVitie's") keep the rest of their casing.
+    var asSuggestedName: String {
+        let trimmed = trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let first = trimmed.first, first.isLowercase else { return trimmed }
+        return String(first).uppercased(with: .current) + trimmed.dropFirst()
     }
 }
 

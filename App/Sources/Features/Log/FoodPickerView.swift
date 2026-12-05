@@ -31,6 +31,11 @@ private struct FoodPickerContent: View {
 
     private var trimmedQuery: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
 
+    /// Browse lists only the everyday foods, so the prompt says how many searching can reach.
+    private var searchPrompt: Text {
+        foods.isEmpty ? Text("Search foods") : Text("Search \(foods.count.formatted()) foods")
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Space.l) {
@@ -55,7 +60,7 @@ private struct FoodPickerContent: View {
         .screenBackground()
         .navigationTitle("Choose a food")
         .navigationBarTitleDisplayMode(.inline)
-        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search foods")
+        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: searchPrompt)
         .toolbar {
             if ownsStack {
                 ToolbarItem(placement: .cancellationAction) {
@@ -76,7 +81,7 @@ private struct FoodPickerContent: View {
             })
         }
         .navigationDestination(isPresented: $creating) {
-            FoodEditorView(food: nil, draft: FoodDraft(name: trimmedQuery), onSaved: { food in
+            FoodEditorView(food: nil, draft: FoodDraft(name: trimmedQuery.asSuggestedName), onSaved: { food in
                 creating = false
                 chosen = food
             })
@@ -92,10 +97,7 @@ private struct FoodPickerContent: View {
         if !recents.isEmpty {
             group("Recent", foods: Array(recents))
         }
-        // Browsing shows the everyday foods only; the wider UK tables are reached by searching.
-        Text("Search to find any of \(foods.count.formatted()) foods.")
-            .font(.footnote)
-            .foregroundStyle(.inkSecondary)
+        // Browsing shows the everyday foods only; the wider UK tables are reached by searching (the prompt gives the full count).
         ForEach(FoodCategory.allCases) { category in
             let inCategory = foods.filter { $0.category == category && !$0.slug.hasPrefix("uk-") }
             if !inCategory.isEmpty {
@@ -149,9 +151,9 @@ private struct FoodPickerContent: View {
         } label: {
             HStack(spacing: Space.xs) {
                 LogRowLabel(
-                    thumb: FoodTile(category: food.category),
+                    thumb: FoodTile(food: food),
                     title: food.fullName,
-                    caption: food.brand,
+                    caption: food.rowCaption,
                     nutrition: nil
                 )
                 VStack(alignment: .trailing, spacing: 1) {
@@ -287,12 +289,17 @@ private struct BuiltInFoodView: View {
 private struct FoodForm: View {
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var food: Food?
     var showsCancel: Bool
     var onSaved: (Food) -> Void
 
     @State private var draft: FoodDraft
+    /// What the form held when it opened, to tell whether leaving would lose anything.
+    @State private var original: FoodDraft
+    @State private var isConfirmingDiscard = false
+    @State private var editMode: EditMode = .inactive
     @State private var kcal: Double?
     @State private var protein: Double?
     @State private var carbs: Double?
@@ -317,7 +324,15 @@ private struct FoodForm: View {
             start.portions = food.portions
             start.needsHalalCertified = food.needsHalalCertified
         }
+        // The number fields show values rounded to two decimals and write that back on appear. Start from
+        // the rounded values so an untouched form does not count as edited.
+        func shown(_ v: Double) -> Double { AmountField.parse(AmountField.string(v, 2)) ?? 0 }
+        let raw = start.per100g
+        start.per100g = Nutrition(kcal: shown(raw.kcal), protein: shown(raw.protein), carbs: shown(raw.carbs),
+                                  fat: shown(raw.fat), fibre: shown(raw.fibre), sugars: shown(raw.sugars),
+                                  satFat: shown(raw.satFat), salt: shown(raw.salt))
         _draft = State(initialValue: start)
+        _original = State(initialValue: start)
         let n = start.per100g
         _kcal = State(initialValue: n.kcal == 0 ? nil : n.kcal)
         _protein = State(initialValue: n.protein == 0 ? nil : n.protein)
@@ -336,6 +351,17 @@ private struct FoodForm: View {
         return result
     }
 
+    /// Compared against `current`, not `draft`, because the nutrition values live in their own fields.
+    /// A half-typed portion counts too, so it is not lost without a question.
+    private var hasChanges: Bool {
+        current != original
+            || !portionLabel.trimmingCharacters(in: .whitespaces).isEmpty
+            || portionGrams != nil
+    }
+
+    /// Saving needs energy, from the label or the macros, or an explicit 0.
+    private var canSave: Bool { current.canSave(typedEnergy: kcal != nil) }
+
     var body: some View {
         let live = current
         Form {
@@ -347,11 +373,17 @@ private struct FoodForm: View {
                     ForEach(FoodCategory.allCases) { Text($0.title).tag($0) }
                 }
                 Toggle("Needs halal certification", isOn: $draft.needsHalalCertified)
+                if let barcode = draft.barcode, !barcode.isEmpty {
+                    LabeledContent("Barcode") {
+                        Text(barcode).font(.metricCaption).foregroundStyle(.inkSecondary)
+                    }
+                }
             }
             .listRowBackground(Color.surface)
 
             Section {
-                numberRow("Energy", unit: "kcal", value: $kcal)
+                numberRow("Energy", unit: "kcal", value: $kcal,
+                          placeholder: live.per100g.kcalFromMacros > 0 ? Format.kcal(live.per100g.kcalFromMacros) : "0")
                 numberRow("Protein", unit: "g", value: $protein, color: .protein)
                 numberRow("Carbs", unit: "g", value: $carbs, color: .carbs)
                 numberRow("Fat", unit: "g", value: $fat, color: .fat)
@@ -366,6 +398,12 @@ private struct FoodForm: View {
                     Label("The macros add up to about \(Format.kcal(live.per100g.kcalFromMacros)) kcal, but you entered \(Format.kcal(live.per100g.kcal)). Worth checking the label.",
                           systemImage: "exclamationmark.circle")
                         .foregroundStyle(.inkSecondary)
+                } else if !live.hasEnergy {
+                    Text("Add the energy from the label, or the protein, carbs and fat, to save this food. Type 0 if it has none.")
+                        .foregroundStyle(.inkSecondary)
+                } else if live.per100g.kcal <= 0 {
+                    Text("Energy is worked out from the macros: about \(Format.kcal(live.savedPer100g.kcal)) kcal.")
+                        .foregroundStyle(.inkSecondary)
                 }
             }
             .listRowBackground(Color.surface)
@@ -379,27 +417,46 @@ private struct FoodForm: View {
                     }
                 }
                 .onDelete { draft.portions.remove(atOffsets: $0) }
+                .onMove { draft.portions.move(fromOffsets: $0, toOffset: $1) }
                 HStack(spacing: Space.xs) {
                     TextField("e.g. 1 slice", text: $portionLabel)
+                        .accessibilityLabel("Portion name")
                         .onSubmit(addPendingPortion)
                     AmountField(value: $portionGrams)
                         .multilineTextAlignment(.trailing)
                         .frame(maxWidth: 70)
-                    Text("g").foregroundStyle(.inkTertiary)
-                    Button("Add portion", systemImage: "plus.circle.fill") { addPendingPortion() }
-                    .labelStyle(.iconOnly)
-                    .font(.title3)
-                    .foregroundStyle(.brand)
+                        .accessibilityLabel("Portion in grams")
+                    Text("g").foregroundStyle(.inkTertiary).accessibilityHidden(true)
+                    Button(action: addPendingPortion) {
+                        Label("Add portion", systemImage: "plus.circle.fill")
+                            .labelStyle(.iconOnly)
+                            .font(.title3)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(.rect)
+                    }
+                    .buttonStyle(.borderless)
+                    .tint(.brand)
                     .disabled(pendingPortion == nil)
                 }
             } header: {
-                Text("Portions")
+                HStack {
+                    Text("Portions")
+                    Spacer()
+                    if draft.portions.count > 1 || editMode.isEditing {
+                        Button(editMode.isEditing ? "Done reordering" : "Reorder") {
+                            withAnimation(.snappy) { editMode = editMode.isEditing ? .inactive : .active }
+                        }
+                        .frame(minHeight: 44)
+                    }
+                }
+                .textCase(nil)
             } footer: {
-                Text("The first portion is what one tap on + adds. Without one, it adds 100 g.")
+                Text("The first portion is what one tap on + adds. Without one, it adds 100 g. Swipe a portion to remove it, or tap Reorder to put a different one first.")
             }
             .listRowBackground(Color.surface)
         }
         .scrollContentBackground(.hidden)
+        .environment(\.editMode, $editMode)
         .scrollDismissesKeyboard(.interactively)
         .keyboardDoneButton()
         .screenBackground()
@@ -407,30 +464,68 @@ private struct FoodForm: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if showsCancel {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { if hasChanges { isConfirmingDiscard = true } else { dismiss() } }
+                        .confirmationDialog("Discard your changes?", isPresented: $isConfirmingDiscard, titleVisibility: .visible) {
+                            Button("Discard changes", role: .destructive) { dismiss() }
+                            Button("Keep editing", role: .cancel) {}
+                        }
+                }
+            } else if hasChanges {
+                // Pushed inside another stack: the system Back would pop without asking, so while there is
+                // unsaved work it is swapped for one that asks.
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Back", systemImage: "chevron.backward") { isConfirmingDiscard = true }
+                        .confirmationDialog("Discard your changes?", isPresented: $isConfirmingDiscard, titleVisibility: .visible) {
+                            Button("Discard changes", role: .destructive) { dismiss() }
+                            Button("Keep editing", role: .cancel) {}
+                        }
+                }
             }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Save") { save() }
-                    .disabled(!draft.canSave)
+                    .disabled(!canSave)
             }
         }
+        // A clean form keeps the native Back button and swipe-back; unsaved work replaces Back with the
+        // asking button above, which also turns off the edge swipe.
+        .navigationBarBackButtonHidden(!showsCancel && hasChanges)
+        // Unsaved work should not vanish on a stray swipe. This also covers the log sheet this form is pushed into.
+        .interactiveDismissDisabled(hasChanges)
     }
 
-    private func numberRow(_ title: String, unit: String, value: Binding<Double?>, color: Color? = nil) -> some View {
-        HStack(spacing: Space.xs) {
-            if let color { Circle().fill(color).frame(width: 8, height: 8) }
-            Text(title)
-            Spacer(minLength: Space.s)
-            AmountField(value: value, maxFractionDigits: 2)
-                .multilineTextAlignment(.trailing)
-                .font(.metricSmall)
-                .frame(maxWidth: 110)
-            Text(unit)
-                .font(.subheadline)
-                .foregroundStyle(.inkTertiary)
-                .frame(minWidth: 32, alignment: .leading)
+    private func numberRow(_ title: String, unit: String, value: Binding<Double?>, placeholder: String = "0", color: Color? = nil) -> some View {
+        // At accessibility sizes the value drops under the label, so the label never hyphenates in a squeezed column.
+        let stacked = typeSize.isAccessibilitySize
+        let layout = stacked
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.xxs))
+            : AnyLayout(HStackLayout(spacing: Space.xs))
+        return layout {
+            HStack(spacing: Space.xs) {
+                // Every row reserves the dot's slot, so the labels share one leading edge.
+                Circle()
+                    .fill(color ?? .clear)
+                    .frame(width: Space.xs, height: Space.xs)
+                    .accessibilityHidden(true)
+                Text(title)
+                    .foregroundStyle(.ink)
+                    .accessibilityHidden(true)
+            }
+            .layoutPriority(1)
+            if !stacked { Spacer(minLength: Space.s) }
+            HStack(spacing: Space.xs) {
+                AmountField(value: value, placeholder: placeholder, maxFractionDigits: 2)
+                    .multilineTextAlignment(.trailing)
+                    .font(.metricSmall)
+                    .frame(maxWidth: stacked ? .infinity : 110)
+                    .amountFieldLabel(title, unit: unit)
+                Text(unit)
+                    .font(.subheadline)
+                    .foregroundStyle(.inkTertiary)
+                    .frame(minWidth: 32, alignment: .leading)
+                    .accessibilityHidden(true)
+            }
         }
-        .accessibilityElement(children: .combine)
     }
 
     private var pendingPortion: FoodPortion? {
@@ -449,14 +544,14 @@ private struct FoodForm: View {
         // A portion typed but not added with + is still what the user meant to keep.
         if let pending = pendingPortion { values.portions.append(pending) }
         let name = values.name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !name.isEmpty else { return }
+        guard canSave else { return }
         let saved: Food
         if let food {
             saved = food
             food.name = name
             food.brand = values.brand.trimmingCharacters(in: .whitespacesAndNewlines)
             food.category = values.category
-            food.per100g = values.per100g
+            food.per100g = values.savedPer100g
             food.portions = values.portions
             food.needsHalalCertified = values.needsHalalCertified
         } else {
@@ -464,7 +559,7 @@ private struct FoodForm: View {
                 name: name,
                 brand: values.brand.trimmingCharacters(in: .whitespacesAndNewlines),
                 category: values.category,
-                per100g: values.per100g,
+                per100g: values.savedPer100g,
                 portions: values.portions,
                 needsHalalCertified: values.needsHalalCertified,
                 barcode: values.barcode,

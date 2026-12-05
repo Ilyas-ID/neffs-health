@@ -16,8 +16,7 @@ extension MealEstimate {
             try context.save()
         } catch {
             // quickAdd saves the parent immediately. Remove it if its item snapshot could not be saved.
-            context.delete(entry)
-            context.saveQuietly()
+            context.deleteLog(entry)
             throw error
         }
     }

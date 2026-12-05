@@ -7,6 +7,19 @@ struct LogFoodSheet: View {
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
     @Environment(AppRouter.self) private var router
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
+    @ScaledMetric(relativeTo: .title3) private var quickIconWidth = 28.0
+
+    /// Long enough to notice the add and reach Undo; under VoiceOver the toast waits for the next action instead.
+    private static let undoWindow: Duration = .seconds(7)
+    /// Recent history is long and mostly repeats; this many show before "Show all".
+    private static let recentPreview = 5
+
+    private struct ToastTimer: Equatable {
+        let id: UUID?
+        let voiceOver: Bool
+    }
 
     var day: Date
     @State private var slot: MealSlot
@@ -15,6 +28,7 @@ struct LogFoodSheet: View {
     @State private var session = LogSession()
     @State private var online: OnlineState = .idle
     @State private var onlineTask: Task<Void, Never>?
+    @State private var showsAllRecents = false
 
     @Query(filter: #Predicate<Meal> { !$0.isArchived }, sort: \Meal.name) private var meals: [Meal]
     @Query(filter: #Predicate<Food> { !$0.isArchived }, sort: \Food.name) private var foods: [Food]
@@ -38,6 +52,8 @@ struct LogFoodSheet: View {
     }
 
     private var trimmedQuery: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
+    /// Search text is usually typed in lower case; a new name starts with a capital.
+    private var suggestedName: String { trimmedQuery.asSuggestedName }
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -70,6 +86,8 @@ struct LogFoodSheet: View {
                 }
             }
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search foods and meals")
+            // Keeps the slot title and its menu on screen while the search field is active.
+            .searchPresentationToolbarBehavior(.avoidHidingContent)
             .safeAreaInset(edge: .bottom) { bottomBar }
             .navigationDestination(for: LogRoute.self) { destination($0) }
             .onChange(of: trimmedQuery) {
@@ -95,10 +113,31 @@ struct LogFoodSheet: View {
             }
         }
 
-        let recents = RecentLogs.distinct(recentLogs)
-        if !recents.isEmpty {
+        let allRecents = RecentLogs.distinct(recentLogs)
+        let shownRecents = showsAllRecents ? allRecents : Array(allRecents.prefix(Self.recentPreview))
+        if !allRecents.isEmpty {
             section("Recent") {
-                ForEach(recents) { recentRow($0) }
+                ForEach(shownRecents) { recentRow($0) }
+                if allRecents.count > Self.recentPreview {
+                    Button {
+                        withAnimation(.snappy) { showsAllRecents.toggle() }
+                    } label: {
+                        HStack(spacing: Space.xs) {
+                            Text(showsAllRecents ? "Show fewer" : "Show all \(allRecents.count)")
+                                .font(.body.weight(.medium))
+                                .foregroundStyle(.brand)
+                            Spacer(minLength: Space.s)
+                            Image(systemName: showsAllRecents ? "chevron.up" : "chevron.down")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(.inkTertiary)
+                                .accessibilityHidden(true)
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(showsAllRecents ? "Show fewer recent items" : "Show all \(allRecents.count) recent items")
+                }
             }
         }
 
@@ -111,8 +150,11 @@ struct LogFoodSheet: View {
             }
         }
 
+        // Meals already shown above (recent, or planned for today) are not suggested again.
+        let alreadyShown = Set(allRecents.compactMap { $0.source == .meal ? $0.meal?.slug : nil })
+            .union(dueToday.compactMap { $0.meal?.slug })
         let suggestions = meals
-            .filter { $0.slotsRaw.contains(slot.rawValue) && !$0.isFavourite }
+            .filter { $0.slotsRaw.contains(slot.rawValue) && !$0.isFavourite && !alreadyShown.contains($0.slug) }
             .sorted { ($0.timesLogged, $1.name) > ($1.timesLogged, $0.name) }
             .prefix(5)
         if !suggestions.isEmpty {
@@ -122,8 +164,14 @@ struct LogFoodSheet: View {
         }
     }
 
+    @ViewBuilder
     private var quickActions: some View {
-        HStack(spacing: Space.s) {
+        // Side by side, the tiles share the tallest tile's height. At accessibility sizes three columns are
+        // too narrow for "barcode", so they stack as full-width rows.
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: Space.xs))
+            : AnyLayout(HStackLayout(spacing: Space.s))
+        layout {
             quickTile("Scan barcode", symbol: "barcode.viewfinder") { path.append(.barcode) }
             quickTile("Quick add", symbol: "pencil.line") { path.append(.quickAdd(nil)) }
             quickTile("Snap a meal", symbol: "camera") {
@@ -131,22 +179,33 @@ struct LogFoodSheet: View {
                 router.present(.capture(day: day, slot: slot, mode: .camera))
             }
         }
+        .fixedSize(horizontal: false, vertical: true)
     }
 
+    @ViewBuilder
     private func quickTile(_ title: String, symbol: String, action: @escaping () -> Void) -> some View {
+        let stacked = typeSize.isAccessibilitySize
+        let content = stacked
+            ? AnyLayout(HStackLayout(spacing: Space.s))
+            : AnyLayout(VStackLayout(spacing: Space.xxs))
         Button(action: action) {
-            VStack(spacing: 6) {
+            content {
                 Image(systemName: symbol)
                     .font(.title3)
                     .foregroundStyle(.brand)
+                    .frame(width: stacked ? quickIconWidth : nil)
                 Text(title)
                     .font(.footnote.weight(.medium))
                     .foregroundStyle(.ink)
-                    .multilineTextAlignment(.center)
+                    .multilineTextAlignment(stacked ? .leading : .center)
+                if stacked { Spacer(minLength: 0) }
             }
             .padding(.vertical, Space.s)
-            .padding(.horizontal, Space.xs)
-            .frame(maxWidth: .infinity, minHeight: 76)
+            .padding(.horizontal, stacked ? Space.m : Space.xs)
+            // Side by side, each tile stretches to the row's height, which the parent's fixedSize sets to the
+            // tallest tile. Stacked rows size to their own content.
+            .frame(maxWidth: .infinity, minHeight: stacked ? 44 : 76, maxHeight: stacked ? nil : .infinity,
+                   alignment: stacked ? .leading : .center)
             .background(.surface, in: .rect(cornerRadius: Radius.tile, style: .continuous))
             .overlay { RoundedRectangle(cornerRadius: Radius.tile, style: .continuous).strokeBorder(.hairline, lineWidth: 1) }
             .contentShape(.rect)
@@ -184,10 +243,19 @@ struct LogFoodSheet: View {
             }
         }
 
-        if results.count < 5, trimmedQuery.count >= 2 {
-            onlineSection(hasLocalResults: !results.isEmpty)
-        } else if results.isEmpty {
-            emptyResults
+        if results.isEmpty {
+            // The header and the add actions sit outside the online switch, so they stay put while an online
+            // search runs, fails or returns.
+            VStack(alignment: .leading, spacing: Space.s) {
+                SectionHeader("No matches on this phone",
+                              subtitle: "Nothing called \u{2018}\(trimmedQuery)\u{2019} yet. Add it once and it will be here next time.")
+                if trimmedQuery.count >= 2 {
+                    onlineSection(hasLocalResults: false)
+                }
+                addYourOwnCard
+            }
+        } else if results.count < 5, trimmedQuery.count >= 2 {
+            onlineSection(hasLocalResults: true)
         }
     }
 
@@ -208,24 +276,43 @@ struct LogFoodSheet: View {
         return Array(FoodSearch.rank(query: trimmedQuery, in: mealCandidates + foodCandidates).prefix(40))
     }
 
-    private var emptyResults: some View {
-        VStack(spacing: Space.m) {
-            ContentUnavailableView {
-                Label("No matches", systemImage: "magnifyingglass")
-            } description: {
-                Text("Nothing called \u{2018}\(trimmedQuery)\u{2019} yet. Add it once and it will be here next time.")
+    /// Both ways to add something the phone does not know yet, grouped in one card.
+    private var addYourOwnCard: some View {
+        VStack(alignment: .leading, spacing: Space.xs) {
+            actionRow("Create \u{2018}\(trimmedQuery)\u{2019} as a food", symbol: "plus.circle") {
+                path.append(.newFood(FoodDraft(name: suggestedName)))
             }
-            VStack(spacing: Space.xs) {
-                Button("Create \u{2018}\(trimmedQuery)\u{2019} as a food") {
-                    path.append(.newFood(FoodDraft(name: trimmedQuery)))
-                }
-                .buttonStyle(.primary)
-                Button("Quick add") {
-                    path.append(.quickAdd(QuickAddDraft(name: trimmedQuery)))
-                }
-                .buttonStyle(.secondary)
+            Divider()
+            actionRow("Quick add", symbol: "pencil.line") {
+                path.append(.quickAdd(QuickAddDraft(name: suggestedName)))
             }
         }
+        .card(padding: Space.m)
+    }
+
+    @ScaledMetric(relativeTo: .title3) private var actionIconWidth = 32.0
+
+    /// A full-width tappable row: brand symbol, a title that wraps for long names and large type, and a chevron.
+    private func actionRow(_ title: String, symbol: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: Space.s) {
+                Image(systemName: symbol)
+                    .font(.title3)
+                    .foregroundStyle(.brand)
+                    .frame(width: actionIconWidth)
+                Text(title)
+                    .font(.body.weight(.medium))
+                    .foregroundStyle(.ink)
+                    .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.inkTertiary)
+            }
+            .frame(minHeight: 44)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
     }
 
     @ViewBuilder
@@ -236,16 +323,13 @@ struct LogFoodSheet: View {
                 searchOnline()
             } label: {
                 HStack(spacing: Space.s) {
-                    Image(systemName: "globe")
-                        .font(.title3)
-                        .foregroundStyle(.brand)
-                        .frame(width: 32)
-                    VStack(alignment: .leading, spacing: 2) {
+                    FoodTile(symbol: "globe")
+                    VStack(alignment: .leading, spacing: 3) {
                         Text("Search online for \u{2018}\(trimmedQuery)\u{2019}")
                             .font(.body.weight(.medium))
                             .foregroundStyle(.ink)
                             .multilineTextAlignment(.leading)
-                        Text("Packaged foods from Open Food Facts")
+                        Text("Packaged foods \u{00B7} Open Food Facts")
                             .font(.footnote)
                             .foregroundStyle(.inkSecondary)
                     }
@@ -259,16 +343,6 @@ struct LogFoodSheet: View {
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
-            if !hasLocalResults {
-                Button("Create \u{2018}\(trimmedQuery)\u{2019} as a food") {
-                    path.append(.newFood(FoodDraft(name: trimmedQuery)))
-                }
-                .font(.subheadline.weight(.medium))
-                .frame(maxWidth: .infinity, minHeight: 44)
-                Button("Quick add") { path.append(.quickAdd(QuickAddDraft(name: trimmedQuery))) }
-                    .font(.subheadline.weight(.medium))
-                    .frame(maxWidth: .infinity, minHeight: 44)
-            }
         case .searching:
             HStack(spacing: Space.s) {
                 ProgressView()
@@ -295,10 +369,12 @@ struct LogFoodSheet: View {
                     Text("Nothing found for \u{2018}\(trimmedQuery)\u{2019}. You can still create it as a food.")
                         .font(.subheadline)
                         .foregroundStyle(.inkSecondary)
-                    Button("Create \u{2018}\(trimmedQuery)\u{2019} as a food") {
-                        path.append(.newFood(FoodDraft(name: trimmedQuery)))
+                    if hasLocalResults {
+                        Button("Create \u{2018}\(trimmedQuery)\u{2019} as a food") {
+                            path.append(.newFood(FoodDraft(name: suggestedName)))
+                        }
+                        .buttonStyle(.secondary)
                     }
-                    .buttonStyle(.secondary)
                 } else {
                     VStack(alignment: .leading, spacing: Space.s) {
                         ForEach(products) { onlineRow($0) }
@@ -336,9 +412,10 @@ struct LogFoodSheet: View {
                 openOnline(product)
             } label: {
                 LogRowLabel(
-                    thumb: FoodTile(category: .other),
+                    thumb: FoodTile(symbol: FoodCategory.tileSymbol(name: product.name, category: product.category)),
                     title: product.name,
-                    caption: [product.brand, "per 100 g"].filter { !$0.isEmpty }.joined(separator: " · "),
+                    caption: product.brand,
+                    amount: "per\u{00A0}100\u{00A0}g",
                     nutrition: product.isComplete ? product.per100g : nil,
                     warning: product.isComplete ? nil : "Nutrition is incomplete. Check it before logging."
                 )
@@ -389,9 +466,10 @@ struct LogFoodSheet: View {
         HStack(spacing: Space.xs) {
             NavigationLink(value: LogRoute.food(food, source: .food, grams: nil)) {
                 LogRowLabel(
-                    thumb: FoodTile(category: food.category),
+                    thumb: FoodTile(food: food),
                     title: food.fullName,
-                    caption: [food.brand, food.defaultAmountLabel].filter { !$0.isEmpty }.joined(separator: " · "),
+                    caption: food.rowCaption,
+                    amount: food.defaultAmountLabel,
                     nutrition: food.nutrition(forGrams: food.defaultGrams)
                 )
             }
@@ -404,7 +482,7 @@ struct LogFoodSheet: View {
         HStack(spacing: Space.xs) {
             NavigationLink(value: LogRoute.meal(meal, servings: plan.servings)) {
                 LogRowLabel(thumb: MealThumb(image: MealImage(meal: meal)), title: meal.name,
-                            caption: "Planned", nutrition: plan.nutrition)
+                            caption: MealFormat.servings(plan.servings), nutrition: plan.nutrition)
             }
             .buttonStyle(.plain)
             PillButton(title: "Log", accessibilityLabel: "Log \(meal.name)") { logPlanned(plan, meal: meal) }
@@ -427,9 +505,9 @@ struct LogFoodSheet: View {
         if log.imageName != nil || log.photo != nil || log.source == .meal {
             MealThumb(image: MealImage(log: log))
         } else if let food = log.sortedItems.first?.food, log.items.count == 1 {
-            FoodTile(category: food.category)
+            FoodTile(food: food)
         } else {
-            FoodTile(symbol: "pencil.line")
+            FoodTile(symbol: log.placeholderSymbol)
         }
     }
 
@@ -526,56 +604,68 @@ struct LogFoodSheet: View {
 
     // MARK: Bottom bar
 
+    /// One surface with two rows: the undo toast above the running summary. Each row keeps one trailing
+    /// button, so the total stays visible and Undo and Done never share a row.
     @ViewBuilder
     private var bottomBar: some View {
-        VStack(spacing: Space.xs) {
-            if let toast = session.toast {
-                HStack(spacing: Space.s) {
-                    Image(systemName: "checkmark.circle.fill")
-                        .foregroundStyle(.brand)
-                    Text(toast.message)
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(.ink)
-                        .lineLimit(1)
-                    Spacer(minLength: Space.xs)
-                    Button("Undo") {
-                        withAnimation(.snappy) { session.undoLast(in: context) }
-                        Haptics.tap()
-                    }
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.brand)
-                    .frame(minHeight: 44)
-                }
-                .padding(.horizontal, Space.m)
-                .background(.surface, in: .capsule)
-                .overlay { Capsule().strokeBorder(.hairline, lineWidth: 1) }
-                .transition(.move(edge: .bottom).combined(with: .opacity))
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.updatesFrequently)
-            }
+        VStack(spacing: 0) {
             if session.itemCount > 0 {
-                HStack(spacing: Space.s) {
-                    Text("\(session.itemCount) \(session.itemCount == 1 ? "item" : "items") \u{00B7} \(Format.kcal(session.kcal)) kcal")
-                        .font(.metricSmall)
-                        .foregroundStyle(.ink)
-                        .contentTransition(.numericText(value: session.kcal))
-                    Spacer(minLength: Space.xs)
-                    Button {
-                        dismiss()
-                    } label: {
-                        // The prominent glass style draws its label white; on the light dark-mode brand that is unreadable.
-                        Text("Done")
-                            .font(.headline)
-                            .foregroundStyle(.onBrand)
+                VStack(spacing: 0) {
+                    if let toast = session.toast {
+                        HStack(spacing: Space.s) {
+                            Image(systemName: "checkmark.circle.fill")
+                                .foregroundStyle(.brand)
+                                .accessibilityHidden(true)
+                            Text(toast.message)
+                                .font(.subheadline.weight(.medium))
+                                .foregroundStyle(.ink)
+                                .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
+                            Spacer(minLength: Space.xs)
+                            Button("Undo") {
+                                withAnimation(.snappy) { session.undoLast(in: context) }
+                                Haptics.tap()
+                            }
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.brand)
+                            .frame(minHeight: 44)
+                        }
+                        .padding(.horizontal, Space.m)
+                        Rectangle().fill(.hairline).frame(height: 1)
+                            .padding(.leading, Space.m)
+                            .accessibilityHidden(true)
                     }
-                    .buttonStyle(.glassProminent)
-                    .frame(minHeight: 44)
+                    HStack(spacing: Space.s) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("\(session.itemCount) \(session.itemCount == 1 ? "item" : "items") \u{00B7} \(Format.kcal(session.kcal)) kcal")
+                                .font(.metricSmall)
+                                .foregroundStyle(.ink)
+                                .contentTransition(.numericText(value: session.kcal))
+                            // The slot can change part-way through a session, so the summary says where things went.
+                            Text("Added to \(session.slots.map(\.title).formatted(.list(type: .and)))")
+                                .font(.footnote)
+                                .foregroundStyle(.inkSecondary)
+                                .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
+                        }
+                        .accessibilityElement(children: .combine)
+                        Spacer(minLength: Space.xs)
+                        Button {
+                            dismiss()
+                        } label: {
+                            // The prominent glass style draws its label white; on the light dark-mode brand that is unreadable.
+                            Text("Done")
+                                .font(.headline)
+                                .foregroundStyle(.onBrand)
+                        }
+                        .buttonStyle(.glassProminent)
+                        .frame(minHeight: 44)
+                    }
+                    .padding(.leading, Space.m)
+                    .padding(.trailing, Space.xs)
+                    .padding(.vertical, Space.xs)
                 }
-                .padding(.leading, Space.m)
-                .padding(.trailing, Space.xs)
-                .padding(.vertical, Space.xs)
-                .background(.surface, in: .capsule)
-                .overlay { Capsule().strokeBorder(.hairline, lineWidth: 1) }
+                // A rounded rectangle rather than a capsule, so the two-row state and large text keep a sensible shape.
+                .background(.surface, in: .rect(cornerRadius: Radius.card, style: .continuous))
+                .overlay { RoundedRectangle(cornerRadius: Radius.card, style: .continuous).strokeBorder(.hairline, lineWidth: 1) }
                 .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
@@ -583,10 +673,16 @@ struct LogFoodSheet: View {
         .padding(.bottom, session.itemCount > 0 ? Space.xs : 0)
         .animation(.snappy, value: session.toast)
         .animation(.snappy, value: session.itemCount)
-        .task(id: session.toast?.id) {
-            guard session.toast != nil else { return }
-            try? await Task.sleep(for: .seconds(4))
+        .task(id: ToastTimer(id: session.toast?.id, voiceOver: voiceOverEnabled)) {
+            // Under VoiceOver the toast has no time limit: the next add, Undo or Done clears it.
+            guard session.toast != nil, !voiceOverEnabled else { return }
+            try? await Task.sleep(for: Self.undoWindow)
             if !Task.isCancelled { withAnimation(.snappy) { session.dismissToast() } }
+        }
+        .onChange(of: session.toast?.id) {
+            if let toast = session.toast {
+                AccessibilityNotification.Announcement("\(toast.message). Undo is available.").post()
+            }
         }
     }
 }

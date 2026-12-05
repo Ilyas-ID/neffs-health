@@ -11,13 +11,13 @@ struct DaySummary {
     var targets: Nutrition
     var waterTargetMl: Int
 
-    var eaten: Nutrition { logs.map(\.nutrition).total() }
+    var eaten: Nutrition { logs.map(\.nutrition).displayTotal() }
 
     func logs(in slot: MealSlot) -> [FoodLog] {
         logs.filter { $0.slot == slot }.sorted { $0.loggedAt < $1.loggedAt }
     }
 
-    func eaten(in slot: MealSlot) -> Nutrition { logs(in: slot).map(\.nutrition).total() }
+    func eaten(in slot: MealSlot) -> Nutrition { logs(in: slot).map(\.nutrition).displayTotal() }
 
     var kcalRemaining: Double { targets.kcal - eaten.kcal }
     var energy: EnergyReading { EnergyReading(eaten: eaten.kcal, target: targets.kcal) }

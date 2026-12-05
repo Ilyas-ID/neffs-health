@@ -161,7 +161,7 @@ private struct TileMealSlot: View {
                                 .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
                             if !logs.isEmpty || !planned.isEmpty {
                                 let plannedOnly = logs.isEmpty
-                                let kcal = plannedOnly ? planned.map(\.nutrition).total().kcal : logs.map(\.nutrition).total().kcal
+                                let kcal = plannedOnly ? planned.map(\.nutrition).displayTotal().kcal : logs.map(\.nutrition).displayTotal().kcal
                                 Text("\(Format.kcal(kcal)) kcal \(plannedOnly ? "planned" : "eaten")")
                                     .font(.metricCaption).foregroundStyle(.inkSecondary)
                                     .contentTransition(.numericText(value: kcal))

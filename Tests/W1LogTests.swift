@@ -67,7 +67,10 @@ import Testing
             SearchCandidate(id: "chicken-breast-raw", kind: .food, name: "Chicken breast", secondary: "skinless, raw", qualifier: "skinless, raw"),
         ]
         let ids = FoodSearch.rank(query: "chicken", in: pool).map(\.id)
-        #expect(ids == ["uk-a", "uk-b", "uk-c", "chicken-breast-raw", "uk-d"])
+        // Lead decision (w2-log): a hand-checked food comes before UK-table entries even when the UK name is an
+        // exact match, so the curated "Chicken breast" now leads; among the UK entries the plain cut still
+        // comes before the dishes.
+        #expect(ids == ["chicken-breast-raw", "uk-a", "uk-b", "uk-c", "uk-d"])
         #expect(FoodSearch.rank(query: "chicken", in: Array(pool.reversed())).map(\.id) == ids)
     }
 }

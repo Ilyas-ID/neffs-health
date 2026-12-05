@@ -111,8 +111,21 @@ nonisolated struct EnergyReading: Equatable, Sendable {
     }
 }
 
+extension Nutrition {
+    /// The amounts as rows show them: whole kcal, grams at the precision `Format.grams` uses.
+    /// Totals are built from these so a day always equals the sum of its slots, and a slot the sum of its rows.
+    nonisolated var displayRounded: Nutrition {
+        func grams(_ v: Double) -> Double { abs(v) >= 10 ? v.rounded() : (v * 10).rounded() / 10 }
+        return Nutrition(kcal: kcal.rounded(), protein: grams(protein), carbs: grams(carbs), fat: grams(fat),
+                         fibre: grams(fibre), sugars: sugars, satFat: satFat, salt: salt)
+    }
+}
+
 extension Sequence where Element == Nutrition {
     nonisolated func total() -> Nutrition { reduce(.zero, +) }
+
+    /// Sum of the displayed (rounded) amounts, for any total shown next to its parts.
+    nonisolated func displayTotal() -> Nutrition { map(\.displayRounded).reduce(.zero, +) }
 }
 
 nonisolated enum MealSlot: String, Codable, CaseIterable, Identifiable, Sendable {
@@ -134,7 +147,7 @@ nonisolated enum MealSlot: String, Codable, CaseIterable, Identifiable, Sendable
         case .breakfast: "sunrise"
         case .lunch: "sun.max"
         case .dinner: "moon.stars"
-        case .snack: "leaf"
+        case .snack: "popcorn"
         }
     }
 
@@ -170,6 +183,26 @@ nonisolated enum FoodCategory: String, Codable, CaseIterable, Identifiable, Send
         case .other: "Other"
         }
     }
+
+    /// The tile symbol when a food's name gives nothing more specific. SF Symbols has no meat, egg, bread
+    /// or soup glyph, so a mixed group such as meat, fish and eggs gets the neutral fork and knife
+    /// rather than a glyph that is wrong for most of its foods. No symbol is shared with a meal slot.
+    var symbol: String {
+        switch self {
+        case .protein: "fork.knife"
+        case .grain: "basket"
+        case .veg: "carrot"
+        case .fruit: "leaf"
+        case .dairy: "mug"
+        case .legume: "circle.grid.2x2"
+        case .fat: "drop"
+        case .nutSeed: "bag"
+        case .sauce: "frying.pan"
+        case .drink: "cup.and.saucer"
+        case .snack: "birthday.cake"
+        case .other: "fork.knife"
+        }
+    }
 }
 
 nonisolated struct FoodPortion: Codable, Hashable, Sendable {
@@ -186,4 +219,43 @@ nonisolated extension Date {
     }
 
     var isToday: Bool { Calendar.current.isDateInToday(self) }
+}
+
+nonisolated extension FoodCategory {
+    /// One food's tile symbol: a specific glyph when its name says what it is (fish, soup, crisps),
+    /// otherwise the category's. Whole words only, so "Cod" matches and "Coddled" does not.
+    static func tileSymbol(name: String, category: FoodCategory) -> String {
+        let words = name.lowercased().folding(options: .diacriticInsensitive, locale: nil)
+            .split { !$0.isLetter }.map(String.init)
+        // Plurals ("Prawns", "Sardines") match their singular.
+        let stems = Set(words + words.filter { $0.hasSuffix("s") }.map { String($0.dropLast()) })
+        switch category {
+        case .protein, .other:
+            if !stems.isDisjoint(with: seafood) || stems.contains(where: { $0.contains("fish") }) { return "fish" }
+        case .sauce:
+            if !stems.isDisjoint(with: soups) { return "cup.and.heat.waves" }
+        case .snack:
+            if !stems.isDisjoint(with: savourySnacks) { return "popcorn" }
+        default:
+            break
+        }
+        return category.symbol
+    }
+
+    private static let seafood: Set<String> = [
+        "anchovies", "anchovy", "bass", "bloater", "bream", "calamari", "carp", "caviar", "caviare", "clam",
+        "cockle", "cod", "coley", "crab", "crayfish", "dab", "dory", "eel", "flounder", "haddock", "hake",
+        "halibut", "herring", "hilsa", "hoki", "kipper", "langoustine", "ling", "lobster", "mackerel",
+        "mullet", "mussel", "octopus", "oyster", "pangasius", "pilchard", "plaice", "pollock", "pomfret",
+        "prawn", "roe", "rohu", "salmon", "sardine", "scallop", "scampi", "seafood", "shrimp", "skate",
+        "snapper", "sole", "sprat", "squid", "sushi", "taramasalata", "tilapia", "trout", "tuna", "turbot",
+        "whelk", "whitebait", "whiting", "winkle",
+    ]
+    private static let soups: Set<String> = ["soup", "broth", "gazpacho", "chowder", "bisque", "consomme"]
+    private static let savourySnacks: Set<String> = ["crisps", "popcorn", "pretzel", "tortilla"]
+}
+
+extension Food {
+    /// The tile symbol for this food: its name when that says more than the category does.
+    var tileSymbol: String { FoodCategory.tileSymbol(name: name, category: category) }
 }

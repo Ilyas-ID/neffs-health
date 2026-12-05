@@ -68,6 +68,13 @@ final class LogSession {
     var itemCount: Int { entries.count }
     var kcal: Double { entries.reduce(0) { $0 + $1.kcal } }
 
+    /// The slots this session's entries went into, in day order, so the summary still says where things
+    /// went after the slot is switched.
+    var slots: [MealSlot] {
+        let used = Set(entries.map(\.log.slot))
+        return MealSlot.allCases.filter(used.contains)
+    }
+
     func record(_ log: FoodLog, message: String, planned: PlannedMeal? = nil, undo: UndoState = UndoState()) {
         let entry = Entry(log: log, planned: planned, kcal: log.kcal, undo: undo)
         entries.append(entry)
@@ -84,7 +91,8 @@ final class LogSession {
         if let planned = entry.planned {
             context.unmarkEaten(planned)
         } else {
-            context.delete(entry.log)
+            // Through deleteLog so a plan that was logged as this entry goes back to planned.
+            context.deleteLog(entry.log)
         }
         if let meal = entry.undo.meal {
             if let count = entry.undo.mealTimesLogged { meal.timesLogged = count }

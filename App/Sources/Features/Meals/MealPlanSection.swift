@@ -30,13 +30,13 @@ struct DayPlan {
     }
 
     var isEmpty: Bool { logs.isEmpty && open.isEmpty }
-    var total: Nutrition { (logs.map(\.nutrition) + open.map(\.nutrition)).total() }
+    var total: Nutrition { (logs.map(\.nutrition) + open.map(\.nutrition)).displayTotal() }
     var emptySlots: [MealSlot] { MealSlot.allCases.filter { slot in logs(in: slot).isEmpty && open(in: slot).isEmpty } }
 
     func logs(in slot: MealSlot) -> [FoodLog] { logs.filter { $0.slot == slot } }
     func open(in slot: MealSlot) -> [PlannedMeal] { open.filter { $0.slot == slot } }
     func total(in slot: MealSlot) -> Nutrition {
-        (logs(in: slot).map(\.nutrition) + open(in: slot).map(\.nutrition)).total()
+        (logs(in: slot).map(\.nutrition) + open(in: slot).map(\.nutrition)).displayTotal()
     }
 }
 
@@ -146,8 +146,8 @@ struct MealPlanSection: View {
 
         // Eaten and still planned: give the two halves, so the eaten figure matches Today's.
         if !plan.logs.isEmpty && !plan.open.isEmpty {
-            let eaten = plan.logs.map(\.nutrition).total()
-            let planned = plan.open.map(\.nutrition).total()
+            let eaten = plan.logs.map(\.nutrition).displayTotal()
+            let planned = plan.open.map(\.nutrition).displayTotal()
             let rest = day < Date.now.dayStart ? "planned but not logged" : "still planned"
             return "\(Format.kcal(eaten.kcal))\u{00A0}kcal eaten, \(Format.kcal(planned.kcal))\u{00A0}kcal \(rest)"
         }
@@ -450,10 +450,14 @@ private struct PlanSlotCard: View {
     private var header: some View {
         let subtotal = plan.total(in: slot)
         return HStack(spacing: Space.xs) {
-            Image(systemName: slot.symbol)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.brand)
-                .frame(width: iconWidth)
+            // At accessibility sizes the glyph would outgrow its column and touch the text.
+            if !typeSize.isAccessibilitySize {
+                Image(systemName: slot.symbol)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.brand)
+                    .frame(width: iconWidth)
+                    .accessibilityHidden(true)
+            }
             VStack(alignment: .leading, spacing: 1) {
                 Text(slot.title)
                     .font(.headline)

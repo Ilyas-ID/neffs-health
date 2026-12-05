@@ -38,7 +38,7 @@ private struct BottomAction: ViewModifier {
             ? AnyLayout(VStackLayout(spacing: Space.xs))
             : AnyLayout(HStackLayout(spacing: Space.xs))
         return content
-            .safeAreaInset(edge: .bottom) {
+            .safeAreaInset(edge: .bottom, spacing: 0) {
                 layout {
                     Button(title, action: action)
                         .buttonStyle(.primary)
@@ -46,16 +46,24 @@ private struct BottomAction: ViewModifier {
                     // While typing, Done shares the row, so nothing floats over the primary action.
                     if keyboardShown {
                         Button(action: Keyboard.dismiss) {
-                            Text("Done").padding(.horizontal, Space.l)
+                            Text("Done").padding(.horizontal, typeSize.isAccessibilitySize ? 0 : Space.l)
                         }
                         .buttonStyle(.secondary)
-                        .fixedSize(horizontal: true, vertical: false)
+                        // Stacked at accessibility sizes, Done takes the full width like the primary button.
+                        .fixedSize(horizontal: !typeSize.isAccessibilitySize, vertical: false)
                         .transition(.opacity)
                     }
                 }
                 .padding(.horizontal, Space.screen)
                 .padding(.bottom, Space.xs)
-                .padding(.top, Space.xs)
+                .padding(.top, Space.s)
+                .background {
+                    // An opaque footing in the page colour, as on the meal detail bar: scrolled text never
+                    // shows through or around the button, even when its disabled fill is translucent.
+                    Color.canvas
+                        .overlay(alignment: .top) { Rectangle().fill(.hairline).frame(height: 1) }
+                        .ignoresSafeArea(edges: .bottom)
+                }
             }
             .modifier(KeyboardVisibility(isShown: $keyboardShown))
     }
@@ -80,7 +88,12 @@ struct FoodAmountView: View {
 
     @State private var grams: Double
     @State private var showsEditor = false
-    @ScaledMetric(relativeTo: .largeTitle) private var fieldWidth = 88
+
+    /// The same ceiling as the log editor's stepper, so anything added here can still be edited there.
+    static let maxGrams: Double = 5000
+    /// Well past any normal portion of this food: worth a second look, but never blocked, because a recipe
+    /// can use a kilo of one thing.
+    private var isUnusuallyLarge: Bool { grams > max(1000, 5 * (food.portions.map(\.grams).max() ?? 0)) }
 
     init(food: Food, initialGrams: Double? = nil, confirmTitle: String, onConfirm: @escaping (Double) -> Void) {
         self.food = food
@@ -105,6 +118,12 @@ struct FoodAmountView: View {
             VStack(alignment: .leading, spacing: Space.m) {
                 header
                 amountCard
+                if isUnusuallyLarge {
+                    Label("That\u{2019}s \(Format.grams(grams))\u{00A0}g. Check the amount before you add it.", systemImage: "exclamationmark.circle")
+                        .font(.footnote)
+                        .foregroundStyle(.inkSecondary)
+                        .transition(.opacity)
+                }
                 AmountNutritionCard(nutrition: nutrition)
                 if food.needsHalalCertified {
                     Label("Choose halal-certified when you buy this.", systemImage: "checkmark.seal")
@@ -114,6 +133,7 @@ struct FoodAmountView: View {
             }
             .screenPadding()
             .padding(.bottom, Space.l)
+            .animation(.snappy, value: isUnusuallyLarge)
         }
         .scrollDismissesKeyboard(.interactively)
         .screenBackground()
@@ -171,23 +191,23 @@ struct FoodAmountView: View {
                 CircleIconButton(symbol: "minus", label: "Decrease amount", size: 44) {
                     withAnimation(.snappy) { grams = max(0, Self.stepped(grams, by: -1)) }
                 }
-                HStack(alignment: .firstTextBaseline, spacing: 4) {
-                    Color.clear.frame(width: 22, height: 1)
-                    AmountField(amount: $grams)
+                // The field hugs its digits and "g" follows on the same baseline, so "110 g" reads as one unit.
+                HStack(alignment: .firstTextBaseline, spacing: Space.xxs) {
+                    AmountField(amount: $grams, maxValue: Self.maxGrams)
                         .font(.metricLarge)
                         .foregroundStyle(.ink)
                         .multilineTextAlignment(.center)
-                        .frame(width: fieldWidth)
+                        .fixedSize(horizontal: true, vertical: false)
                         .accessibilityLabel("Amount in grams")
                     Text("g")
                         .font(.headline)
                         .foregroundStyle(.inkSecondary)
-                        .frame(width: 22, alignment: .leading)
                 }
                 .frame(maxWidth: .infinity)
                 CircleIconButton(symbol: "plus", label: "Increase amount", size: 44) {
-                    withAnimation(.snappy) { grams = Self.stepped(grams, by: 1) }
+                    withAnimation(.snappy) { grams = min(Self.maxGrams, Self.stepped(grams, by: 1)) }
                 }
+                .disabled(grams >= Self.maxGrams)
             }
             ScrollView(.horizontal) {
                 HStack(spacing: Space.xs) {
@@ -200,6 +220,17 @@ struct FoodAmountView: View {
                 .padding(.horizontal, Space.l)
             }
             .scrollIndicators(.hidden)
+            .mask {
+                // Alpha only: fade the chips into the card's padding so an overflowing chip softens
+                // rather than being sliced against the hairline border.
+                HStack(spacing: 0) {
+                    LinearGradient(colors: [.clear, .ink], startPoint: .leading, endPoint: .trailing)
+                        .frame(width: Space.l)
+                    Rectangle()
+                    LinearGradient(colors: [.ink, .clear], startPoint: .leading, endPoint: .trailing)
+                        .frame(width: Space.l)
+                }
+            }
             .padding(.horizontal, -Space.l)
         }
         .card()
@@ -269,10 +300,15 @@ struct MealAmountView: View {
                 Button {
                     onShowMeal()
                 } label: {
-                    Label("See the full meal", systemImage: "chevron.right")
-                        .labelStyle(.titleAndIcon)
-                        .font(.subheadline.weight(.medium))
-                        .frame(minHeight: 44)
+                    HStack(spacing: Space.xxs) {
+                        Text("See the full meal")
+                        Image(systemName: "chevron.right")
+                            .imageScale(.small)
+                            .accessibilityHidden(true)
+                    }
+                    .font(.subheadline.weight(.medium))
+                    .frame(minHeight: 44)
+                    .contentShape(.rect)
                 }
                 .foregroundStyle(.brand)
             }
@@ -293,6 +329,7 @@ struct QuickAddView: View {
     var onAdd: (String, Nutrition) -> Void
 
     @State private var draft: QuickAddDraft
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     init(draft: QuickAddDraft?, confirmTitle: String, onAdd: @escaping (String, Nutrition) -> Void) {
         self.confirmTitle = confirmTitle
@@ -332,23 +369,38 @@ struct QuickAddView: View {
     }
 
     private func field(_ title: String, unit: String, value: Binding<Double?>, placeholder: String = "0", color: Color? = nil) -> some View {
-        HStack(spacing: Space.xs) {
-            if let color {
-                Circle().fill(color).frame(width: 8, height: 8)
+        // At accessibility sizes the value drops under the label, so the label never hyphenates in a squeezed column.
+        let stacked = typeSize.isAccessibilitySize
+        let layout = stacked
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.xxs))
+            : AnyLayout(HStackLayout(spacing: Space.xs))
+        return layout {
+            HStack(spacing: Space.xs) {
+                // Every row reserves the dot's slot, so the labels share one leading edge.
+                Circle()
+                    .fill(color ?? .clear)
+                    .frame(width: Space.xs, height: Space.xs)
+                    .accessibilityHidden(true)
+                Text(title)
+                    .foregroundStyle(.ink)
+                    .accessibilityHidden(true)
             }
-            Text(title)
-                .foregroundStyle(.ink)
-            Spacer(minLength: Space.s)
-            AmountField(value: value, placeholder: placeholder)
-                .multilineTextAlignment(.trailing)
-                .font(.metricSmall)
-                .foregroundStyle(.ink)
-                .frame(maxWidth: 120)
-            Text(unit)
-                .font(.subheadline)
-                .foregroundStyle(.inkTertiary)
-                .frame(minWidth: 28, alignment: .leading)
+            .layoutPriority(1)
+            if !stacked { Spacer(minLength: Space.s) }
+            HStack(spacing: Space.xs) {
+                AmountField(value: value, placeholder: placeholder)
+                    .multilineTextAlignment(.trailing)
+                    .font(.metricSmall)
+                    .foregroundStyle(.ink)
+                    // Full width when stacked: the number keeps the trailing column and the whole line stays tappable.
+                    .frame(maxWidth: stacked ? .infinity : 120)
+                    .amountFieldLabel(title, unit: unit)
+                Text(unit)
+                    .font(.subheadline)
+                    .foregroundStyle(.inkTertiary)
+                    .frame(minWidth: 28, alignment: .leading)
+                    .accessibilityHidden(true)
+            }
         }
-        .accessibilityElement(children: .combine)
     }
 }

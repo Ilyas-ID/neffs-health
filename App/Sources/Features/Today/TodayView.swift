@@ -130,7 +130,7 @@ private struct TodayDayContent: View {
     }
 
     private var targets: Nutrition { profiles.first?.targets ?? Profile().targets }
-    private var eaten: Nutrition { logs.map(\.nutrition).total() }
+    private var eaten: Nutrition { logs.map(\.nutrition).displayTotal() }
 
     /// One plain sentence about where the day stands.
     private var summaryLine: String {
