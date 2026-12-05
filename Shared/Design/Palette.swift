@@ -30,15 +30,17 @@ extension Color {
     /// Used when a value has gone past its target.
     static let over = Color(light: 0xA5432B, dark: 0xF0876A)
 
-    init(light: UInt32, dark: UInt32) {
-        self.init(uiColor: UIColor { traits in
+    // The dynamic provider is called by the renderer off the main thread, so neither it nor
+    // anything it calls may be main-actor isolated.
+    nonisolated init(light: UInt32, dark: UInt32) {
+        self.init(uiColor: UIColor { @Sendable traits in
             UIColor(hex: traits.userInterfaceStyle == .dark ? dark : light)
         })
     }
 }
 
 extension UIColor {
-    convenience init(hex: UInt32) {
+    nonisolated convenience init(hex: UInt32) {
         self.init(
             red: CGFloat((hex >> 16) & 0xFF) / 255,
             green: CGFloat((hex >> 8) & 0xFF) / 255,
