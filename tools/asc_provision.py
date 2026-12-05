@@ -129,7 +129,13 @@ def app():
         builds = get("/builds", **{"filter[app]": a["id"], "sort": "-uploadedDate", "limit": "5"}).get("data", [])
         for b in builds:
             at = b["attributes"]
-            print("  build", at["version"], at["processingState"], at.get("uploadedDate"))
+            # VALID only means processed; IN_BETA_TESTING means testers can install it.
+            beta = get(f"/builds/{b['id']}/buildBetaDetail").get("data", {}).get("attributes", {})
+            print("  build", at["version"], at["processingState"], beta.get("internalBuildState"), at.get("uploadedDate"))
+        # A build's groups can only be read from the group side.
+        for g in get("/betaGroups", **{"filter[app]": a["id"]}).get("data", []):
+            names = sorted(x["attributes"]["version"] for x in get(f"/betaGroups/{g['id']}/builds").get("data", []))
+            print("  group", g["attributes"]["name"], "builds", names)
 
 
 if __name__ == "__main__":

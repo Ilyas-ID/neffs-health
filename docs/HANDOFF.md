@@ -26,6 +26,7 @@ These are covered by unit tests or not tested at all; check them on a phone.
 - Barcode scanning and meal photos with a real camera (the simulator has none).
 - Anything on a physical iPhone: widgets and Control Centre controls on the home screen, notification delivery, performance and battery.
 - The "Planned" rows in a workout summary (unit test only; saving without unticked sets drops them).
+- The working-set count on Today's training card and timeline row for a session logged set by set (the demo data's today is a one-tap check-in). The Train history, session totals, Progress charts and exercise records were checked on screen, in light and dark mode, and the records at the largest text size.
 
 ## TestFlight
 
@@ -36,13 +37,14 @@ Done once, on 5 Dec 2026:
 - A signed distribution IPA was exported with `tools/testflight.sh 1 --no-upload`: Apple Distribution certificate, both profiles, App Group present.
 - The App Store Connect app record "Neffs Health" exists (primary language English (UK), bundle ID `health.neffs.app`). It was made on the website, because the API refuses to create apps.
 - Build 1 (version 0.1.0) passed Apple's validation and was uploaded on 5 Dec 2026.
+- Build 2 (version 0.1.0, sets instead of kilogram volume) was uploaded the same evening. It processed (VALID), is in internal testing (IN_BETA_TESTING) and sits in the "Me" group with build 1.
 - TestFlight has an internal group, "Me", holding the account holder, with automatic distribution on, so every uploaded build reaches the owner's TestFlight app once it has processed.
 
 To upload a build, with `ASC_KEY_ID` and `ASC_ISSUER_ID` set for a team key in `~/.appstoreconnect/private_keys/`:
 
 ```bash
-tools/testflight.sh 2                     # archive, export and upload the next build
-python3 tools/asc_provision.py app        # see the build processing
+tools/testflight.sh 3                     # archive, export and upload the next build
+python3 tools/asc_provision.py app        # processing state, internal TestFlight state and groups
 python3 tools/asc_provision.py profiles   # only if a profile expires or a capability changes
 ```
 
@@ -56,7 +58,7 @@ Both targets ship a `PrivacyInfo.xcprivacy`: no tracking, no data collected, and
 
 ## Open work, in order
 
-1. Install build 1 from TestFlight and try the app on a phone, starting with the list under "Not seen on screen".
+1. Install build 2 from TestFlight and try the app on a phone, starting with the list under "Not seen on screen".
 2. The owner's typeface, theme and layout choice, then remove the unused fonts.
 3. The open review items listed under Status in `docs/review/round1.md`.
 4. Before external testers or App Review (not needed for internal TestFlight): publish a privacy policy and link it from Settings > About and from App Store Connect (Guideline 5.1.1(i)). It should say that data stays on the phone, that AI requests go to OpenAI or Anthropic with the user's own key only when they tap Send, that barcodes and searches go to Open Food Facts, and that Settings can export or delete everything. The App Store privacy label also needs answering.
