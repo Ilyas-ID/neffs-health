@@ -22,6 +22,7 @@ struct TrainView: View {
                     TimelineView(.periodic(from: .now, by: 60)) { tick in
                         weekCard(today: tick.date.dayStart)
                     }
+                    CoachSummaryCard()
                     let active = workouts.filter(\.awaitsTrainingFinish)
                     if !active.isEmpty {
                         sectionTitle("In progress")
@@ -47,6 +48,8 @@ struct TrainView: View {
                         Label("Empty workout", systemImage: "plus").frame(maxWidth: .infinity, minHeight: 44)
                     }
                     .buttonStyle(.secondary)
+
+                    DescribeWorkoutRow()
 
                     sectionTitle("History")
                     history

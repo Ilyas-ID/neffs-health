@@ -2,12 +2,13 @@ import SwiftData
 import SwiftUI
 
 private enum LoggerSheet: Identifiable {
-    case add, reorder, summary
+    case add, describe, reorder, summary
     case replace(WorkoutExercise), note(WorkoutExercise), detail(Exercise)
 
     var id: String {
         switch self {
         case .add: "add"
+        case .describe: "describe"
         case .reorder: "order"
         case .summary: "summary"
         case .replace(let entry): "replace-\(entry.persistentModelID)"
@@ -66,10 +67,19 @@ struct WorkoutSessionView: View {
                     ForEach(workout.sortedExercises) { entry in
                         exerciseCard(entry)
                     }
-                    Button { present(.add) } label: {
-                        Label("Add exercise", systemImage: "plus").frame(maxWidth: .infinity)
+                    HStack(spacing: Space.xs) {
+                        Button { present(.add) } label: {
+                            Label("Add exercise", systemImage: "plus").frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.secondary)
+                        Menu {
+                            Button("Describe a workout", systemImage: "text.bubble") { present(.describe) }
+                        } label: {
+                            Image(systemName: "ellipsis").frame(width: 44, height: 44)
+                                .foregroundStyle(.brand).background(.sunken, in: .circle)
+                        }
+                        .accessibilityLabel("More ways to add exercises")
                     }
-                    .buttonStyle(.secondary)
                     .listRowBackground(Color.canvas)
                     .listRowInsets(EdgeInsets())
                 }
@@ -204,6 +214,7 @@ struct WorkoutSessionView: View {
                 }
                 if let exercise = entry.exercise {
                     LastPerformanceLine(exercise: exercise, before: workout.startedAt)
+                    CoachTargetLine(entry: entry)
                 }
                 if !entry.note.isEmpty { Text(entry.note).font(.subheadline).foregroundStyle(.inkSecondary) }
             }
@@ -254,6 +265,8 @@ struct WorkoutSessionView: View {
                     context.saveQuietly()
                 }
             }
+        case .describe:
+            DescribeWorkoutSheet(active: workout)
         case .replace(let previous):
             NavigationStack {
                 ExerciseLibrary(singleSelection: true) { selected in

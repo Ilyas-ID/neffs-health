@@ -17,7 +17,7 @@ struct AISettingsView: View {
     var body: some View {
         ProviderSettings(provider: provider.wrappedValue, selection: provider)
             .id(provider.wrappedValue)
-            .navigationTitle("Meal estimation")
+            .navigationTitle("AI features")
             .navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -43,7 +43,7 @@ private struct ProviderSettings: View {
     var body: some View {
         Form {
             Section {
-                Picker("Estimate with", selection: $selection) {
+                Picker("AI provider", selection: $selection) {
                     ForEach(AIProvider.allCases) { Text($0.title).tag($0) }
                 }
             }
@@ -127,7 +127,7 @@ private struct ProviderSettings: View {
                     .onAppear { AccessibilityNotification.Announcement(testMessage).post() }
             }
         } footer: {
-            Text("Each estimate is a small paid API call on your account. Testing sends a sample description. Meal photos and descriptions are sent to \(provider.title) only when you ask for an estimate.")
+            Text("Your key powers meal estimates and the training coach. Choosing to send uses API credit on your \(provider.title) account. Testing sends a sample meal description.")
         }
         .listRowBackground(Color.surface)
     }

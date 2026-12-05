@@ -56,6 +56,7 @@ struct ExerciseDetailView: View {
                 } else {
                     chartCard(history)
                     recordCard(history)
+                    CoachExerciseCard(exercise: exercise)
                     SectionHeader("History")
                     ForEach(history.reversed()) { session in
                         VStack(alignment: .leading, spacing: Space.s) {

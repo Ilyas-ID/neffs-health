@@ -268,7 +268,7 @@ private struct SettingsForm: View {
 
     private var estimationSection: some View {
         Section {
-            NavigationLink("Meal estimation") { AISettingsView() }
+            NavigationLink("AI features") { AISettingsView() }
         } footer: {
             Text("Choose how photos and descriptions are turned into calories and macros.")
         }
