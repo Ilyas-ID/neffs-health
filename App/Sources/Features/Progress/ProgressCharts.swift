@@ -97,16 +97,24 @@ struct ProgressTarget: ChartContent {
 /// Names the dashed target line under a chart.
 struct TargetKey: View {
     let label: String
+    /// Lifts the dash from the text baseline to about the middle of a caption line. It then stays
+    /// beside the first line when the label wraps at large text sizes.
+    @ScaledMetric(relativeTo: .caption) private var dashLift: CGFloat = 4
 
     var body: some View {
-        HStack(spacing: Space.xs) {
+        let lift = dashLift // read here: the alignment guide closure is Sendable
+        return HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
             Path { path in
                 path.move(to: CGPoint(x: 0, y: 0.5))
                 path.addLine(to: CGPoint(x: 18, y: 0.5))
             }
             .stroke(Color.inkSecondary, style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
             .frame(width: 18, height: 1)
-            Text(label).font(.caption).foregroundStyle(.inkSecondary)
+            .alignmentGuide(.firstTextBaseline) { d in d[VerticalAlignment.center] + lift }
+            Text(label)
+                .font(.caption)
+                .foregroundStyle(.inkSecondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .combine)
     }
@@ -118,22 +126,30 @@ struct ProgressAxes: ViewModifier {
     var height: CGFloat = 150
     /// Shown after the top value on the y-axis, so the axis says what it measures.
     var unit: String?
+    /// Set for bar charts: each bar covers this whole calendar unit from its date, so a label
+    /// must sit under its bar, not on the boundary between two bars.
+    var bars: Calendar.Component?
 
     func body(content: Content) -> some View {
         let longRange = (dates.last?.timeIntervalSince(dates.first ?? .distantPast) ?? 0) > 180 * 86_400
         let dateFormat: Date.FormatStyle = longRange ? .dateTime.month(.abbreviated).year(.twoDigits) : .dateTime.day().month(.abbreviated)
         let top = levels.max()
+        let positions = Self.positions(for: dates, bars: bars)
         return content
             .chartXAxis {
-                AxisMarks(values: dates) { tick in
-                    if let date = tick.as(Date.self) {
-                        // The last label sits near the plot's right edge, where a centred label was
-                        // clipped to "3…". Anchoring it by its trailing edge keeps it whole.
-                        let isLast = tick.index == tick.count - 1 && tick.count > 1
-                        AxisValueLabel(anchor: isLast ? .topTrailing : .top) {
-                            Text(date, format: dateFormat)
+                AxisMarks(values: positions) { tick in
+                    // The text always comes from the bar's own date: a bar's position may be shifted
+                    // to its middle or end, so the date must not be read back from the position.
+                    let index = tick.index
+                    if dates.indices.contains(index) {
+                        AxisValueLabel(anchor: Self.anchor(index: index, count: dates.count)) {
+                            Text(dates[index], format: dateFormat)
                                 .font(.caption).foregroundStyle(.inkSecondary)
                                 .fixedSize()
+                                // Axis labels stop at the largest standard size, as in Health. At
+                                // accessibility sizes three dates no longer fit side by side. The
+                                // chart's accessibility value carries the data at any size.
+                                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                         }
                     }
                 }
@@ -145,12 +161,37 @@ struct ProgressAxes: ViewModifier {
                         AxisValueLabel {
                             Text(Self.label(value, unit: value == top ? unit : nil))
                                 .font(.caption).foregroundStyle(.inkSecondary)
+                                // Same cap as the dates, so value labels cannot squeeze the plot to a strip.
+                                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                         }
                     }
                 }
             }
             .chartLegend(.hidden)
             .frame(height: height)
+    }
+
+    /// The first and last labels sit on the plot's edges, where a centred label hangs half outside
+    /// the chart: Charts drops it on the leading side and clips it on the trailing side. Pinning
+    /// each by its outer edge keeps both whole.
+    static func anchor(index: Int, count: Int) -> UnitPoint {
+        guard count > 1 else { return .top }
+        if index == 0 { return .topLeading }
+        if index == count - 1 { return .topTrailing }
+        return .top
+    }
+
+    /// Where each label goes. A line chart labels the date itself. A bar chart centres the interior
+    /// labels on their bar and puts the first and last at the outer edges of the first and last
+    /// bars. With `anchor`, every label then sits under the bar it names.
+    static func positions(for dates: [Date], bars unit: Calendar.Component?, calendar: Calendar = .current) -> [Date] {
+        guard let unit else { return dates }
+        return dates.enumerated().map { index, start in
+            let end = calendar.date(byAdding: unit, value: 1, to: start) ?? start
+            if dates.count > 1, index == 0 { return start }
+            if dates.count > 1, index == dates.count - 1 { return end }
+            return start.addingTimeInterval(end.timeIntervalSince(start) / 2)
+        }
     }
 
     static func label(_ value: Double, unit: String?) -> String {
@@ -173,10 +214,13 @@ struct ProgressAxes: ViewModifier {
         return (low, high, (0...count).map { low + Double($0) * step })
     }
 
-    static func ticks(in range: ClosedRange<Date>) -> [Date] {
+    /// First, middle and last steps of `unit` across the range: days for daily charts, week starts
+    /// for weekly ones.
+    static func ticks(in range: ClosedRange<Date>, by unit: Calendar.Component = .day, calendar: Calendar = .current) -> [Date] {
         let start = range.lowerBound
-        let span = Calendar.current.dateComponents([.day], from: start, to: range.upperBound).day ?? 0
-        return Array(Set([start, start.addingDays(span / 2), range.upperBound])).sorted()
+        let steps = calendar.dateComponents([unit], from: start, to: range.upperBound).value(for: unit) ?? 0
+        let middle = calendar.date(byAdding: unit, value: (steps + 1) / 2, to: start) ?? start
+        return Array(Set([start, middle, range.upperBound])).sorted()
     }
 
     static func ceiling(_ maxValue: Double, integral: Bool = false) -> Double {

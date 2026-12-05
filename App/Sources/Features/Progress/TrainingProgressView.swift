@@ -93,8 +93,8 @@ struct TrainingProgressView: View {
             }
             .chartXScale(domain: first...last.addingDays(7))
             .chartYScale(domain: 0...high)
-            .modifier(ProgressAxes(dates: [first, first.addingDays(35), last], levels: [0, high / 2, high],
-                                   unit: volume ? "kg" : nil))
+            .modifier(ProgressAxes(dates: ProgressAxes.ticks(in: first...last, by: .weekOfYear), levels: [0, high / 2, high],
+                                   unit: volume ? "kg" : nil, bars: .weekOfYear))
             .accessibilityLabel(volume ? "Weekly training volume in kilograms" : "Weekly training sessions")
             .accessibilityValue("\(total) across the last 12 weeks.")
             if !volume, target > 0 {

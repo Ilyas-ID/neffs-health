@@ -9,14 +9,14 @@ struct NutritionProgressView: View {
     @State private var dayCount = 7
 
     var body: some View {
-        let range = ProgressDates.range(days: dayCount, ending: today)
+        let range = ProgressDates.completedRange(days: dayCount, before: today)
         let history = NutritionHistory(foods: foods, range: range, targets: targets)
-        let dayText = "\(history.days.count) of \(dayCount) days logged"
+        let dayText = "\(history.days.count) of \(dayCount) days logged, up to yesterday"
         RangeChips(selection: $dayCount, choices: [7, 30, 90], label: { "\($0)D" }, accessibilityName: { "Last \($0) days" })
             .progressRow()
         ProgressCard(title: "Daily averages", detail: dayText + ". Averages use logged days only.") {
             if history.days.isEmpty {
-                ProgressEmpty(message: "Log a meal on Today to see your daily averages.")
+                ProgressEmpty(message: "Averages start once a full day is logged. Log meals on Today.")
             } else {
                 averageRow("Energy", value: history.average.kcal, target: targets.kcal, unit: "kcal")
                 averageRow("Protein", value: history.average.protein, target: targets.protein, unit: "g")
@@ -58,7 +58,7 @@ struct NutritionProgressView: View {
         let periods = weekly ? history.weeks() : history.days
         let start = weekly ? ProgressDates.week(of: range.lowerBound) : range.lowerBound
         let markUnit: Calendar.Component = weekly ? .weekOfYear : .day
-        let end = weekly ? ProgressDates.week(of: today).addingDays(7) : today.addingDays(1)
+        let end = weekly ? ProgressDates.week(of: range.upperBound).addingDays(7) : range.upperBound.addingDays(1)
         let peak = periods.map {
             let n = $0.average
             return n.protein * 4 + n.carbs * 4 + n.fat * 9
@@ -82,7 +82,8 @@ struct NutritionProgressView: View {
                 .chartForegroundStyleScale(["Protein": Color.protein, "Carbs": Color.carbs, "Fat": Color.fat])
                 .chartXScale(domain: start...end)
                 .chartYScale(domain: 0...high)
-                .modifier(ProgressAxes(dates: ProgressAxes.ticks(in: start...today), levels: [0, high / 2, high], unit: "kcal"))
+                .modifier(ProgressAxes(dates: ProgressAxes.ticks(in: start...(weekly ? ProgressDates.week(of: range.upperBound) : range.upperBound), by: markUnit),
+                                       levels: [0, high / 2, high], unit: "kcal", bars: markUnit))
                 .accessibilityLabel(weekly ? "Weekly average daily energy by macro" : "Daily energy by macro")
                 .accessibilityValue(onTarget)
                 if targets.kcal > 0 { TargetKey(label: "\(Format.kcal(targets.kcal)) kcal target") }
@@ -119,9 +120,9 @@ struct NutritionProgressView: View {
                     }
                     if targets.protein > 0 { ProgressTarget(value: targets.protein) }
                 }
-                .chartXScale(domain: range.lowerBound...today.addingDays(1))
+                .chartXScale(domain: range.lowerBound...range.upperBound.addingDays(1))
                 .chartYScale(domain: 0...high)
-                .modifier(ProgressAxes(dates: ProgressAxes.ticks(in: range), levels: [0, high / 2, high], unit: "g"))
+                .modifier(ProgressAxes(dates: ProgressAxes.ticks(in: range), levels: [0, high / 2, high], unit: "g", bars: .day))
                 .accessibilityLabel("Daily protein in grams").accessibilityValue(onTarget)
                 if targets.protein > 0 { TargetKey(label: "\(Format.grams(targets.protein)) g target") }
             }

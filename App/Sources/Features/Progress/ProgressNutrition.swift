@@ -55,4 +55,10 @@ nonisolated enum ProgressDates {
     static func range(days: Int, ending end: Date) -> ClosedRange<Date> {
         end.dayStart.addingDays(1 - days)...end.dayStart
     }
+
+    /// The last `days` full days, ending yesterday. Today is still being logged, so averages and hit
+    /// rates leave it out until it ends. Every Progress intake readout takes its window from here.
+    static func completedRange(days: Int, before today: Date) -> ClosedRange<Date> {
+        range(days: days, ending: today.dayStart.addingDays(-1))
+    }
 }
