@@ -17,12 +17,31 @@ extension WorkoutSet {
     }
 }
 
+extension Array where Element == WorkoutSet {
+    /// Warm-ups and working sets are counted separately, so marking set 1 as a warm-up reads
+    /// "W, 1, 2". Working sets then match the coach's rep sequence, and two warm-ups never share a label.
+    func kindNumber(at index: Int) -> Int {
+        let isWarmup = self[index].isWarmup
+        return self[...index].filter { $0.isWarmup == isWarmup }.count
+    }
+}
+
 nonisolated enum TrainFormat {
     static func number(_ value: Double) -> String {
         value.formatted(.number.precision(.fractionLength(0...3)))
     }
 
+    /// A logged load, echoed as typed (a real 21.25 kg must not read 21.2 kg).
     static func load(_ value: Double) -> String { "\(number(value)) kg" }
+
+    /// Estimates carry no real precision past a tenth, and the Progress tab shows the same estimate
+    /// with `Format.kg`, so both screens read "88.7 kg".
+    static func estimate(_ kg: Double) -> String { "\(Format.kg(kg)) kg" }
+
+    /// Volume adds up many sets, so it is shown in whole kilograms, as on the Progress tab.
+    static func volume(_ kg: Double) -> String {
+        "\(kg.rounded().formatted(.number.precision(.fractionLength(0)))) kg"
+    }
 
     static func time(_ seconds: Int) -> String {
         Duration.seconds(max(0, seconds)).formatted(.time(pattern: seconds >= 3600 ? .hourMinuteSecond : .minuteSecond))
@@ -37,6 +56,15 @@ extension Workout {
     /// A new empty workout also has no end date. One-tap check-ins always have one.
     var awaitsTrainingFinish: Bool { endedAt == nil }
 
+    /// Unticked sets that still hold the measurement a set needs. Finishing drops unticked sets, so the
+    /// logger asks first; sets with nothing in them were never used and can go silently.
+    @MainActor var pendingTrainingSets: [WorkoutSet] {
+        sortedExercises.flatMap { entry in
+            let required = SetMeasurement.required(for: entry.exercise?.kind ?? .weightReps)
+            return entry.sortedSets.filter { !$0.isDone && required.value(in: $0) > 0 }
+        }
+    }
+
     var trainingDuration: Int? {
         if let durationMinutes { return durationMinutes > 0 ? durationMinutes : nil }
         guard let endedAt, endedAt != startedAt else { return nil }
@@ -49,7 +77,7 @@ extension Workout {
         if isDetailed {
             parts.append(TrainFormat.count(exercises.count, "exercise"))
             parts.append(TrainFormat.count(completedSets.count, "set"))
-            if volumeKg > 0 { parts.append(TrainFormat.load(volumeKg)) }
+            if volumeKg > 0 { parts.append(TrainFormat.volume(volumeKg)) }
         }
         return parts.isEmpty ? "Check-in" : parts.joined(separator: " · ")
     }
@@ -75,25 +103,8 @@ struct TrainingExerciseSession: Identifiable {
 }
 
 extension ModelContext {
-    func reopenTraining(_ workout: Workout) {
-        // Finishing drops untouched exercises and can leave a gap before the next appended exercise.
-        for (index, entry) in workout.sortedExercises.enumerated() where entry.order != index {
-            entry.order = index
-        }
-        guard workout.endedAt != nil else {
-            if hasChanges { saveQuietly() }
-            return
-        }
-        if !workout.isDetailed && workout.day.isToday && workout.durationMinutes == nil {
-            workout.startedAt = .now
-        } else {
-            // Keep historical sessions on their original timeline, including a check-in with unknown duration.
-            workout.durationMinutes = workout.trainingDuration ?? 0
-        }
-        workout.endedAt = nil
-        saveQuietly()
-    }
-
+    /// Finishes a live session. A duration entered by hand is kept: it pins the end time, and zero
+    /// means "unrecorded", so no duration is ever invented.
     func finishTraining(_ workout: Workout) {
         let historicalMinutes = workout.durationMinutes
         finish(workout)
@@ -107,6 +118,14 @@ extension ModelContext {
     func toggleTrainingSet(_ set: WorkoutSet, at date: Date) {
         set.isDone.toggle()
         set.completedAt = set.isDone ? date : nil
+        saveQuietly()
+    }
+
+    func tickTrainingSets(_ sets: [WorkoutSet], at date: Date) {
+        for set in sets where !set.isDone {
+            set.isDone = true
+            set.completedAt = date
+        }
         saveQuietly()
     }
 
@@ -130,16 +149,9 @@ extension ModelContext {
 }
 
 extension ModelContext {
+    /// The rep range travels in `WorkoutExercise.repRange`, not in the user's note.
     func startTrainingRoutine(_ routine: Routine) -> Workout {
-        let workout = startWorkout(from: routine)
-        let plan = routine.sortedItems.filter { $0.exercise != nil }
-        for (item, entry) in zip(plan, workout.sortedExercises) {
-            guard let exercise = item.exercise, exercise.kind == .weightReps || exercise.kind == .bodyweightReps else { continue }
-            let target = item.repRange.trimmingCharacters(in: .whitespacesAndNewlines)
-            if !target.isEmpty { entry.note = "\(target) reps per working set" }
-        }
-        saveQuietly()
-        return workout
+        startWorkout(from: routine)
     }
 
     func duplicateTrainingRoutine(_ source: Routine, order: Int) {

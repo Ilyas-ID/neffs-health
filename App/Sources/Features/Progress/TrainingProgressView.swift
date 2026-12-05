@@ -193,7 +193,7 @@ private struct StrengthRow: View {
                     sparkline
                 }
             } else {
-                Text("An estimate needs a weighted working set of 1–12 reps.")
+                Text("An estimate needs a weighted working set.")
                     .font(.footnote).foregroundStyle(.inkSecondary)
             }
         }

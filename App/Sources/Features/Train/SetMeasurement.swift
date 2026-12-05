@@ -12,6 +12,15 @@ nonisolated enum SetMeasurement: Hashable {
         }
     }
 
+    /// The value a set cannot be completed without. Load can legitimately be zero; reps, time or distance cannot.
+    static func required(for kind: ExerciseKind) -> Self {
+        switch kind {
+        case .weightReps, .bodyweightReps: .reps
+        case .timed: .seconds
+        case .distance: .distance
+        }
+    }
+
     var title: String {
         switch self {
         case .load: "Weight"

@@ -129,9 +129,11 @@ struct TodayTimelineRows: View {
         case .meal(.planned(let plan)):
             TodayPlannedRow(plan: plan, caption: "\(time(event)) · Planned \(plan.slot.title.lowercased())")
         case .workout(let workout):
-            Button { router.activeWorkout = workout } label: {
+            Button { router.showWorkout(workout) } label: {
                 activity(workout.kind.symbol, title: workout.displayTitle, caption: time(event),
-                         detail: workout.minutes.map { "\($0) min" } ?? (workout.isDetailed ? "\(workout.completedSets.count) sets" : "Check-in"))
+                         detail: workout.isInProgress ? "In progress"
+                             : workout.trainingDuration.map { "\($0) min" }
+                             ?? (workout.isDetailed ? "\(workout.completedSets.count) sets" : "Check-in"))
             }
             .buttonStyle(.plain)
         case .weight(let weight):
@@ -188,7 +190,7 @@ struct TodayTimelineRows: View {
             if swipe { TodayRemovePlanButton(plan: plan) } else { TodayPlanActions(plan: plan) }
             TodayLogPlanButton(plan: plan)
         case .workout(let workout):
-            Button("Open workout", systemImage: "dumbbell") { router.activeWorkout = workout }
+            Button(workout.isInProgress ? "Resume workout" : "Open workout", systemImage: "dumbbell") { router.showWorkout(workout) }
             TodayRemoveWorkoutButton(workout: workout)
         case .weight:
             Button("Edit weight", systemImage: "pencil") { router.present(.weight(day: summary.day)) }

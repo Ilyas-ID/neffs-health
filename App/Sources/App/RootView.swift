@@ -21,6 +21,10 @@ struct RootView: View {
             sheetContent(sheet)
                 .tint(.brand)
         }
+        .task {
+            context.pruneAbandonedTrainingEdits()
+            context.clearMachineWrittenTrainingNotes()
+        }
         .fullScreenCover(item: $router.activeWorkout) { workout in
             WorkoutSessionView(workout: workout)
                 .tint(.brand)
@@ -75,6 +79,11 @@ struct RootView: View {
             SettingsView()
         case .guidance:
             GuidanceLibraryView()
+        case .workout(let workout):
+            NavigationStack {
+                TrainingSessionDetail(workout: workout)
+                    .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Done") { router.sheet = nil } } }
+            }
         }
     }
 }

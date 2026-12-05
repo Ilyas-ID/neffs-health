@@ -26,6 +26,8 @@ struct CoachTargetLine: View {
     let entry: WorkoutExercise
     @State private var target: Coach.Target?
     @State private var expanded = false
+    /// Set once the coach has answered, so the routine's range does not flash before a target loads.
+    @State private var resolved = false
 
     private struct QueryKey: Equatable {
         var entry: PersistentIdentifier
@@ -61,10 +63,20 @@ struct CoachTargetLine: View {
                     }
                 }
                 if expanded { Text(target.reason).font(.footnote).foregroundStyle(.inkSecondary) }
+            } else if resolved, let range = routineRange {
+                // With no coach target yet (a first session), the routine's range is the only guide.
+                Text("Target \(range) reps").font(.footnote).foregroundStyle(.inkSecondary)
             }
         }
         .task(id: QueryKey(entry: entry.persistentModelID, count: entry.sets.count)) {
             target = context.coachTarget(for: entry)
+            resolved = true
         }
+    }
+
+    /// Formatted from the parsed range, so it always reads "5–8" whichever dash the routine was written with.
+    private var routineRange: String? {
+        guard entry.exercise?.isCoachable == true, let range = Coach.parseRepRange(entry.repRange) else { return nil }
+        return range.lowerBound == range.upperBound ? "\(range.lowerBound)" : "\(range.lowerBound)–\(range.upperBound)"
     }
 }

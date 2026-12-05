@@ -18,13 +18,23 @@ private enum LoggerSheet: Identifiable {
     }
 }
 
+/// Questions raised by Finish (or Save, when a finished session is being edited).
+private enum FinishPrompt {
+    case unticked(Int), empty
+
+    func title(editing: Bool) -> String {
+        switch self {
+        case .unticked(let count): count == 1 ? "1 set isn't ticked" : "\(count) sets aren't ticked"
+        case .empty: editing ? "Save without completed sets?" : "Finish without completed sets?"
+        }
+    }
+}
+
 private enum LoggerConfirmation {
-    case discard, empty, remove(WorkoutExercise), replace(WorkoutExercise)
+    case remove(WorkoutExercise), replace(WorkoutExercise)
 
     var title: String {
         switch self {
-        case .discard: "Discard workout?"
-        case .empty: "Finish without completed sets?"
         case .remove(let entry): "Remove \(entry.name)?"
         case .replace(let entry): "Replace \(entry.name)?"
         }
@@ -32,24 +42,39 @@ private enum LoggerConfirmation {
 }
 
 struct WorkoutSessionView: View {
-    @Environment(AppRouter.self) private var router
+    @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
     @Environment(\.scenePhase) private var phase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var workout: Workout
     @State private var sheet: LoggerSheet?
     @State private var confirmation: LoggerConfirmation?
+    @State private var finishPrompt: FinishPrompt?
+    @State private var confirmingDiscard = false
+    @State private var confirmingCancel = false
+    @State private var refusedTick = 0
     @State private var input: SetInput?
     @State private var renaming = false
     @State private var name = ""
     @State private var finishing = false
     @State private var closing = false
     @State private var didOpen = false
+    /// A finished session opened again is corrected in place and stays finished: no timer, no coaching
+    /// target, no celebration, and Cancel puts it back as it was. Fixed when the logger opens, because
+    /// saving an edit must not turn the screen into a live logger halfway through.
+    @State private var isEditing: Bool
+    @State private var snapshot: TrainingEditSnapshot?
+    /// Today's bare check-in is still a live session: it keeps the rest timer and coaching target even though
+    /// it is saved like an edit. Fixed when the logger opens.
+    @State private var coachesLive: Bool
     @State private var rest: TrainingRestClock
     private let restKey: String
 
     init(workout: Workout) {
         self.workout = workout
+        _isEditing = State(initialValue: workout.endedAt != nil)
+        _coachesLive = State(initialValue: workout.endedAt == nil
+            || (!workout.isDetailed && Calendar.current.isDateInToday(workout.day)))
         restKey = "training.rest.\(workout.id.uuidString)"
         let saved = AppStore.defaults.data(forKey: restKey).flatMap { try? JSONDecoder().decode(TrainingRestClock.self, from: $0) }
         _rest = State(initialValue: saved ?? TrainingRestClock())
@@ -61,7 +86,8 @@ struct WorkoutSessionView: View {
                 List {
                     if workout.exercises.isEmpty {
                         ContentUnavailableView("Choose your first exercise", systemImage: "dumbbell",
-                                               description: Text("Add an exercise to log sets, or finish to keep a simple check-in."))
+                                               description: Text(isEditing ? "Add an exercise to log sets for this session."
+                                                               : "Add an exercise to log sets, or finish to keep a simple check-in."))
                             .listRowBackground(Color.canvas)
                     }
                     ForEach(workout.sortedExercises) { entry in
@@ -72,13 +98,16 @@ struct WorkoutSessionView: View {
                             Label("Add exercise", systemImage: "plus").frame(maxWidth: .infinity)
                         }
                         .buttonStyle(.secondary)
-                        Menu {
-                            Button("Describe a workout", systemImage: "text.bubble") { present(.describe) }
-                        } label: {
-                            Image(systemName: "ellipsis").frame(width: 44, height: 44)
-                                .foregroundStyle(.brand).background(.sunken, in: .circle)
+                        // Describing a workout appends to a live session; a finished one is closed to it.
+                        if !isEditing {
+                            Menu {
+                                Button("Describe a workout", systemImage: "text.bubble") { present(.describe) }
+                            } label: {
+                                Image(systemName: "ellipsis").frame(width: 44, height: 44)
+                                    .foregroundStyle(.brand).background(.sunken, in: .circle)
+                            }
+                            .accessibilityLabel("More ways to add exercises")
                         }
-                        .accessibilityLabel("More ways to add exercises")
                     }
                     .listRowBackground(Color.canvas)
                     .listRowInsets(EdgeInsets())
@@ -89,9 +118,10 @@ struct WorkoutSessionView: View {
                 .screenBackground()
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar { loggerToolbar }
+                .sensoryFeedback(.warning, trigger: refusedTick)
                 .safeAreaInset(edge: .bottom, spacing: 0) {
                     VStack(spacing: 0) {
-                        if rest.deadline != nil {
+                        if rest.deadline != nil && coachesLive {
                             RestTimerBar(rest: rest, adjust: { amount in
                                 updateRest { $0.adjust(by: amount, at: .now) }
                                 expireIfDue()
@@ -102,7 +132,7 @@ struct WorkoutSessionView: View {
                         }
                     }
                 }
-                .sheet(item: $sheet, onDismiss: { if finishing { router.activeWorkout = nil } }) { sheet in
+                .sheet(item: $sheet, onDismiss: { if finishing { dismiss() } }) { sheet in
                     sheetContent(sheet)
                 }
                 .alert("Rename workout", isPresented: $renaming) {
@@ -120,9 +150,15 @@ struct WorkoutSessionView: View {
             }
         }
         .onAppear {
+            // Opening a session must never change it: only tidy the exercise order and remember how it began.
             if !didOpen {
                 didOpen = true
-                context.reopenTraining(workout)
+                context.renumberTrainingExercises(workout)
+                if isEditing {
+                    // Anything left by an earlier edit that never finished is filed first, so Cancel starts clean.
+                    context.saveTrainingEdit(workout)
+                    snapshot = TrainingEditSnapshot(workout)
+                }
             }
             expireIfDue()
         }
@@ -137,9 +173,21 @@ struct WorkoutSessionView: View {
     }
 
     @ToolbarContentBuilder private var loggerToolbar: some ToolbarContent {
-        ToolbarItem(placement: .topBarLeading) {
-            Button("Close workout", systemImage: "xmark") { router.activeWorkout = nil }
-                .accessibilityHint("Resume from the Train tab")
+        ToolbarItem(placement: isEditing ? .cancellationAction : .topBarLeading) {
+            if isEditing {
+                Button("Cancel") {
+                    input = nil
+                    if let snapshot, TrainingEditSnapshot(workout) != snapshot { confirmingCancel = true } else { dismiss() }
+                }
+                // Attached here so the question appears from the button that raised it.
+                .confirmationDialog("Discard your changes?", isPresented: $confirmingCancel, titleVisibility: .visible) {
+                    Button("Discard changes", role: .destructive, action: cancelEdit)
+                    Button("Keep editing", role: .cancel) {}
+                } message: { Text("This session goes back to how it was before you opened it.") }
+            } else {
+                Button("Close workout", systemImage: "xmark") { dismiss() }
+                    .accessibilityHint("Resume from the Train tab")
+            }
         }
         ToolbarItem(placement: .principal) {
             Button {
@@ -149,7 +197,12 @@ struct WorkoutSessionView: View {
             } label: {
                 VStack(spacing: 0) {
                     Text(workout.displayTitle).font(.headline).foregroundStyle(.ink).lineLimit(2)
-                    if let minutes = workout.durationMinutes {
+                    if isEditing {
+                        // A past session has no clock to count: show when it happened instead.
+                        Text([workout.day.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)),
+                              workout.trainingDuration.map { "\($0) min" }].compactMap { $0 }.joined(separator: " · "))
+                            .font(.caption).foregroundStyle(.inkSecondary)
+                    } else if let minutes = workout.durationMinutes {
                         Text(minutes > 0 ? "\(minutes) min" : "Duration unrecorded").font(.caption).foregroundStyle(.inkSecondary)
                     } else {
                         TimelineView(.periodic(from: .now, by: 1)) { tick in
@@ -166,22 +219,31 @@ struct WorkoutSessionView: View {
             }
             .accessibilityHint("Rename workout")
         }
-        ToolbarItem(placement: .topBarTrailing) {
-            Menu("Workout options", systemImage: "ellipsis") {
-                Toggle("Rest timer", isOn: Binding(get: { rest.enabled }, set: { value in updateRest { $0.setEnabled(value) } }))
-                Button("Rename workout", systemImage: "pencil") {
-                    input = nil
-                    name = workout.title
-                    renaming = true
+        if !isEditing {
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu("Workout options", systemImage: "ellipsis") {
+                    Toggle("Rest timer", isOn: Binding(get: { rest.enabled }, set: { value in updateRest { $0.setEnabled(value) } }))
+                    Button("Rename workout", systemImage: "pencil") {
+                        input = nil
+                        name = workout.title
+                        renaming = true
+                    }
+                    Button("Discard workout", systemImage: "trash", role: .destructive) { confirmingDiscard = true }.tint(.destructive)
                 }
-                Button("Discard workout", systemImage: "trash", role: .destructive) { confirmation = .discard }.tint(.destructive)
+                .confirmationDialog("Discard workout?", isPresented: $confirmingDiscard, titleVisibility: .visible) {
+                    Button("Discard workout", role: .destructive, action: discard)
+                    Button("Cancel", role: .cancel) {}
+                }
             }
         }
         ToolbarItem(placement: .confirmationAction) {
-            Button("Finish") {
-                input = nil
-                if workout.completedSets.isEmpty { confirmation = .empty } else { finish() }
-            }
+            Button(isEditing ? "Save" : "Finish", action: commit)
+                .confirmationDialog(finishPrompt?.title(editing: isEditing) ?? "", isPresented: finishPromptPresented,
+                                    titleVisibility: .visible, presenting: finishPrompt) { prompt in
+                    finishButtons(prompt)
+                } message: { prompt in
+                    if case .unticked = prompt { Text("Sets you haven't ticked are left out of your history.") }
+                }
         }
     }
 
@@ -214,14 +276,16 @@ struct WorkoutSessionView: View {
                 }
                 if let exercise = entry.exercise {
                     LastPerformanceLine(exercise: exercise, before: workout.startedAt)
-                    CoachTargetLine(entry: entry)
+                    // Targets are for the next session; a finished one has nothing to aim for.
+                    if coachesLive { CoachTargetLine(entry: entry) }
                 }
                 if !entry.note.isEmpty { Text(entry.note).font(.subheadline).foregroundStyle(.inkSecondary) }
             }
             .listRowBackground(Color.surface)
 
-            ForEach(Array(entry.sortedSets.enumerated()), id: \.element.persistentModelID) { index, set in
-                WorkoutSetRow(set: set, number: index + 1, kind: entry.exercise?.kind ?? .weightReps, input: $input,
+            let sets = entry.sortedSets
+            ForEach(Array(sets.enumerated()), id: \.element.persistentModelID) { index, set in
+                WorkoutSetRow(set: set, number: sets.kindNumber(at: index), kind: entry.exercise?.kind ?? .weightReps, input: $input,
                               tick: { tick(set, in: entry) }, remove: {
                     if input?.set == set { input = nil }
                     if rest.startedAt != nil && rest.startedAt == set.completedAt { updateRest { $0.skip() } }
@@ -237,6 +301,16 @@ struct WorkoutSessionView: View {
     }
 
     private func tick(_ set: WorkoutSet, in entry: WorkoutExercise) {
+        // A set with no reps, time or distance is not work: ask for the missing value instead of counting it.
+        if !set.isDone {
+            let required = SetMeasurement.required(for: entry.exercise?.kind ?? .weightReps)
+            guard required.value(in: set) > 0 else {
+                input = SetInput(set: set, field: required)
+                refusedTick += 1
+                AccessibilityNotification.Announcement("Enter \(required.title.lowercased()) to complete this set").post()
+                return
+            }
+        }
         let now = Date.now
         let previousCompletion = set.completedAt
         input = nil
@@ -244,7 +318,7 @@ struct WorkoutSessionView: View {
             context.toggleTrainingSet(set, at: now)
         }
         Haptics.tap()
-        if set.isDone && !set.isWarmup {
+        if set.isDone && !set.isWarmup && coachesLive {
             updateRest { $0.start(compound: entry.exercise?.isCompound == true, at: now) }
         } else if let previousCompletion, previousCompletion == rest.startedAt {
             updateRest { $0.skip() }
@@ -324,13 +398,12 @@ struct WorkoutSessionView: View {
         Binding(get: { confirmation != nil }, set: { if !$0 { confirmation = nil } })
     }
 
+    private var finishPromptPresented: Binding<Bool> {
+        Binding(get: { finishPrompt != nil }, set: { if !$0 { finishPrompt = nil } })
+    }
+
     @ViewBuilder private func confirmationButtons(_ choice: LoggerConfirmation) -> some View {
         switch choice {
-        case .discard:
-            Button("Discard workout", role: .destructive, action: discard)
-        case .empty:
-            Button("Keep as a check-in", action: finish)
-            Button("Discard workout", role: .destructive, action: discard)
         case .remove(let entry):
             Button("Remove exercise and sets", role: .destructive) {
                 input = nil
@@ -343,10 +416,57 @@ struct WorkoutSessionView: View {
         Button("Cancel", role: .cancel) {}
     }
 
+    @ViewBuilder private func finishButtons(_ prompt: FinishPrompt) -> some View {
+        switch prompt {
+        case .unticked(let count):
+            Button(count == 1 ? "Tick it and \(isEditing ? "save" : "finish")" : "Tick all and \(isEditing ? "save" : "finish")") {
+                context.tickTrainingSets(workout.pendingTrainingSets, at: .now)
+                complete()
+            }
+            if !workout.completedSets.isEmpty {
+                Button(isEditing ? "Save without them" : "Finish without them", role: .destructive, action: complete)
+            } else {
+                emptyButtons
+            }
+        case .empty:
+            emptyButtons
+        }
+        Button("Cancel", role: .cancel) {}
+    }
+
+    /// Nothing is ticked. A live session can still be kept as a check-in or thrown away; a finished
+    /// one is only saved, and deleting it stays a deliberate action in History.
+    @ViewBuilder private var emptyButtons: some View {
+        if isEditing {
+            Button("Save as a check-in", action: complete)
+        } else {
+            Button("Keep as a check-in", action: complete)
+            Button("Discard workout", role: .destructive, action: discard)
+        }
+    }
+
     private func stopRest(for entry: WorkoutExercise) {
         if let start = rest.startedAt, entry.sets.contains(where: { $0.completedAt == start }) {
             updateRest { $0.skip() }
         }
+    }
+
+    /// Finish (live) or Save (editing). Asks before leaving out work that was filled in but not ticked.
+    private func commit() {
+        input = nil
+        let pending = workout.pendingTrainingSets.count
+        if pending > 0 {
+            finishPrompt = .unticked(pending)
+        } else if workout.completedSets.isEmpty {
+            // An untouched check-in being "edited" has nothing to lose, so it just closes.
+            if isEditing && snapshot?.wasCheckIn != false { complete() } else { finishPrompt = .empty }
+        } else {
+            complete()
+        }
+    }
+
+    private func complete() {
+        if isEditing { saveEdit() } else { finish() }
     }
 
     private func finish() {
@@ -359,11 +479,26 @@ struct WorkoutSessionView: View {
         present(.summary)
     }
 
+    /// Its records were earned when it was first logged, so filing a correction is quiet.
+    private func saveEdit() {
+        guard !closing else { return }
+        closing = true
+        context.saveTrainingEdit(workout)
+        Haptics.success()
+        dismiss()
+    }
+
+    private func cancelEdit() {
+        closing = true
+        if let snapshot { context.restoreTraining(workout, to: snapshot) }
+        dismiss()
+    }
+
     private func discard() {
         closing = true
         rest.skip()
         AppStore.defaults.removeObject(forKey: restKey)
-        router.activeWorkout = nil
+        dismiss()
         context.delete(workout)
         context.saveQuietly()
     }

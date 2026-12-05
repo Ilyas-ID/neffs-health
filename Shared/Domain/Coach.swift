@@ -350,16 +350,15 @@ nonisolated enum Coach {
         return Trend(state: state, sessions: run.count, sessionsSinceProgress: sinceProgress, change: change, spanDays: span)
     }
 
-    /// A single number per session that rises with either more weight or more reps. It is the
-    /// Epley estimate left uncapped, which is fine for comparing a lift with itself; it is not shown
-    /// as a one-rep max. For bodyweight lifts body weight is part of the load so that five reps
-    /// with added weight can be compared with ten without.
+    /// A single number per session that rises with either more weight or more reps. It is the same
+    /// Epley estimate the exercise chart shows (`Strength.estimatedOneRepMax`), so the two always
+    /// agree. For bodyweight lifts body weight is part of the load so that five reps with added
+    /// weight can be compared with ten without.
     static func strengthIndex(of session: Session, lift: Lift, bodyWeightKg: Double? = nil) -> Double {
         let base = lift.usesBodyweight ? (bodyWeightKg ?? 75) : 0
         return session.sets.map { set in
-            let load = base + set.weightKg
-            let reps = Double(min(set.reps, 30))
-            return load > 0 ? load * (1 + reps / 30) : reps
+            Strength.estimatedOneRepMax(weightKg: base + set.weightKg, reps: set.reps)
+                ?? Double(min(set.reps, Strength.maximumEstimateReps))
         }.max() ?? 0
     }
 

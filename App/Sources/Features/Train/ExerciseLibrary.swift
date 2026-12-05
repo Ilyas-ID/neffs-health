@@ -165,6 +165,7 @@ struct ExerciseEditor: View {
     @State private var primary: MuscleGroup
     @State private var kind: ExerciseKind
     @State private var compound: Bool
+    @Query private var entries: [WorkoutExercise]
 
     init(exercise: Exercise? = nil, onSave: @escaping (Exercise) -> Void = { _ in }) {
         self.exercise = exercise
@@ -174,9 +175,16 @@ struct ExerciseEditor: View {
         _primary = State(initialValue: exercise?.primary ?? .fullBody)
         _kind = State(initialValue: exercise?.kind ?? .weightReps)
         _compound = State(initialValue: exercise?.isCompound ?? false)
+        // A new exercise is not in the store yet; no stored slug is empty, so this matches nothing.
+        let slug = exercise?.slug ?? ""
+        _entries = Query(filter: #Predicate<WorkoutExercise> { $0.exercise?.slug == slug })
     }
 
     var body: some View {
+        // Only ticked sets are recorded work: finishing discards unticked ones, so an exercise just added
+        // to the current workout can still change format. Ticked sets, even in an unfinished session,
+        // would be misread under a new format, so they lock it.
+        let hasRecordedSets = entries.contains { $0.workout != nil && $0.sets.contains(where: \.isDone) }
         NavigationStack {
             Form {
                 Section {
@@ -194,10 +202,10 @@ struct ExerciseEditor: View {
                         Text("Time").tag(ExerciseKind.timed)
                         Text("Distance and time").tag(ExerciseKind.distance)
                     }
-                    .disabled(hasHistory)
+                    .disabled(hasRecordedSets)
                     Toggle("Compound exercise", isOn: $compound)
                 } footer: {
-                    if hasHistory { Text("The logging format is kept with the sets already recorded.") }
+                    if hasRecordedSets { Text("The logging format is kept with the sets already recorded.") }
                 }
                 .listRowBackground(Color.surface)
             }
@@ -213,8 +221,6 @@ struct ExerciseEditor: View {
             }
         }
     }
-
-    private var hasHistory: Bool { exercise.map { !context.history(for: $0).isEmpty } ?? false }
 
     private func save() {
         let item = exercise ?? Exercise(name: name)

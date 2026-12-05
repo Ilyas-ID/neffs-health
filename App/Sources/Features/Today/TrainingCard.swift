@@ -133,7 +133,7 @@ struct WorkoutSummaryRow: View {
 
     var body: some View {
         Button {
-            if workout.isDetailed || workout.isInProgress { router.activeWorkout = workout } else { router.tab = .train }
+            router.showWorkout(workout)
         } label: {
             HStack(spacing: Space.s) {
                 // Only sessions that count towards training get the brand tile and tick; a walk is shown as
@@ -153,7 +153,9 @@ struct WorkoutSummaryRow: View {
                         .foregroundStyle(.inkSecondary)
                 }
                 Spacer()
-                if workout.kind.countsAsTraining {
+                if workout.isInProgress {
+                    Text("Resume").font(.subheadline.weight(.semibold)).foregroundStyle(.brand)
+                } else if workout.kind.countsAsTraining {
                     Image(systemName: "checkmark.circle.fill")
                         .font(.title3)
                         .foregroundStyle(.brand)
@@ -162,11 +164,13 @@ struct WorkoutSummaryRow: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        .accessibilityHint(workout.isInProgress ? "Resume logging" : "Show workout summary")
     }
 
     private var detail: String {
         var parts: [String] = []
-        if let minutes = workout.minutes, minutes > 1 { parts.append("\(minutes) min") }
+        if workout.isInProgress { parts.append("In progress") }
+        if !workout.isInProgress, let minutes = workout.trainingDuration, minutes > 1 { parts.append("\(minutes) min") }
         if workout.isDetailed {
             parts.append("\(workout.exercises.count) exercises")
             parts.append("\(workout.completedSets.count) sets")

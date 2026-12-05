@@ -60,8 +60,8 @@ struct TodayFocus: View {
             HStack(spacing: Space.xs) {
                 TodayTrainingButton(week: training) {
                     rowLabel("dumbbell", "Training",
-                             training.preferredSession?.displayTitle
-                             ?? (summary.day.isAfterToday ? "You can log training on the day" : "Log a gym check-in"))
+                             training.preferredSession.map { $0.isInProgress ? "\($0.displayTitle) · In progress" : $0.displayTitle }
+                                ?? (summary.day.isAfterToday ? "You can log training on the day" : "Log a gym check-in"))
                 }
                 Menu {
                     TodayTrainingOptions(week: training)

@@ -2,11 +2,11 @@ import SwiftData
 import SwiftUI
 
 struct TrainingSessionDetail: View {
-    @Environment(AppRouter.self) private var router
-    @Environment(\.dismiss) private var dismiss
-    @Environment(\.modelContext) private var context
     var workout: Workout
     @State private var editing = false
+    /// The logger opened over this page to correct the session. It is presented from here, so Save and
+    /// Cancel land back on the summary and work the same whether this page is pushed or in a sheet.
+    @State private var correcting = false
 
     var body: some View {
         ScrollView {
@@ -18,9 +18,10 @@ struct TrainingSessionDetail: View {
                     ForEach(workout.sortedExercises) { entry in
                         VStack(alignment: .leading, spacing: Space.s) {
                             Text(entry.name).font(.sectionTitle)
-                            ForEach(Array(entry.sortedSets.enumerated()), id: \.element.persistentModelID) { index, set in
+                            let sets = entry.sortedSets
+                            ForEach(Array(sets.enumerated()), id: \.element.persistentModelID) { index, set in
                                 HStack(spacing: Space.s) {
-                                    Text(set.isWarmup ? "Warm-up" : "Set \(index + 1)").foregroundStyle(.inkSecondary)
+                                    Text(set.isWarmup ? "Warm-up" : "Set \(sets.kindNumber(at: index))").foregroundStyle(.inkSecondary)
                                     Spacer()
                                     Text(set.performance(for: entry.exercise?.kind ?? .weightReps)).font(.metricCaption)
                                 }
@@ -45,7 +46,7 @@ struct TrainingSessionDetail: View {
                     }
                     .card()
                 }
-                if !workout.isDetailed { Button("Add sets and reps") { openLogger() }.buttonStyle(.primary) }
+                if !workout.isDetailed { Button("Add sets and reps") { correcting = true }.buttonStyle(.primary) }
             }
             .foregroundStyle(.ink)
             .screenPadding()
@@ -55,16 +56,13 @@ struct TrainingSessionDetail: View {
         .navigationTitle(workout.displayTitle)
         .toolbar {
             Button("Edit") {
-                if workout.isDetailed { openLogger() } else { editing = true }
+                if workout.isDetailed { correcting = true } else { editing = true }
             }
         }
         .sheet(isPresented: $editing) { CheckInEditor(workout: workout) }
-    }
-
-    private func openLogger() {
-        dismiss()
-        context.reopenTraining(workout)
-        router.activeWorkout = workout
+        .fullScreenCover(isPresented: $correcting) {
+            WorkoutSessionView(workout: workout).tint(.brand)
+        }
     }
 }
 
@@ -132,7 +130,7 @@ struct WorkoutTotals: View {
             else { total("Duration", "Unrecorded") }
             total("Exercises", workout.exercises.count.formatted())
             total("Sets", workout.completedSets.count.formatted())
-            total("Total volume", TrainFormat.load(workout.volumeKg))
+            total("Total volume", TrainFormat.volume(workout.volumeKg))
         }
         .card()
     }
@@ -198,7 +196,7 @@ struct TrainingFinishSummary: View {
             let earlier = history.filter { $0.date < session.date }.map(\.metrics)
             let records = session.metrics.records(after: earlier).map { record in
                 switch record {
-                case .estimatedMax(let kg): "Estimated 1RM · \(TrainFormat.load(kg))"
+                case .estimatedMax(let kg): "Estimated 1RM · \(TrainFormat.estimate(kg))"
                 case .heaviest(let kg): "Heaviest · \(TrainFormat.load(kg))"
                 case .reps(let kg, let count): "\(TrainFormat.count(count, "rep")) at \(kg == 0 ? "bodyweight" : TrainFormat.load(kg))"
                 }
