@@ -1,0 +1,4 @@
+// Shared build settings. Personal signing lives in Config/Local.xcconfig (git-ignored).
+#include? "Local.xcconfig"
+APP_BUNDLE_ID = health.neffs.app
+APP_GROUP_ID = group.health.neffs.app
