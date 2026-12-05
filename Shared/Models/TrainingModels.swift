@@ -204,6 +204,9 @@ final class WorkoutExercise {
     var exercise: Exercise?
     var order: Int
     var note: String
+    /// Target reps as written when the exercise came from a routine, e.g. "6-10". Nil when added
+    /// freely; the coach then falls back to a default range for the lift.
+    var repRange: String?
     @Relationship(deleteRule: .cascade, inverse: \WorkoutSet.workoutExercise)
     var sets: [WorkoutSet]
 
@@ -238,6 +241,8 @@ final class WorkoutSet {
     /// For distance exercises.
     var distanceMetres: Double?
     var completedAt: Date?
+    /// Optional self-rated reps in reserve (0 = could not have done another).
+    var repsInReserve: Int?
 
     init(order: Int = 0, weightKg: Double = 0, reps: Int = 0, isWarmup: Bool = false) {
         self.order = order

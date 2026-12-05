@@ -152,7 +152,7 @@ extension ModelContext {
         if let routine {
             for item in routine.sortedItems {
                 guard let exercise = item.exercise else { continue }
-                addExercise(exercise, to: workout, plannedSets: item.sets)
+                addExercise(exercise, to: workout, plannedSets: item.sets, repRange: item.repRange)
             }
         }
         saveQuietly()
@@ -161,8 +161,9 @@ extension ModelContext {
 
     /// Adds an exercise to a session with sets pre-filled from the previous performance.
     @discardableResult
-    func addExercise(_ exercise: Exercise, to workout: Workout, plannedSets: Int = 3) -> WorkoutExercise {
+    func addExercise(_ exercise: Exercise, to workout: Workout, plannedSets: Int = 3, repRange: String? = nil) -> WorkoutExercise {
         let entry = WorkoutExercise(exercise: exercise, order: workout.exercises.count)
+        entry.repRange = repRange
         insert(entry)
         entry.workout = workout
         let previous = previousPerformance(of: exercise, before: workout.startedAt)?
