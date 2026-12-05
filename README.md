@@ -22,6 +22,8 @@ Health guidance in the app is general information and estimates, not medical adv
 
 Everything is stored on the phone, in an App Group shared with the widgets. The app makes only two kinds of network request, and only when you ask: AI requests to the provider whose key you added, and food lookups from Open Food Facts. Settings can export all your data as JSON or delete all of it, including the saved AI key.
 
+Notifications are local: the phone schedules them itself and nothing goes to a server. The rest timer can alert you when a rest ends while the app is in the background, and the reminders you turn on in Settings arrive at the times you choose. The app asks for notification permission the first time a rest timer starts, or when you turn a reminder on.
+
 ## Building
 
 You need Xcode 27 and [XcodeGen](https://github.com/yonaskolb/XcodeGen). The Xcode project is generated from `project.yml` and is not committed.
@@ -31,7 +33,7 @@ xcodegen generate
 open NeffsHealth.xcodeproj
 ```
 
-Personal signing settings go in `Config/Local.xcconfig` (git-ignored), for example `DEVELOPMENT_TEAM = XXXXXXXXXX`.
+Personal signing settings go in `Config/Local.xcconfig` (git-ignored), for example `DEVELOPMENT_TEAM = XXXXXXXXXX`. TestFlight builds are made with `tools/testflight.sh`; `docs/HANDOFF.md` explains the one-time setup.
 
 Development launch arguments:
 
@@ -63,10 +65,10 @@ Widgets/       widget extension
 Tests/         unit tests
 UITests/       UI tests
 docs/          food data notes, API cheat sheet, screen review notes, licences
-tools/         scripts that build the bundled food data
+tools/         scripts that build the bundled food data, provision signing and upload TestFlight builds
 ```
 
-`AGENTS.md` holds the design, data and navigation rules every change follows. `docs/review/round1.md` lists the findings of the full screen review and their status.
+`AGENTS.md` holds the design, data and navigation rules every change follows. `docs/review/round1.md` lists the findings of the full screen review and their status, and `docs/HANDOFF.md` says where the work stands.
 
 ## Data and licences
 

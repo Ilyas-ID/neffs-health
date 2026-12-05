@@ -7,6 +7,7 @@ struct TodayView: View {
     @Environment(\.modelContext) private var context
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @State private var toasts = TodayToasts()
     @AppStorage("todayLayout", store: AppStore.defaults) private var storedLayout = TodayLayout.classic
 
@@ -32,7 +33,8 @@ struct TodayView: View {
                 }
                 .task(id: toasts.toast?.id) {
                     guard toasts.toast != nil else { return }
-                    try? await Task.sleep(for: .seconds(4))
+                    // Long enough to read the line and reach Undo; with VoiceOver the user has to swipe to it first.
+                    try? await Task.sleep(for: .seconds(voiceOver ? 12 : 6))
                     if !Task.isCancelled { toasts.dismiss() }
                 }
                 .onChange(of: router.day) { toasts.dismiss() }

@@ -51,8 +51,10 @@ struct TrainingSessionDetail: View {
                     .card()
                 }
                 if !workout.isDetailed { Button(workout.kind.detailActionTitle) { correcting = true }.buttonStyle(.primary) }
+                // The stack's ink colour would otherwise win over the destructive role and draw it black.
                 Button(role: .destructive) { confirmingDelete = true } label: {
-                    Text("Delete session").font(.subheadline).frame(maxWidth: .infinity, minHeight: 44).contentShape(.rect)
+                    Text("Delete session").font(.subheadline).foregroundStyle(.destructive)
+                        .frame(maxWidth: .infinity, minHeight: 44).contentShape(.rect)
                 }
             }
             .foregroundStyle(.ink)

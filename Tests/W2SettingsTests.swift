@@ -161,7 +161,7 @@ import Testing
         #expect(Format.waterParts(ml: 750) == ("750", "ml"))
         for ml in [500, 750, 1000, 2500, 3250] {
             let parts = Format.waterParts(ml: ml)
-            #expect("\(parts.value) \(parts.unit)" == Format.water(ml: ml))
+            #expect("\(parts.value)\(Format.unitSpace)\(parts.unit)" == Format.water(ml: ml))
         }
     }
 

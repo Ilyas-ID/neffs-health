@@ -81,7 +81,7 @@ struct FoodTile: View {
                     .foregroundStyle(.inkSecondary)
             }
             .frame(width: 58, height: 58)
-            .clipShape(.rect(cornerRadius: 15, style: .continuous))
+            .clipShape(.rect(cornerRadius: Radius.thumbnail, style: .continuous))
             .accessibilityHidden(true)
     }
 }
@@ -93,7 +93,7 @@ struct MealThumb: View {
     var body: some View {
         image
             .frame(width: 58, height: 58)
-            .clipShape(.rect(cornerRadius: 15, style: .continuous))
+            .clipShape(.rect(cornerRadius: Radius.thumbnail, style: .continuous))
     }
 }
 

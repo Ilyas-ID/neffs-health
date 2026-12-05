@@ -46,8 +46,9 @@ final class NavigationRegressionTests: XCTestCase {
         if done.waitForExistence(timeout: 2) { done.tap() }
         app.buttons["Add ingredient"].tap()
 
-        // The Meals tab's own search field stays in the hierarchy behind the sheet, so ask for the picker's.
-        let search = app.searchFields["Search foods"]
+        // The Meals tab's own search field ("Search meals") stays in the hierarchy behind the sheet, so ask for
+        // the picker's. Its prompt carries the food count once the library loads ("Search 2,350 foods").
+        let search = app.searchFields.matching(NSPredicate(format: "label BEGINSWITH 'Search' AND label ENDSWITH 'foods'")).firstMatch
         XCTAssertTrue(search.waitForExistence(timeout: 5))
         search.tap()
         search.typeText("granola")

@@ -83,7 +83,7 @@ struct MealThumbnail: View {
     var body: some View {
         image
             .frame(width: 58, height: 58)
-            .clipShape(.rect(cornerRadius: 15, style: .continuous))
+            .clipShape(.rect(cornerRadius: Radius.thumbnail, style: .continuous))
             .saturation(isMuted ? 0.35 : 1)
             .opacity(isMuted ? 0.7 : 1)
     }

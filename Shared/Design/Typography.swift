@@ -109,7 +109,7 @@ nonisolated enum Format {
 
     /// "1.25 L" or "750 ml".
     static func water(ml: Int) -> String {
-        ml >= 1000 ? "\((Double(ml) / 1000).formatted(.number.precision(.fractionLength(0...2)))) L" : "\(ml) ml"
+        ml >= 1000 ? "\((Double(ml) / 1000).formatted(.number.precision(.fractionLength(0...2))))\(unitSpace)L" : "\(ml)\(unitSpace)ml"
     }
 
     /// An amount and its target in one unit, chosen from the target: "0.75 L" with "2.5 L", or
@@ -118,8 +118,8 @@ nonisolated enum Format {
         let litres = target >= 1000
         func text(_ value: Int) -> String {
             litres
-                ? "\((Double(value) / 1000).formatted(.number.precision(.fractionLength(0...2)))) L"
-                : "\(value) ml"
+                ? "\((Double(value) / 1000).formatted(.number.precision(.fractionLength(0...2))))\(unitSpace)L"
+                : "\(value)\(unitSpace)ml"
         }
         return (text(ml), text(target))
     }

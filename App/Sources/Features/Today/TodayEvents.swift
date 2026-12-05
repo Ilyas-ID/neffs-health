@@ -116,7 +116,9 @@ struct TodayTrainingWeek {
 
     /// The second half of the weekly tally, split out so a tile can put the count in its metric and
     /// this under it, the way the protein and water tiles do.
-    var targetText: String { "of \(target) this week" }
+    /// Past the target, "5 of 3" reads as a mistake, so it names the target instead, as the Train tab does
+    /// ("5 sessions · target 3").
+    var targetText: String { sessions > target ? "this week\u{00A0}· target \(target)" : "of \(target) this week" }
     /// The week's tally in one short phrase. Every Today layout uses it, so the same week never
     /// reads three different ways.
     var summaryText: String { "\(sessions) \(targetText)" }
