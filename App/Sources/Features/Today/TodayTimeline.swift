@@ -170,8 +170,8 @@ struct TodayTimelineRows: View {
             Button { router.showWorkout(workout) } label: {
                 activity(workout.kind.symbol, title: workout.displayTitle, caption: time(event),
                          detail: workout.isInProgress ? "In progress"
-                             : workout.trainingDuration.map { "\($0) min" }
-                             ?? (workout.isDetailed ? "\(workout.completedSets.count) sets" : "Check-in"))
+                             : workout.trainingDuration.map(TrainFormat.minutes)
+                             ?? (workout.isDetailed ? TrainFormat.count(workout.completedSets.count, "set") : "Check-in"))
             }
             .buttonStyle(.plain)
         case .weight(let weight):

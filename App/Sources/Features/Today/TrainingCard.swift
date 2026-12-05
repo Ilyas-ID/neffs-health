@@ -179,10 +179,11 @@ struct WorkoutSummaryRow: View {
     private var detail: String {
         var parts: [String] = []
         if workout.isInProgress { parts.append("In progress") }
-        if !workout.isInProgress, let minutes = workout.trainingDuration, minutes > 1 { parts.append("\(minutes) min") }
+        if !workout.isInProgress, let minutes = workout.trainingDuration, minutes > 1 { parts.append(TrainFormat.minutes(minutes)) }
         if workout.isDetailed {
-            parts.append("\(workout.exercises.count) exercises")
-            parts.append("\(workout.completedSets.count) sets")
+            // Shared with the Train tab, so a single exercise or set is never "1 exercises · 1 sets".
+            parts.append(TrainFormat.count(workout.exercises.count, "exercise"))
+            parts.append(TrainFormat.count(workout.completedSets.count, "set"))
         }
         if !workout.kind.countsAsTraining { parts.append("Not counted towards training") }
         return parts.isEmpty ? "Check-in" : parts.joined(separator: " · ")
