@@ -106,7 +106,7 @@ struct MealDraft: Equatable {
 }
 
 /// Prepares a chosen photo for storing with a meal.
-nonisolated enum MealPhoto {
+nonisolated extension MealPhoto {
     /// A JPEG no larger than `maxPixel` on its longest side, upright whatever the original's
     /// orientation flag said. Returns `nil` when the data is not an image.
     static func downscaledJPEG(from data: Data, maxPixel: Int = 1600, quality: Double = 0.82) -> Data? {
