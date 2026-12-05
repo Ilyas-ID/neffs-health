@@ -42,6 +42,7 @@ struct RootView: View {
                 ProgressScreen()
             }
         }
+        .tabBarMinimizeBehavior(.onScrollDown)
     }
 
     @ViewBuilder

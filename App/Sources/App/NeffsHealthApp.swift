@@ -1,11 +1,13 @@
 import SwiftData
 import SwiftUI
+import WidgetKit
 
 @main
 struct NeffsHealthApp: App {
     @State private var router = AppRouter()
 
     init() {
+        Appearance.apply()
         SeedImporter.importIfNeeded(into: AppStore.shared.mainContext)
         #if DEBUG
         DemoData.applyLaunchArguments(to: AppStore.shared.mainContext)
@@ -18,6 +20,10 @@ struct NeffsHealthApp: App {
                 .environment(router)
                 .tint(.brand)
                 .onOpenURL { router.open($0) }
+                .onReceive(NotificationCenter.default.publisher(for: ModelContext.didSave)) { _ in
+                    // Keep home-screen widgets in step with every saved change.
+                    WidgetCenter.shared.reloadAllTimelines()
+                }
         }
         .modelContainer(AppStore.shared)
     }

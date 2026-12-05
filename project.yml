@@ -25,22 +25,84 @@ targets:
       - path: App/Sources
       - path: App/Resources
       - path: Shared
+    dependencies:
+      - target: NeffsHealthWidgets
+        embed: true
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Neffs Health
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSApplicationCategoryType: public.app-category.healthcare-fitness
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        ITSAppUsesNonExemptEncryption: false
+        NSCameraUsageDescription: Take a photo of a meal to estimate its calories and macros, or scan a barcode.
+        NSPhotoLibraryUsageDescription: Choose a photo of a meal to estimate its calories and macros.
+        CFBundleURLTypes:
+          - CFBundleURLName: health.neffs.app
+            CFBundleURLSchemes: [neffs]
+    entitlements:
+      path: App/NeffsHealth.entitlements
+      properties:
+        com.apple.security.application-groups: [group.health.neffs.app]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID)
         PRODUCT_NAME: Neffs Health
         PRODUCT_MODULE_NAME: NeffsHealth
-        GENERATE_INFOPLIST_FILE: YES
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
-        INFOPLIST_KEY_CFBundleDisplayName: Neffs Health
-        INFOPLIST_KEY_UILaunchScreen_Generation: YES
-        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
-        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.healthcare-fitness
+  NeffsHealthWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Widgets/Sources
+      - path: Widgets/Resources
+        optional: true
+      - path: Shared
+    info:
+      path: Widgets/Info.plist
+      properties:
+        CFBundleDisplayName: Neffs Health
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: Widgets/NeffsHealthWidgets.entitlements
+      properties:
+        com.apple.security.application-groups: [group.health.neffs.app]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).widgets
+        PRODUCT_NAME: NeffsHealthWidgets
+        SKIP_INSTALL: YES
+        ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME: WidgetBackground
+  NeffsHealthTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: Tests
+    dependencies:
+      - target: NeffsHealth
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).tests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/Neffs Health.app/Neffs Health
+        BUNDLE_LOADER: $(TEST_HOST)
 schemes:
   NeffsHealth:
     build:
       targets:
         NeffsHealth: all
+        NeffsHealthWidgets: all
+        NeffsHealthTests: [test]
     run:
       config: Debug
+    test:
+      config: Debug
+      targets:
+        - NeffsHealthTests
