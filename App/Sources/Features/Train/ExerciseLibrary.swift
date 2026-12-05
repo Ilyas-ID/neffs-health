@@ -90,7 +90,7 @@ struct ExerciseLibrary: View {
                                     .listRowBackground(highlightedSlug == exercise.slug ? Color.brandWash : Color.surface)
                             }
                         } header: {
-                            if let title = group.title { Text(title) }
+                            if let title = group.title { Text(title).textCase(nil) }
                         }
                     }
                 }
@@ -244,8 +244,6 @@ private struct ArchivedExercisesView: View {
         .screenBackground()
         .navigationTitle("Archived")
         .navigationBarTitleDisplayMode(.inline)
-        // A value-based push, so restoring from the detail screen does not pop it when its row disappears.
-        .navigationDestination(for: Exercise.self) { ExerciseDetailView(exercise: $0) }
         .animation(.snappy, value: exercises.count)
     }
 
@@ -301,7 +299,7 @@ struct ExerciseEditor: View {
     @State private var compound: Bool
     @FocusState private var nameFocused: Bool
     @Query private var entries: [WorkoutExercise]
-    @Query(filter: #Predicate<Exercise> { !$0.isArchived }) private var library: [Exercise]
+    @Query private var library: [Exercise]
 
     init(exercise: Exercise? = nil, onSave: @escaping (Exercise) -> Void = { _ in }) {
         self.exercise = exercise
@@ -354,7 +352,10 @@ struct ExerciseEditor: View {
                         LabeledContent("Secondary muscles", value: secondarySummary)
                     }
                 } footer: {
-                    if let duplicate { Text("\(duplicate.name) is already in your library.") }
+                    if let duplicate {
+                        Text(duplicate.isArchived ? "\(duplicate.name) is in Archived. Restore it from the exercise library."
+                             : "\(duplicate.name) is already in your library.")
+                    }
                 }
                 .listRowBackground(Color.surface)
                 Section {

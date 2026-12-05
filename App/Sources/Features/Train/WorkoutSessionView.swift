@@ -70,6 +70,8 @@ struct WorkoutSessionView: View {
     /// saving an edit must not turn the screen into a live logger halfway through.
     @State private var isEditing: Bool
     @State private var snapshot: TrainingEditSnapshot?
+    /// How the session looked once its detail exercise was seeded: Cancel with nothing else changed needs no question.
+    @State private var seededSnapshot: TrainingEditSnapshot?
     /// Today's bare check-in is still a live session: it keeps the rest timer and coaching target even though
     /// it is saved like an edit. Fixed when the logger opens.
     @State private var coachesLive: Bool
@@ -153,6 +155,7 @@ struct WorkoutSessionView: View {
                     snapshot = TrainingEditSnapshot(workout)
                     // After the snapshot, so Cancel takes it away again.
                     context.seedDetailExercise(for: workout)
+                    seededSnapshot = TrainingEditSnapshot(workout)
                 }
             }
             RestAlert.onScreenWorkoutID = workout.id
@@ -174,7 +177,10 @@ struct WorkoutSessionView: View {
             if isEditing {
                 Button("Cancel") {
                     input = nil
-                    if let snapshot, TrainingEditSnapshot(workout) != snapshot { confirmingCancel = true } else { dismiss() }
+                    let current = TrainingEditSnapshot(workout)
+                    if current == snapshot { dismiss() }
+                    else if current == seededSnapshot { cancelEdit() }
+                    else { confirmingCancel = true }
                 }
                 // Attached here so the question appears from the button that raised it.
                 .confirmationDialog("Discard your changes?", isPresented: $confirmingCancel, titleVisibility: .visible) {
@@ -535,12 +541,17 @@ struct WorkoutSessionView: View {
         if isEditing { saveEdit() } else { finish() }
     }
 
-    private func finish() {
-        guard !finishing else { return }
-        finishing = true
+    /// Stops the rest clock and withdraws its alert, so nothing rings for a session that is over.
+    private func endRest() {
         rest.skip()
         RestAlert.cancel(workoutID: workout.id)
         AppStore.defaults.removeObject(forKey: restKey)
+    }
+
+    private func finish() {
+        guard !finishing else { return }
+        finishing = true
+        endRest()
         context.finishTraining(workout)
         Haptics.success()
         present(.summary)
@@ -550,6 +561,7 @@ struct WorkoutSessionView: View {
     private func saveEdit() {
         guard !closing else { return }
         closing = true
+        endRest()
         context.saveTrainingEdit(workout)
         Haptics.success()
         dismiss()
@@ -557,15 +569,14 @@ struct WorkoutSessionView: View {
 
     private func cancelEdit() {
         closing = true
+        endRest()
         if let snapshot { context.restoreTraining(workout, to: snapshot) }
         dismiss()
     }
 
     private func discard() {
         closing = true
-        rest.skip()
-        RestAlert.cancel(workoutID: workout.id)
-        AppStore.defaults.removeObject(forKey: restKey)
+        endRest()
         dismiss()
         context.delete(workout)
         context.saveQuietly()

@@ -67,7 +67,7 @@ nonisolated enum TrainFormat {
     static func repRange(from text: String) -> String? {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return "" }
-        let parts = trimmed.replacingOccurrences(of: "to", with: "-")
+        let parts = trimmed.replacingOccurrences(of: "to", with: "-", options: .caseInsensitive)
             .split(whereSeparator: { "-–—".contains($0) })
             .map { Int($0.trimmingCharacters(in: .whitespaces)) }
         guard (1...2).contains(parts.count) else { return nil }
@@ -201,6 +201,7 @@ extension WorkoutKind {
         switch self {
         case .run: "running"
         case .swim: "swimming"
+        case .cycle: "cycling"
         default: nil
         }
     }
@@ -209,7 +210,7 @@ extension WorkoutKind {
     var detailActionTitle: String {
         switch self {
         case .gym: "Add sets and reps"
-        case .run, .swim: "Add distance and time"
+        case .run, .swim, .cycle: "Add distance and time"
         default: "Add details"
         }
     }

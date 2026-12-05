@@ -10,6 +10,7 @@ struct TrainView: View {
     @Environment(AppRouter.self) private var router
     @Environment(\.modelContext) private var context
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @Environment(\.dynamicTypeSize) private var typeSize
     /// Day circles in the week strip grow with the text; `weekCard` caps them so seven always fit.
     @ScaledMetric(relativeTo: .caption2) private var dayDot = Space.l
@@ -216,13 +217,15 @@ struct TrainView: View {
                 Menu {
                     Section("Log another activity") { activityChoices(day: today, includesGym: true) }
                 } label: {
-                    Label("Log another activity", systemImage: "plus")
-                        .font(.headline)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .multilineTextAlignment(.leading)
-                        .foregroundStyle(.brand)
-                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                        .contentShape(.rect)
+                    HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
+                        Image(systemName: "plus")
+                        Text("Log another activity").fixedSize(horizontal: false, vertical: true).multilineTextAlignment(.leading)
+                    }
+                    .font(.headline)
+                    .foregroundStyle(.brand)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .contentShape(.rect)
+                    .accessibilityElement(children: .combine)
                 }
             }
         }
@@ -265,11 +268,12 @@ struct TrainView: View {
                 Image(systemName: "checkmark.circle.fill").foregroundStyle(.brand)
                 Text(toast.message).font(.subheadline.weight(.medium)).foregroundStyle(.ink).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: Space.xs)
-                Button("Undo") { undoCheckIn() }
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.brand)
-                    .frame(minHeight: 44)
-                    .accessibilityHint("Remove this check-in")
+                Button { undoCheckIn() } label: {
+                    Text("Undo").font(.subheadline.weight(.semibold)).foregroundStyle(.brand)
+                        .frame(minWidth: 44, minHeight: 44).contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint("Remove this check-in")
             }
             .padding(.horizontal, Space.m)
             .background(.surface, in: .capsule)
@@ -278,6 +282,8 @@ struct TrainView: View {
             .padding(.bottom, Space.xs)
             .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
             .task(id: toast.id) {
+                // VoiceOver users need time to reach Undo; the toast stays until they act or leave.
+                if voiceOver { return }
                 try? await Task.sleep(for: .seconds(5))
                 if !Task.isCancelled { withAnimation(reduceMotion ? nil : .snappy) { checkInToast = nil } }
             }

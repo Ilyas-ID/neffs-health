@@ -50,8 +50,9 @@ struct TrainingSessionDetail: View {
                     .card()
                 }
                 if !workout.isDetailed { Button(workout.kind.detailActionTitle) { correcting = true }.buttonStyle(.primary) }
-                Button("Delete session", role: .destructive) { confirmingDelete = true }
-                    .font(.subheadline).frame(maxWidth: .infinity, minHeight: 44)
+                Button(role: .destructive) { confirmingDelete = true } label: {
+                    Text("Delete session").font(.subheadline).frame(maxWidth: .infinity, minHeight: 44).contentShape(.rect)
+                }
             }
             .foregroundStyle(.ink)
             .screenPadding()
@@ -83,6 +84,7 @@ extension TrainingSessionDetail {
     fileprivate func delete() {
         let target = workout
         let container = context
+        RestAlert.cancel(workoutID: target.id)
         dismiss()
         Haptics.success()
         Task { @MainActor in

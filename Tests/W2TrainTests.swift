@@ -24,6 +24,7 @@ import Testing
         #expect(TrainFormat.repRange(from: "8-12") == "8–12")
         #expect(TrainFormat.repRange(from: " 12 – 8 ") == "8–12")
         #expect(TrainFormat.repRange(from: "6 to 10") == "6–10")
+        #expect(TrainFormat.repRange(from: "6 TO 10") == "6–10")
         #expect(TrainFormat.repRange(from: "5") == "5")
         #expect(TrainFormat.repRange(from: "") == "")
         #expect(TrainFormat.repRange(from: "abc") == nil)
@@ -88,6 +89,8 @@ import Testing
     @Test func aRunOffersDistanceAndTimeNotSetsAndReps() throws {
         #expect(WorkoutKind.gym.detailActionTitle == "Add sets and reps")
         #expect(WorkoutKind.run.detailActionTitle == "Add distance and time")
+        #expect(WorkoutKind.cycle.detailActionTitle == "Add distance and time")
+        #expect(WorkoutKind.cycle.detailExerciseSlug == "cycling")
         #expect(WorkoutKind.football.detailActionTitle == "Add details")
         let context = store()
         let running = Exercise(slug: "running", name: "Running", kind: .distance, isCustom: false)
