@@ -1,18 +1,21 @@
 import SwiftData
 import SwiftUI
 
+/// Opening the sheet is the whole tap: the digest is built inside the sheet, after it has drawn
+/// and only if there is a key to send it with.
 private struct DigestRequest: Identifiable {
-    let prompt: StructuredPrompt
-    let digest: CoachDigest
+    let id = UUID()
     var question: String?
-    var id: UUID { prompt.id }
 }
+
 
 struct CoachWeeklyReviewCard: View {
     @Environment(\.modelContext) private var context
     let weekStart: Date
+    let week: CoachWeek
     @State private var saved: SavedCoachReview?
     @State private var request: DigestRequest?
+    @State private var digest: CoachDigest?
     @State private var error: String?
 
     var body: some View {
@@ -43,9 +46,14 @@ struct CoachWeeklyReviewCard: View {
                 .flatMap { try? JSONDecoder().decode(SavedCoachReview.self, from: $0) }
         }
         .sheet(item: $request) { item in
-            CoachRequestSheet(title: "Weekly review", prompt: item.prompt) { data in
-                let review = try CoachReview.accept(data, digest: item.digest)
-                let result = SavedCoachReview(written: .now, review: review, facts: item.digest.facts)
+            CoachRequestSheet(title: "Weekly review", build: {
+                let built = context.coachDigest(weeks: 8, week: week)
+                digest = built
+                return try CoachPrompts.review(built)
+            }) { data in
+                guard let digest else { throw MealEstimateError.unreadableResponse }
+                let review = try CoachReview.accept(data, digest: digest)
+                let result = SavedCoachReview(written: .now, review: review, facts: digest.facts)
                 AppStore.defaults.set(try JSONEncoder().encode(result), forKey: SavedCoachReview.key(weekStarting: weekStart))
                 saved = result
                 Haptics.tap()
@@ -81,16 +89,15 @@ struct CoachWeeklyReviewCard: View {
     }
 
     private func prepare() {
-        do {
-            let digest = context.coachDigest(weeks: 8)
-            request = try DigestRequest(prompt: CoachPrompts.review(digest), digest: digest)
-            error = nil
-        } catch { self.error = "The training summary couldn’t be prepared. Try again." }
+        error = nil
+        request = DigestRequest()
     }
 }
 
 struct CoachQuestionCard: View {
     @Environment(\.modelContext) private var context
+    let week: CoachWeek
+    @State private var digest: CoachDigest?
     @State private var question = ""
     @State private var request: DigestRequest?
     @State private var lastQuestion = ""
@@ -103,9 +110,10 @@ struct CoachQuestionCard: View {
             SectionHeader("Ask about your training")
             TextField("Ask about your training", text: $question, axis: .vertical)
                 .lineLimit(1...5).textFieldStyle(.roundedBorder).focused($focused)
+                .submitLabel(.send).onSubmit(prepare)
             Button("Ask", action: prepare)
                 .frame(minWidth: 44, minHeight: 44)
-                .disabled(question.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                .disabled(isEmpty)
             if let reply {
                 Divider()
                 Text(lastQuestion).font(.headline)
@@ -117,16 +125,32 @@ struct CoachQuestionCard: View {
             if let error { Text(error).font(.footnote).foregroundStyle(.inkSecondary) }
         }
         .card()
+        // The Ask row sits under a multi-line field and the keyboard covers it, so the keyboard
+        // carries its own send button.
+        .toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("Ask", action: prepare).disabled(isEmpty)
+            }
+        }
         .sheet(item: $request) { item in
-            CoachRequestSheet(title: "Training question", prompt: item.prompt) { data in
-                reply = try CoachQuestion.accept(data, digest: item.digest)
+            CoachRequestSheet(title: "Training question", build: {
+                let built = context.coachDigest(weeks: 8, week: week)
+                digest = built
+                return try CoachPrompts.question(item.question ?? "", digest: built)
+            }) { data in
+                guard let digest else { throw MealEstimateError.unreadableResponse }
+                reply = try CoachQuestion.accept(data, digest: digest)
                 lastQuestion = item.question ?? ""
                 question = ""
             }
         }
     }
 
+    private var isEmpty: Bool { question.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+
     private func prepare() {
+        guard !isEmpty else { return }
         focused = false
         error = nil
         let text = question.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -136,9 +160,6 @@ struct CoachQuestionCard: View {
             question = ""
             return
         }
-        do {
-            let digest = context.coachDigest(weeks: 8)
-            request = try DigestRequest(prompt: CoachPrompts.question(text, digest: digest), digest: digest, question: text)
-        } catch { self.error = "The training summary couldn’t be prepared. Try again." }
+        request = DigestRequest(question: text)
     }
 }

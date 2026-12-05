@@ -8,8 +8,11 @@ nonisolated struct StructuredPrompt: Sendable, Identifiable {
     var jpeg: Data?
     let name: String
     let schema: Data
+    /// Plain-language lines saying what the request contains, shown above the raw data.
+    let summary: [String]
 
-    init(instructions: String, text: String, jpeg: Data? = nil, name: String, schema: [String: Any]) throws {
+    init(instructions: String, text: String, jpeg: Data? = nil, name: String, summary: [String] = [], schema: [String: Any]) throws {
+        self.summary = summary
         self.instructions = instructions
         self.text = text
         self.jpeg = jpeg

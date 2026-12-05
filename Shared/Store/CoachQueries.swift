@@ -226,10 +226,11 @@ nonisolated struct CoachDigest: Codable, Sendable {
 
 extension ModelContext {
     /// The digest for the last `weeks` weeks, ending with the week containing `day`.
-    func coachDigest(weeks count: Int = 8, containing day: Date = .now) -> CoachDigest {
+    /// Pass `week` when the caller already holds `coachWeek(containing: day)`, so it is not rebuilt.
+    func coachDigest(weeks count: Int = 8, containing day: Date = .now, week prepared: CoachWeek? = nil) -> CoachDigest {
         let dateText = Date.ISO8601FormatStyle().year().month().day()
         func round1(_ value: Double) -> Double { (value * 10).rounded() / 10 }
-        let week = coachWeek(containing: day)
+        let week = prepared ?? coachWeek(containing: day)
         let profile = profile()
         let trend = weightTrend()
         let kcalFloor = profile.kcalTarget * 0.5
