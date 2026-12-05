@@ -6,34 +6,42 @@ struct CoachRequestSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Query private var profiles: [Profile]
     let title: String
-    let prompt: StructuredPrompt
+    /// Builds the request. The coach cards pass a builder so the sheet appears at once and the
+    /// summary is only worked out when there is a key to send it with.
+    private let build: () throws -> StructuredPrompt
     let accept: (Data) throws -> Void
-    @State private var expanded = true
+    @State private var prompt: StructuredPrompt?
+    @State private var expanded = false
     @State private var settings = false
     @State private var hasKey = false
+    /// False until the first key check, so a key holder never sees the set-up prompt flash.
+    @State private var checked = false
     @State private var error: String?
     @State private var operation: Task<Void, Never>?
     private var provider: AIProvider { profiles.first?.aiProvider ?? .openAI }
+
+    init(title: String, prompt: StructuredPrompt, accept: @escaping (Data) throws -> Void) {
+        self.title = title
+        self.build = { prompt }
+        self.accept = accept
+        _prompt = State(initialValue: prompt)
+    }
+
+    init(title: String, build: @escaping () throws -> StructuredPrompt, accept: @escaping (Data) throws -> Void) {
+        self.title = title
+        self.build = build
+        self.accept = accept
+    }
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Space.m) {
-                    if !hasKey {
-                        Text("Add your \(provider.title) API key to use this feature.").foregroundStyle(.inkSecondary)
-                        Button("Add your key") { settings = true }.buttonStyle(.primary)
+                    if checked && !hasKey {
+                        Text("Add your \(provider.title) API key to use this feature. Nothing is sent until you add one and tap Send.")
+                            .foregroundStyle(.inkSecondary)
                     }
-                    DisclosureGroup("What is sent", isExpanded: $expanded) {
-                        VStack(alignment: .leading, spacing: Space.s) {
-                            if let jpeg = prompt.jpeg { WorkoutNotesPhoto(jpeg: jpeg) }
-                            Text(verbatim: prompt.disclosure)
-                                .font(.footnote.monospaced()).foregroundStyle(.inkSecondary)
-                                .textSelection(.enabled)
-                        }
-                        .padding(.top, Space.xs)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    .card()
+                    if let prompt { disclosure(prompt) }
                 }
                 .screenPadding().padding(.vertical, Space.m)
             }
@@ -48,8 +56,15 @@ struct CoachRequestSheet: View {
                     }
                     if operation != nil {
                         ProgressView("Waiting for \(provider.title)…").frame(maxWidth: .infinity, minHeight: 44)
-                    } else if hasKey {
+                    } else if !checked {
+                        ProgressView().frame(maxWidth: .infinity, minHeight: 44)
+                    } else if !hasKey {
+                        // The call to action lives in the bar so the bar is never an empty frosted strip.
+                        Button("Add your key") { settings = true }.buttonStyle(.primary)
+                    } else if prompt != nil {
                         Button("Send to \(provider.title)", action: send).buttonStyle(.primary)
+                    } else if error == nil {
+                        ProgressView("Preparing your summary…").frame(maxWidth: .infinity, minHeight: 44)
                     }
                 }
                 .screenPadding().padding(.vertical, Space.xs).background(.bar)
@@ -67,11 +82,47 @@ struct CoachRequestSheet: View {
                 }
             }
             .task(id: provider) { checkKey() }
+            .task(id: hasKey) { await buildIfNeeded() }
         }
         .onDisappear { operation?.cancel() }
     }
 
+    /// Without a key there is nothing to send, so the summary is not built at all. The short wait lets
+    /// the sheet draw first, so the tap that opened it never feels stuck.
+    private func buildIfNeeded() async {
+        guard hasKey, prompt == nil else { return }
+        try? await Task.sleep(for: .milliseconds(120))
+        guard !Task.isCancelled else { return }
+        do { prompt = try build() } catch { self.error = "The training summary couldn’t be prepared. Try again." }
+    }
+
+    private func disclosure(_ prompt: StructuredPrompt) -> some View {
+        VStack(alignment: .leading, spacing: Space.s) {
+            Text("What is sent").font(.sectionTitle)
+            ForEach(prompt.summary, id: \.self) { line in
+                Text(line).font(.subheadline).foregroundStyle(.ink)
+            }
+            if let jpeg = prompt.jpeg { WorkoutNotesPhoto(jpeg: jpeg) }
+            DisclosureGroup("Show the exact data", isExpanded: $expanded) {
+                VStack(alignment: .leading, spacing: Space.s) {
+                    ScrollView(.horizontal) {
+                        Text(verbatim: prompt.disclosure)
+                            .font(.footnote.monospaced()).foregroundStyle(.inkSecondary)
+                            .fixedSize(horizontal: true, vertical: false)
+                            .textSelection(.enabled)
+                    }
+                }
+                .padding(.top, Space.xs)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .frame(minHeight: 44)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card()
+    }
+
     private func checkKey() {
+        defer { checked = true }
         do {
             hasKey = try KeychainStore.contains(provider)
             error = nil
@@ -82,7 +133,7 @@ struct CoachRequestSheet: View {
     }
 
     private func send() {
-        guard operation == nil else { return }
+        guard operation == nil, let prompt else { return }
         error = nil
         operation = Task {
             defer { operation = nil }

@@ -86,9 +86,9 @@ struct CoachView: View {
                 VStack(alignment: .leading, spacing: Space.m) {
                     notes(week.notes)
                     CoachMuscleCard(muscles: week.input.muscles)
-                    lifts(week)
-                    CoachWeeklyReviewCard(weekStart: weekStart).id(weekStart)
-                    CoachQuestionCard()
+                    CoachLiftsCard(week: week)
+                    CoachWeeklyReviewCard(weekStart: weekStart, week: week).id(weekStart)
+                    CoachQuestionCard(week: week)
                     Text("These suggestions are general information from your own logs. For medical or professional advice, speak to a qualified professional.")
                         .font(.footnote).foregroundStyle(.inkSecondary)
                 }
@@ -137,14 +137,57 @@ struct CoachView: View {
         case .consistency: "checkmark.seal"
         }
     }
+}
 
-    private func lifts(_ week: CoachWeek) -> some View {
+private struct CoachLiftsCard: View {
+    let week: CoachWeek
+    @State private var showAll = false
+    private static let previewRows = 6
+    private typealias Row = (exercise: Exercise, outlook: CoachOutlook)
+
+    var body: some View {
+        let groups = CoachLiftGroups(week.outlooks) { $0.outlook.trend.state }
         VStack(alignment: .leading, spacing: Space.s) {
-            SectionHeader("Lifts")
+            SectionHeader("Lifts", subtitle: groups.count > 0 ? summary(groups) : nil)
             if week.outlooks.isEmpty {
                 Text("Log working sets for a lift to see its trend and next target.").font(.subheadline).foregroundStyle(.inkSecondary)
             }
-            ForEach(week.outlooks, id: \.exercise.slug) { exercise, outlook in
+            let shown = showAll ? groups : groups.collapsed(limit: Self.previewRows)
+            group("Worth a look", shown.needsLook)
+            group("Progressing", shown.progressing)
+            group("Steady and new", shown.calm)
+            if groups.count > groups.collapsed(limit: Self.previewRows).count {
+                Divider()
+                Button {
+                    withAnimation(.snappy) { showAll.toggle() }
+                } label: {
+                    HStack {
+                        Text(showAll ? "Show fewer lifts" : "Show all \(groups.count) lifts")
+                            .font(.subheadline.weight(.medium)).foregroundStyle(.brand)
+                        Spacer()
+                        Image(systemName: "chevron.down").font(.caption).foregroundStyle(.inkTertiary)
+                            .rotationEffect(.degrees(showAll ? 180 : 0)).accessibilityHidden(true)
+                    }
+                    .frame(minHeight: 44).contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint(showAll ? "Shows only the first few lifts" : "\(groups.count - shown.count) more lifts are hidden")
+            }
+        }
+        .card()
+    }
+
+    private func summary(_ groups: CoachLiftGroups<Row>) -> String {
+        groups.needsLook.isEmpty
+            ? "\(groups.count) trained in the last four weeks"
+            : "\(groups.needsLook.count) worth a look, \(groups.count) in all"
+    }
+
+    @ViewBuilder private func group(_ title: String, _ rows: [Row]) -> some View {
+        if !rows.isEmpty {
+            Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(.inkSecondary).padding(.top, Space.xxs)
+                .accessibilityAddTraits(.isHeader)
+            ForEach(rows, id: \.exercise.slug) { exercise, outlook in
                 Divider()
                 // A value link: the Train stack that hosts the coach registers the exercise destination.
                 NavigationLink(value: exercise) {
@@ -165,7 +208,6 @@ struct CoachView: View {
                 .buttonStyle(.plain).accessibilityElement(children: .combine)
             }
         }
-        .card()
     }
 }
 
@@ -180,18 +222,22 @@ private struct CoachMuscleCard: View {
             SectionHeader("Sets per muscle")
             ForEach(muscles) { load in
                 let value = "\(TrainFormat.number(load.sets)) \(load.sets == 1 ? "set" : "sets")"
-                VStack(alignment: .leading, spacing: Space.xxs) {
-                    HStack {
-                        Text(load.muscle.title).font(.subheadline)
+                VStack(alignment: .leading, spacing: Space.xs) {
+                    HStack(alignment: .firstTextBaseline) {
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text(load.muscle.title).font(.subheadline)
+                            Text(load.band.label).font(.footnote).foregroundStyle(.inkSecondary)
+                        }
                         Spacer()
                         Text(value).font(.metricCaption).contentTransition(.numericText())
                     }
                     ProgressBar(progress: load.sets / scale, color: .brand.opacity(load.band == .low ? 0.55 : 1))
                         .overlay {
+                            // Ticks poke out above and below the bar so they read against both the fill and the track.
                             GeometryReader { geometry in
                                 ForEach([rules.lowSets, rules.productiveSets, rules.highSets], id: \.self) { mark in
-                                    Rectangle().fill(.hairline).frame(width: 1)
-                                        .offset(x: min(geometry.size.width - 1, geometry.size.width * mark / scale))
+                                    Capsule().fill(.inkSecondary).frame(width: 2, height: geometry.size.height + Space.xs)
+                                        .position(x: min(geometry.size.width - 1, geometry.size.width * mark / scale), y: geometry.size.height / 2)
                                 }
                             }
                         }
@@ -201,7 +247,7 @@ private struct CoachMuscleCard: View {
                 .accessibilityLabel(load.muscle.title)
                 .accessibilityValue("\(value), \(load.band.label)")
             }
-            Text("Guides at 4, 10 and 20 sets. Around 10 or more hard sets a week per muscle is where growth tends to be better. A few are enough to maintain. Indirect work counts half.")
+            Text("Marks at \(Int(rules.lowSets)), \(Int(rules.productiveSets)) and \(Int(rules.highSets)) sets. Around \(Int(rules.productiveSets)) or more hard sets a week per muscle is where growth tends to be better. A few are enough to maintain. Indirect work counts half.")
                 .font(.footnote).foregroundStyle(.inkSecondary)
         }
         .card()
