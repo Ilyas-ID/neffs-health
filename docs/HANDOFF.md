@@ -56,4 +56,5 @@ Both targets ship a `PrivacyInfo.xcprivacy`: no tracking, no data collected, and
 1. Install build 1 from TestFlight and try the app on a phone, starting with the list under "Not seen on screen".
 2. The owner's typeface, theme and layout choice, then remove the unused fonts.
 3. The open review items listed under Status in `docs/review/round1.md`.
-4. Phase 2: health and diabetes.
+4. Before external testers or App Review (not needed for internal TestFlight): publish a privacy policy and link it from Settings > About and from App Store Connect (Guideline 5.1.1(i)). It should say that data stays on the phone, that AI requests go to OpenAI or Anthropic with the user's own key only when they tap Send, that barcodes and searches go to Open Food Facts, and that Settings can export or delete everything. The App Store privacy label also needs answering.
+5. Phase 2: health and diabetes.
