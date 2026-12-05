@@ -4,6 +4,8 @@ import SwiftUI
 /// A swipeable strip of weeks. Each day shows how far through the calorie target it got and
 /// whether a training session was logged.
 struct WeekStrip: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @ScaledMetric(relativeTo: .caption2) private var stripHeight = 76.0
     @Binding var selection: Date
     @State private var visibleWeek: Date?
 
@@ -18,6 +20,41 @@ struct WeekStrip: View {
     }
 
     var body: some View {
+        if typeSize.isAccessibilitySize {
+            let week = weekStart(of: selection)
+            VStack(spacing: Space.xs) {
+                HStack {
+                    weekButton(offset: -7, symbol: "chevron.left", label: "Previous week", enabled: week != weeks.first)
+                    Spacer(minLength: Space.xxs)
+                    Text(week.formatted(.dateTime.day().month(.abbreviated)))
+                        .font(.metricCaption)
+                        .accessibilityLabel("Week beginning \(week.formatted(.dateTime.day().month(.wide)))")
+                    Spacer(minLength: Space.xxs)
+                    weekButton(offset: 7, symbol: "chevron.right", label: "Next week", enabled: week != weeks.last)
+                }
+                .screenPadding()
+                ScrollViewReader { proxy in
+                    ScrollView(.horizontal) {
+                        WeekRow(weekStart: week, selection: $selection)
+                    }
+                    .scrollIndicators(.hidden)
+                    .onChange(of: selection, initial: true) { _, date in proxy.scrollTo(date.dayStart, anchor: .center) }
+                }
+            }
+        } else {
+            pagedWeeks
+        }
+    }
+
+    private func weekButton(offset: Int, symbol: String, label: String, enabled: Bool) -> some View {
+        Button { selection = selection.addingDays(offset) } label: {
+            Image(systemName: symbol).frame(width: 44, height: 44)
+        }
+        .accessibilityLabel(label)
+        .disabled(!enabled)
+    }
+
+    private var pagedWeeks: some View {
         ScrollView(.horizontal) {
             LazyHStack(spacing: 0) {
                 ForEach(weeks, id: \.self) { week in
@@ -31,7 +68,7 @@ struct WeekStrip: View {
         .scrollTargetBehavior(.paging)
         .scrollIndicators(.hidden)
         .scrollPosition(id: $visibleWeek)
-        .frame(height: 76)
+        .frame(height: stripHeight)
         .onAppear { visibleWeek = weekStart(of: selection) }
         .onChange(of: selection) { _, newValue in
             let week = weekStart(of: newValue)
@@ -78,6 +115,7 @@ private struct WeekRow: View {
                     withAnimation(.snappy) { selection = date }
                 }
                 .frame(maxWidth: .infinity)
+                .id(date)
             }
         }
         .padding(.horizontal, Space.screen - 6)
@@ -85,6 +123,8 @@ private struct WeekRow: View {
 }
 
 private struct DayCell: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @ScaledMetric(relativeTo: .subheadline) private var scaledRing = 40.0
     var date: Date
     var progress: Double
     var trained: Bool
@@ -106,20 +146,22 @@ private struct DayCell: View {
                         ProgressRing(progress: min(progress, 1), color: .brand, lineWidth: 3)
                     }
                     Text(date.formatted(.dateTime.day()))
-                        .font(.system(.subheadline, design: .rounded, weight: .semibold))
+                        .font(.metricCaption.weight(.semibold))
                         .foregroundStyle(isSelected ? Color.onBrand : (isFuture ? Color.inkTertiary : Color.ink))
                 }
-                .frame(width: 40, height: 40)
+                .frame(width: typeSize.isAccessibilitySize ? scaledRing : 40,
+                       height: typeSize.isAccessibilitySize ? scaledRing : 40)
                 Circle()
                     .fill(trained ? Color.brand : Color.clear)
                     .frame(width: 5, height: 5)
             }
+            .frame(minWidth: 44)
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .sensoryFeedback(.selection, trigger: isSelected)
+        .sensoryFeedback(.selection, trigger: isSelected) { _, selected in selected }
         .accessibilityLabel(date.formatted(.dateTime.weekday(.wide).day().month(.wide)))
-        .accessibilityValue(trained ? "Trained" : "")
+        .accessibilityValue("\(min(1, progress).formatted(.percent)) of calorie target\(trained ? ", trained" : "")")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }

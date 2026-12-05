@@ -1,65 +1,42 @@
-import SwiftData
 import SwiftUI
 
 /// Training for the selected day: a one-tap check-in, the week's tally, and a way into a full session.
 struct TrainingCard: View {
     @Environment(AppRouter.self) private var router
-    @Environment(\.modelContext) private var context
 
-    let day: Date
-    @Query private var weekWorkouts: [Workout]
-    @Query private var profiles: [Profile]
-    private let weekDays: [Date]
-
-    init(day: Date) {
-        self.day = day
-        let calendar = Calendar.current
-        let start = calendar.dateInterval(of: .weekOfYear, for: day)?.start ?? day.dayStart
-        let end = start.addingDays(6)
-        weekDays = (0..<7).map { start.addingDays($0) }
-        _weekWorkouts = Query(filter: #Predicate<Workout> { $0.day >= start && $0.day <= end }, sort: \.startedAt)
-    }
-
-    private var todays: [Workout] { weekWorkouts.filter { $0.day == day.dayStart } }
-    private var sessions: Int { weekWorkouts.filter { $0.kind.countsAsTraining }.count }
-    private var target: Int { profiles.first?.weeklyWorkoutTarget ?? 3 }
-    private var trainedToday: Bool { todays.contains { $0.kind.countsAsTraining } }
+    @Environment(\.dynamicTypeSize) private var typeSize
+    let week: TodayTrainingWeek
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.m) {
-            HStack(alignment: .top) {
+            let layout = typeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.s))
+                : AnyLayout(HStackLayout(alignment: .top))
+            layout {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Training")
                         .font(.sectionTitle)
                         .foregroundStyle(.ink)
-                    Text(sessions > target
-                         ? "\(sessions) sessions this week, target met"
-                         : "\(sessions) of \(target) sessions this week")
+                    Text(week.sessions > week.target
+                         ? "\(week.sessions) sessions this week, target met"
+                         : "\(week.sessions) of \(week.target) sessions this week")
                         .font(.subheadline)
                         .foregroundStyle(.inkSecondary)
-                        .contentTransition(.numericText(value: Double(sessions)))
+                        .contentTransition(.numericText(value: Double(week.sessions)))
                 }
-                Spacer()
-                weekDots
+                if !typeSize.isAccessibilitySize { Spacer() }
+                TodayWeekDots(week: week)
             }
 
-            if todays.isEmpty {
+            if week.todays.isEmpty {
                 HStack(spacing: Space.s) {
-                    Button {
-                        withAnimation(.snappy) { _ = context.checkIn(.gym, day: day) }
-                        Haptics.success()
-                    } label: {
+                    TodayCheckInButton(day: week.day, kind: .gym) {
                         Label("I went to the gym", systemImage: "checkmark")
                     }
                     .buttonStyle(.primary)
 
                     Menu {
-                        ForEach(WorkoutKind.allCases.filter { $0 != .gym }) { kind in
-                            Button(kind.title, systemImage: kind.symbol) {
-                                withAnimation(.snappy) { _ = context.checkIn(kind, day: day) }
-                                Haptics.success()
-                            }
-                        }
+                        TodayActivityChoices(day: week.day, includesGym: false)
                     } label: {
                         Image(systemName: "ellipsis")
                             .font(.headline)
@@ -76,16 +53,13 @@ struct TrainingCard: View {
                         .font(.subheadline.weight(.medium))
                 }
             } else {
-                ForEach(todays) { workout in
+                ForEach(week.todays) { workout in
                     WorkoutSummaryRow(workout: workout)
                         .contextMenu {
-                            Button("Remove", systemImage: "trash", role: .destructive) {
-                                withAnimation(.snappy) { context.delete(workout) }
-                                context.saveQuietly()
-                            }
+                            TodayRemoveWorkoutButton(workout: workout)
                         }
                 }
-                if todays.allSatisfy({ !$0.isDetailed }) {
+                if week.todays.allSatisfy({ !$0.isDetailed }) {
                     Button {
                         router.tab = .train
                     } label: {
@@ -97,24 +71,35 @@ struct TrainingCard: View {
         }
         .card()
     }
+}
 
-    /// Seven dots, Monday to Sunday: filled when a session was logged that day.
-    private var weekDots: some View {
+struct TodayWeekDots: View {
+    let week: TodayTrainingWeek
+
+    var body: some View {
         HStack(spacing: 6) {
-            ForEach(weekDays, id: \.self) { date in
-                let trained = weekWorkouts.contains { $0.day == date && $0.kind.countsAsTraining }
+            ForEach(0..<7) { offset in
+                let date = week.start.addingDays(offset)
+                let trained = week.workouts.contains { $0.day == date && $0.kind.countsAsTraining }
                 Circle()
                     .fill(trained ? Color.brand : Color.sunken)
                     .frame(width: 10, height: 10)
                     .overlay {
-                        if date == day.dayStart {
+                        if date == week.day.dayStart {
                             Circle().strokeBorder(Color.brand.opacity(0.5), lineWidth: 1.5).padding(-3.5)
                         }
                     }
             }
         }
         .padding(.top, 6)
-        .accessibilityHidden(true)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Training days")
+        .accessibilityValue(trainedDays)
+    }
+
+    private var trainedDays: String {
+        let dates = Set(week.workouts.filter { $0.kind.countsAsTraining }.map(\.day)).sorted()
+        return dates.isEmpty ? "None this week" : dates.map { $0.formatted(.dateTime.weekday(.wide)) }.joined(separator: ", ")
     }
 }
 
@@ -125,7 +110,7 @@ struct WorkoutSummaryRow: View {
 
     var body: some View {
         Button {
-            if workout.isDetailed { router.activeWorkout = workout } else { router.tab = .train }
+            if workout.isDetailed || workout.isInProgress { router.activeWorkout = workout } else { router.tab = .train }
         } label: {
             HStack(spacing: Space.s) {
                 Image(systemName: workout.kind.symbol)

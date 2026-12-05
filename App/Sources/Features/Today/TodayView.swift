@@ -6,34 +6,43 @@ struct TodayView: View {
     @Environment(AppRouter.self) private var router
     @Environment(\.modelContext) private var context
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @AppStorage("todayLayout", store: AppStore.defaults) private var storedLayout = TodayLayout.classic
+
+    private var layout: TodayLayout {
+        #if DEBUG
+        if let raw = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)["todayLayout"] as? String,
+           let override = TodayLayout(rawValue: raw) { return override }
+        #endif
+        return storedLayout
+    }
+
     var body: some View {
-        @Bindable var router = router
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: Space.l) {
-                    WeekStrip(selection: $router.day)
-                    TodayDayContent(day: router.day)
-                        .screenPadding()
-                }
-                .padding(.bottom, 96)
-            }
-            .screenBackground()
-            .navigationTitle(title)
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    if !router.day.isToday {
-                        Button("Today") {
-                            withAnimation(.snappy) { router.day = Date.now.dayStart }
+            TodayDayContent(day: router.day, layout: layout)
+                .screenBackground()
+                .navigationTitle(title)
+                .toolbar {
+                    ToolbarItem(placement: .topBarLeading) {
+                        if !router.day.isToday {
+                            Button("Today") {
+                                withAnimation(.snappy) { router.day = Date.now.dayStart }
+                            }
+                        }
+                    }
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button("Settings", systemImage: "person.crop.circle") {
+                            router.present(.settings)
                         }
                     }
                 }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Settings", systemImage: "person.crop.circle") {
-                        router.present(.settings)
+                .overlay(alignment: .bottomTrailing) { addButton }
+                .transaction { transaction in
+                    if reduceMotion {
+                        transaction.animation = nil
+                        transaction.disablesAnimations = true
                     }
                 }
-            }
-            .overlay(alignment: .bottomTrailing) { addButton }
         }
     }
 
@@ -87,17 +96,30 @@ struct TodayView: View {
 /// Everything for one day. Split out so its queries can be filtered to that day.
 private struct TodayDayContent: View {
     @Environment(AppRouter.self) private var router
-    @Environment(\.modelContext) private var context
 
     let day: Date
+    let layout: TodayLayout
     @Query private var logs: [FoodLog]
     @Query private var planned: [PlannedMeal]
     @Query private var records: [DayRecord]
     @Query private var profiles: [Profile]
 
-    init(day: Date) {
+    @Query private var workouts: [Workout]
+    @Query private var weights: [WeightEntry]
+    private let weekStart: Date
+
+    init(day: Date, layout: TodayLayout) {
+        self.layout = layout
         self.day = day
         let start = day.dayStart
+        let weekStart = Calendar.current.dateInterval(of: .weekOfYear, for: start)?.start ?? start
+        self.weekStart = weekStart
+        let weekEnd = weekStart.addingDays(6)
+        _workouts = Query(filter: #Predicate<Workout> { $0.day >= weekStart && $0.day <= weekEnd }, sort: \.startedAt)
+        var readings = FetchDescriptor<WeightEntry>(predicate: #Predicate { $0.day <= start },
+                                                   sortBy: [SortDescriptor(\.day, order: .reverse)])
+        readings.fetchLimit = 45
+        _weights = Query(readings)
         _logs = Query(filter: #Predicate<FoodLog> { $0.day == start }, sort: \.loggedAt)
         _planned = Query(filter: #Predicate<PlannedMeal> { $0.day == start }, sort: \.order)
         _records = Query(filter: #Predicate<DayRecord> { $0.day == start })
@@ -114,6 +136,9 @@ private struct TodayDayContent: View {
             return planned.isEmpty ? "Nothing planned yet." : "\(planned.count) \(planned.count == 1 ? "meal" : "meals") planned."
         }
         if logs.isEmpty {
+            if summary.waterMl > 0 || summary.weight != nil || !summary.workouts.isEmpty {
+                return "No food logged yet."
+            }
             return day.isToday ? "A fresh day. Log your first meal when you are ready." : "Nothing was logged this day."
         }
         if kcalLeft < -50 {
@@ -125,42 +150,96 @@ private struct TodayDayContent: View {
         return "\(Format.kcal(max(0, kcalLeft))) kcal and \(Format.grams(proteinLeft)) g of protein to go."
     }
 
+    private var training: TodayTrainingWeek {
+        TodayTrainingWeek(day: day, start: weekStart, workouts: workouts, target: profiles.first?.weeklyWorkoutTarget ?? 3)
+    }
+
+    private var summary: DaySummary {
+        DaySummary(day: day.dayStart, logs: logs, workouts: training.todays,
+                   weight: weights.first(where: { $0.day == day.dayStart }),
+                   record: records.first, targets: targets, waterTargetMl: profiles.first?.waterTargetMl ?? 2500)
+    }
+
+    private var unit: WeightUnit { profiles.first?.bodyWeightUnit ?? .kg }
+    private var trend: [WeightTrend.Point] {
+        WeightTrend.points(from: weights.map { (day: $0.day, kg: $0.kg) })
+    }
+    private var pending: [PlannedMeal] { planned.filter { !$0.isEaten && $0.meal != nil } }
+
+    private var weekStrip: some View {
+        @Bindable var router = router
+        return WeekStrip(selection: $router.day)
+    }
+
+    private var sentence: some View {
+        Text(summaryLine)
+            .font(.title3.weight(.medium))
+            .foregroundStyle(.ink)
+            .fixedSize(horizontal: false, vertical: true)
+            .contentTransition(.opacity)
+            .animation(.smooth, value: summaryLine)
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: Space.l) {
-            Text(summaryLine)
-                .font(.title3.weight(.medium))
-                .foregroundStyle(.ink)
-                .fixedSize(horizontal: false, vertical: true)
-                .contentTransition(.opacity)
-                .animation(.smooth, value: summaryLine)
+        if layout == .timeline {
+            TimelineView(.everyMinute) { tick in
+                List {
+                    Group {
+                        weekStrip
+                        VStack(alignment: .leading, spacing: Space.l) {
+                            sentence
+                            TimelineMetrics(summary: summary)
+                            TodayTimelineHeader(day: day, hasGym: summary.wentToGym)
+                        }
+                        .screenPadding()
+                        .padding(.top, Space.l)
 
-            EnergyCard(eaten: eaten, targets: targets)
-
-            VStack(alignment: .leading, spacing: Space.s) {
-                SectionHeader("Meals") {
-                    Button("Plan") { router.tab = .meals }
+                        TodayTimelineRows(summary: summary, planned: pending, unit: unit, now: tick.date)
+                        DailyInsightCard(day: day).screenPadding().padding(.vertical, Space.l)
+                    }
+                    .listRowInsets(EdgeInsets())
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.canvas)
                 }
-                ForEach(MealSlot.allCases) { slot in
-                    MealSlotCard(
-                        day: day,
-                        slot: slot,
-                        logs: logs.filter { $0.slot == slot },
-                        planned: planned.filter { $0.slot == slot && !$0.isEaten }
-                    )
-                }
+                .listStyle(.plain)
+                .environment(\.defaultMinListRowHeight, 0)
+                .listRowSpacing(0)
+                .scrollContentBackground(.hidden)
+                .contentMargins(.bottom, 96, for: .scrollContent)
             }
-
-            TrainingCard(day: day)
-
-            BodyCard(
-                day: day,
-                waterMl: records.first?.waterMl ?? 0,
-                waterTargetMl: profiles.first?.waterTargetMl ?? 2500,
-                unit: profiles.first?.bodyWeightUnit ?? .kg
-            )
-
-            DailyInsightCard(day: day)
+        } else {
+            ScrollView {
+                VStack(alignment: .leading, spacing: Space.l) {
+                    weekStrip
+                    VStack(alignment: .leading, spacing: Space.l) {
+                        sentence
+                        switch layout {
+                        case .classic: classic
+                        case .tiles:
+                            TodayTiles(summary: summary, planned: pending, training: training, trend: trend, unit: unit)
+                        case .focus:
+                            TodayFocus(summary: summary, planned: pending, training: training, trend: trend, unit: unit)
+                        case .timeline: EmptyView()
+                        }
+                        DailyInsightCard(day: day)
+                    }
+                    .screenPadding()
+                }
+                .padding(.bottom, 96)
+            }
         }
+    }
+
+    @ViewBuilder private var classic: some View {
+        EnergyCard(eaten: eaten, targets: targets)
+        VStack(alignment: .leading, spacing: Space.s) {
+            TodayMealsHeader()
+            ForEach(MealSlot.allCases) { slot in
+                MealSlotCard(day: day, slot: slot, logs: summary.logs(in: slot), planned: pending.filter { $0.slot == slot })
+            }
+        }
+        TrainingCard(week: training)
+        BodyCard(day: day, waterMl: summary.waterMl, waterTargetMl: summary.waterTargetMl, unit: unit, trend: trend)
     }
 }
 

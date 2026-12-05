@@ -1,22 +1,16 @@
 import Charts
-import SwiftData
 import SwiftUI
 
 /// Body weight (with its recent trend) and water for the day.
 struct BodyCard: View {
     @Environment(AppRouter.self) private var router
-    @Environment(\.modelContext) private var context
 
+    @Environment(\.dynamicTypeSize) private var typeSize
     var day: Date
     var waterMl: Int
     var waterTargetMl: Int
     var unit: WeightUnit
-
-    @Query(sort: \WeightEntry.day) private var entries: [WeightEntry]
-
-    private var trend: [WeightTrend.Point] {
-        WeightTrend.points(from: entries.suffix(45).map { (day: $0.day, kg: $0.kg) })
-    }
+    var trend: [WeightTrend.Point]
 
     var body: some View {
         VStack(spacing: Space.s) {
@@ -29,7 +23,10 @@ struct BodyCard: View {
         Button {
             router.present(.weight(day: day))
         } label: {
-            HStack(alignment: .center, spacing: Space.m) {
+            let layout = typeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.s))
+                : AnyLayout(HStackLayout(spacing: Space.m))
+            layout {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Weight")
                         .font(.label)
@@ -51,9 +48,9 @@ struct BodyCard: View {
                             .foregroundStyle(.inkSecondary)
                     }
                 }
-                Spacer(minLength: 0)
+                if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
                 if trend.count >= 3 {
-                    sparkline
+                    TodaySparkline(trend: trend, unit: unit)
                         .frame(width: 112, height: 52)
                 } else {
                     Image(systemName: "plus")
@@ -77,7 +74,47 @@ struct BodyCard: View {
         return "Trend · \(rate > 0 ? "up" : "down") \(amount) kg a week"
     }
 
-    private var sparkline: some View {
+    private var water: some View {
+        HStack(spacing: Space.m) {
+            VStack(alignment: .leading, spacing: 6) {
+                let layout = typeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.xxs))
+                    : AnyLayout(HStackLayout(alignment: .firstTextBaseline))
+                layout {
+                    Text("Water")
+                        .font(.label)
+                        .foregroundStyle(.inkSecondary)
+                    if !typeSize.isAccessibilitySize { Spacer() }
+                    Text(Format.water(ml: waterMl))
+                        .font(.metricSmall)
+                        .foregroundStyle(.ink)
+                        .contentTransition(.numericText(value: Double(waterMl)))
+                    Text("/ \(Format.water(ml: waterTargetMl))")
+                        .font(.footnote)
+                        .foregroundStyle(.inkTertiary)
+                }
+                ProgressBar(progress: waterTargetMl > 0 ? Double(waterMl) / Double(waterTargetMl) : 0, color: .water)
+            }
+            TodayWaterButton(day: day) {
+                Image(systemName: "plus")
+                    .font(.body.weight(.semibold))
+                    .frame(width: 40, height: 40)
+                    .foregroundStyle(Color.water)
+                    .background(Color.water.opacity(0.16), in: .circle)
+                    .frame(minWidth: 44, minHeight: 44)
+            }
+            .contextMenu { TodayWaterOptions(day: day) }
+            .accessibilityLabel("Add 250 millilitres of water")
+        }
+        .card()
+    }
+}
+
+struct TodaySparkline: View {
+    let trend: [WeightTrend.Point]
+    let unit: WeightUnit
+
+    var body: some View {
         let values = trend.map(\.trend)
         let low = (values.min() ?? 0) - 0.3
         let high = (values.max() ?? 1) + 0.3
@@ -94,44 +131,13 @@ struct BodyCard: View {
         .chartYScale(domain: low...high)
         .chartXAxis(.hidden)
         .chartYAxis(.hidden)
-        .accessibilityHidden(true)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Recent weight trend")
+        .accessibilityValue(rangeDescription)
     }
 
-    private var water: some View {
-        HStack(spacing: Space.m) {
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text("Water")
-                        .font(.label)
-                        .foregroundStyle(.inkSecondary)
-                    Spacer()
-                    Text(Format.water(ml: waterMl))
-                        .font(.metricSmall)
-                        .foregroundStyle(.ink)
-                        .contentTransition(.numericText(value: Double(waterMl)))
-                    Text("/ \(Format.water(ml: waterTargetMl))")
-                        .font(.footnote)
-                        .foregroundStyle(.inkTertiary)
-                }
-                ProgressBar(progress: waterTargetMl > 0 ? Double(waterMl) / Double(waterTargetMl) : 0, color: .water)
-            }
-            Button {
-                withAnimation(.snappy) { _ = context.addWater(250, day: day) }
-                Haptics.tap()
-            } label: {
-                Image(systemName: "plus")
-                    .font(.body.weight(.semibold))
-                    .frame(width: 40, height: 40)
-                    .foregroundStyle(Color.water)
-                    .background(Color.water.opacity(0.16), in: .circle)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Add 250 millilitres of water")
-            .contextMenu {
-                Button("Add 500 ml", systemImage: "plus") { context.addWater(500, day: day) }
-                Button("Remove 250 ml", systemImage: "minus") { context.addWater(-250, day: day) }
-            }
-        }
-        .card()
+    private var rangeDescription: String {
+        guard let first = trend.first, let last = trend.last else { return "No readings" }
+        return "From \(Format.bodyWeight(kg: first.trend, unit: unit)) to \(Format.bodyWeight(kg: last.trend, unit: unit))"
     }
 }

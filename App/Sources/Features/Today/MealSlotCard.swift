@@ -3,9 +3,6 @@ import SwiftUI
 
 /// One meal slot on the Today screen: what was eaten, what is planned, and a button to add more.
 struct MealSlotCard: View {
-    @Environment(AppRouter.self) private var router
-    @Environment(\.modelContext) private var context
-
     var day: Date
     var slot: MealSlot
     var logs: [FoodLog]
@@ -17,67 +14,7 @@ struct MealSlotCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Space.s) {
             header
-            ForEach(logs) { log in
-                Button {
-                    router.present(.editLog(log))
-                } label: {
-                    MealRow(
-                        image: MealImage(log: log),
-                        title: log.title,
-                        nutrition: log.nutrition
-                    )
-                }
-                .buttonStyle(.plain)
-                .contextMenu {
-                    Button("Edit", systemImage: "pencil") { router.present(.editLog(log)) }
-                    Button("Delete", systemImage: "trash", role: .destructive) {
-                        withAnimation(.snappy) { context.delete(log) }
-                        context.saveQuietly()
-                    }
-                }
-            }
-            ForEach(planned) { plan in
-                if let meal = plan.meal {
-                    HStack(spacing: Space.s) {
-                        Button {
-                            router.present(.meal(meal, day: day, slot: slot))
-                        } label: {
-                            MealRow(
-                                image: MealImage(meal: meal),
-                                title: meal.name,
-                                nutrition: plan.nutrition,
-                                caption: "Planned",
-                                isPlanned: true
-                            )
-                        }
-                        .buttonStyle(.plain)
-                        Button {
-                            withAnimation(.smooth) { _ = context.markEaten(plan) }
-                            Haptics.success()
-                        } label: {
-                            Text("Log")
-                                .font(.subheadline.weight(.semibold))
-                                .padding(.horizontal, Space.m)
-                                .frame(minHeight: 40)
-                                .foregroundStyle(.brand)
-                                .background(.brandWash, in: .capsule)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Log \(meal.name)")
-                    }
-                    .contextMenu {
-                        Button("Swap", systemImage: "arrow.triangle.2.circlepath") {
-                            context.delete(plan)
-                            context.saveQuietly()
-                            router.present(.planMeal(day: day, slot: slot))
-                        }
-                        Button("Remove from plan", systemImage: "minus.circle", role: .destructive) {
-                            withAnimation(.snappy) { context.delete(plan) }
-                            context.saveQuietly()
-                        }
-                    }
-                }
-            }
+            TodaySlotEntries(logs: logs, planned: planned)
         }
         .card(padding: Space.m)
         .animation(.snappy, value: logs.count)
@@ -106,35 +43,14 @@ struct MealSlotCard: View {
                 }
             }
             Spacer(minLength: Space.xs)
-            Menu {
-                Button("Search food", systemImage: "magnifyingglass") {
-                    router.present(.logFood(day: day, slot: slot))
-                }
-                Button("Snap a meal", systemImage: "camera") {
-                    router.present(.capture(day: day, slot: slot, mode: .camera))
-                }
-                Button("Describe a meal", systemImage: "text.bubble") {
-                    router.present(.capture(day: day, slot: slot, mode: .describe))
-                }
-                Button("Plan a meal", systemImage: "calendar.badge.plus") {
-                    router.present(.planMeal(day: day, slot: slot))
-                }
-            } label: {
-                Image(systemName: "plus")
-                    .font(.body.weight(.semibold))
-                    .frame(width: 40, height: 40)
-                    .foregroundStyle(.brand)
-                    .background(.brandWash, in: .circle)
-            } primaryAction: {
-                router.present(.logFood(day: day, slot: slot))
-            }
-            .accessibilityLabel("Add to \(slot.title)")
+            TodaySlotAddButton(day: day, slot: slot)
         }
     }
 }
 
 /// A meal or logged entry as a row: thumbnail, name, and its nutrition line.
 struct MealRow: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     var image: MealImage
     var title: String
     var nutrition: Nutrition
@@ -158,12 +74,20 @@ struct MealRow: View {
                 Text(title)
                     .font(.body.weight(.medium))
                     .foregroundStyle(.ink)
-                    .lineLimit(2)
+                    .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
                     .multilineTextAlignment(.leading)
-                NutritionLine(nutrition: nutrition)
+                if typeSize.isAccessibilitySize {
+                    Text("\(Format.kcal(nutrition.kcal)) kcal · \(Format.grams(nutrition.protein)) g protein")
+                        .font(.metricCaption)
+                        .foregroundStyle(.inkSecondary)
+                        .contentTransition(.numericText())
+                } else {
+                    NutritionLine(nutrition: nutrition)
+                }
             }
             Spacer(minLength: 0)
         }
         .contentShape(.rect)
+        .accessibilityElement(children: .combine)
     }
 }
