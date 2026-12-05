@@ -24,6 +24,7 @@ targets:
     sources:
       - path: App/Sources
       - path: App/Resources
+      - path: Shared
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID)

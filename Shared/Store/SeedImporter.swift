@@ -1,0 +1,200 @@
+import Foundation
+import SwiftData
+
+/// Loads the bundled foods, meals, exercises and routines into the database.
+///
+/// Runs on first launch and again whenever `seedVersion` is raised. Built-in records are matched by
+/// slug and refreshed in place; anything the user created, favourited or logged is left alone.
+enum SeedImporter {
+    /// Raise this when the bundled JSON changes so existing installs pick up the new data.
+    static let seedVersion = 1
+    private static let versionKey = "seedVersion"
+
+    static func importIfNeeded(into context: ModelContext, bundle: Bundle = .main, force: Bool = false) {
+        let defaults = AppStore.defaults
+        guard force || defaults.integer(forKey: versionKey) < seedVersion else { return }
+        do {
+            let foods = try importFoods(into: context, bundle: bundle)
+            try importMeals(into: context, bundle: bundle, foods: foods)
+            let exercises = try importExercises(into: context, bundle: bundle)
+            try importRoutines(into: context, bundle: bundle, exercises: exercises)
+            try context.save()
+            defaults.set(seedVersion, forKey: versionKey)
+        } catch {
+            print("Seed import failed: \(error)")
+        }
+    }
+
+    // MARK: - JSON shapes
+
+    private struct SeedFood: Decodable {
+        var id: String
+        var name: String
+        var detail: String?
+        var category: String?
+        var per100g: SeedNutrition
+        var portions: [FoodPortion]?
+        var halal: String?
+    }
+
+    private struct SeedNutrition: Decodable {
+        var kcal: Double
+        var protein: Double
+        var carbs: Double
+        var fat: Double
+        var fibre: Double?
+        var sugars: Double?
+        var satFat: Double?
+        var salt: Double?
+
+        var nutrition: Nutrition {
+            Nutrition(kcal: kcal, protein: protein, carbs: carbs, fat: fat, fibre: fibre ?? 0,
+                      sugars: sugars ?? 0, satFat: satFat ?? 0, salt: salt ?? 0)
+        }
+    }
+
+    private struct SeedMeal: Decodable {
+        struct Ingredient: Decodable {
+            var foodId: String
+            var grams: Double
+            var note: String?
+        }
+        var id: String
+        var name: String
+        var subtitle: String?
+        var slots: [String]
+        var tags: [String]?
+        var cuisine: String?
+        var prepMinutes: Int?
+        var ingredients: [Ingredient]
+        var method: [String]?
+    }
+
+    private struct SeedExercise: Decodable {
+        var id: String
+        var name: String
+        var equipment: String?
+        var primary: String?
+        var secondary: [String]?
+        var kind: String?
+        var isCompound: Bool?
+    }
+
+    private struct SeedRoutine: Decodable {
+        struct Item: Decodable {
+            var exerciseId: String
+            var sets: Int?
+            var repRange: String?
+        }
+        var id: String
+        var name: String
+        var summary: String?
+        var exercises: [Item]
+    }
+
+    private static func load<T: Decodable>(_ name: String, bundle: Bundle) throws -> [T] {
+        guard let url = bundle.url(forResource: name, withExtension: "json") else { return [] }
+        return try JSONDecoder().decode([T].self, from: Data(contentsOf: url))
+    }
+
+    // MARK: - Import
+
+    private static func importFoods(into context: ModelContext, bundle: Bundle) throws -> [String: Food] {
+        let seeds: [SeedFood] = try load("foods", bundle: bundle)
+        var bySlug = Dictionary(uniqueKeysWithValues: try context.fetch(FetchDescriptor<Food>()).map { ($0.slug, $0) })
+        for seed in seeds {
+            let category = FoodCategory(rawValue: seed.category ?? "") ?? .other
+            if let food = bySlug[seed.id] {
+                guard !food.isCustom else { continue }
+                food.name = seed.name
+                food.detail = seed.detail ?? ""
+                food.category = category
+                food.per100g = seed.per100g.nutrition
+                food.portions = seed.portions ?? []
+                food.needsHalalCertified = seed.halal == "needsCertified"
+            } else {
+                let food = Food(slug: seed.id, name: seed.name, detail: seed.detail ?? "", category: category,
+                                per100g: seed.per100g.nutrition, portions: seed.portions ?? [],
+                                needsHalalCertified: seed.halal == "needsCertified", isCustom: false)
+                context.insert(food)
+                bySlug[seed.id] = food
+            }
+        }
+        return bySlug
+    }
+
+    private static func importMeals(into context: ModelContext, bundle: Bundle, foods: [String: Food]) throws {
+        let seeds: [SeedMeal] = try load("meals", bundle: bundle)
+        let existing = Dictionary(uniqueKeysWithValues: try context.fetch(FetchDescriptor<Meal>()).map { ($0.slug, $0) })
+        for seed in seeds {
+            let meal: Meal
+            if let found = existing[seed.id] {
+                guard !found.isCustom else { continue }
+                meal = found
+                for ingredient in meal.ingredients { context.delete(ingredient) }
+                meal.ingredients = []
+            } else {
+                meal = Meal(slug: seed.id, name: seed.name, isCustom: false)
+                context.insert(meal)
+            }
+            meal.name = seed.name
+            meal.subtitle = seed.subtitle ?? ""
+            meal.slots = seed.slots.compactMap(MealSlot.init(rawValue:))
+            meal.tags = seed.tags ?? []
+            meal.cuisine = seed.cuisine ?? ""
+            meal.prepMinutes = seed.prepMinutes ?? 0
+            meal.method = seed.method ?? []
+            meal.imageName = "meal-\(seed.id)"
+            for (index, item) in seed.ingredients.enumerated() {
+                guard let food = foods[item.foodId] else { continue }
+                let ingredient = MealIngredient(food: food, grams: item.grams, note: item.note ?? "", order: index)
+                context.insert(ingredient)
+                ingredient.meal = meal
+            }
+            meal.recalculate()
+        }
+    }
+
+    private static func importExercises(into context: ModelContext, bundle: Bundle) throws -> [String: Exercise] {
+        let seeds: [SeedExercise] = try load("exercises", bundle: bundle)
+        var bySlug = Dictionary(uniqueKeysWithValues: try context.fetch(FetchDescriptor<Exercise>()).map { ($0.slug, $0) })
+        for seed in seeds {
+            let primary = MuscleGroup(rawValue: seed.primary ?? "") ?? .fullBody
+            let secondary = (seed.secondary ?? []).compactMap(MuscleGroup.init(rawValue:))
+            let kind = ExerciseKind(rawValue: seed.kind ?? "") ?? .weightReps
+            if let exercise = bySlug[seed.id] {
+                guard !exercise.isCustom else { continue }
+                exercise.name = seed.name
+                exercise.equipment = seed.equipment ?? "other"
+                exercise.primaryRaw = primary.rawValue
+                exercise.secondaryRaw = secondary.map(\.rawValue)
+                exercise.kindRaw = kind.rawValue
+                exercise.isCompound = seed.isCompound ?? false
+            } else {
+                let exercise = Exercise(slug: seed.id, name: seed.name, equipment: seed.equipment ?? "other",
+                                        primary: primary, secondary: secondary, kind: kind,
+                                        isCompound: seed.isCompound ?? false, isCustom: false)
+                context.insert(exercise)
+                bySlug[seed.id] = exercise
+            }
+        }
+        return bySlug
+    }
+
+    private static func importRoutines(into context: ModelContext, bundle: Bundle, exercises: [String: Exercise]) throws {
+        let seeds: [SeedRoutine] = try load("routines", bundle: bundle)
+        let existing = Dictionary(uniqueKeysWithValues: try context.fetch(FetchDescriptor<Routine>()).map { ($0.slug, $0) })
+        for (index, seed) in seeds.enumerated() {
+            // Routines are only added once; after that they belong to the user to edit.
+            guard existing[seed.id] == nil else { continue }
+            let routine = Routine(slug: seed.id, name: seed.name, summary: seed.summary ?? "", order: index, isCustom: false)
+            context.insert(routine)
+            for (position, item) in seed.exercises.enumerated() {
+                guard let exercise = exercises[item.exerciseId] else { continue }
+                let entry = RoutineItem(exercise: exercise, sets: item.sets ?? 3, repRange: item.repRange ?? "8-12", order: position)
+                context.insert(entry)
+                entry.routine = routine
+            }
+        }
+    }
+}
