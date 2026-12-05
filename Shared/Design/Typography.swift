@@ -44,8 +44,9 @@ nonisolated enum Space {
     static let l: CGFloat = 20
     static let xl: CGFloat = 28
     static let xxl: CGFloat = 40
-    /// Horizontal inset of screen content.
-    static let screen: CGFloat = 20
+    /// Horizontal inset of screen content. Matches the system layout margin that places the large
+    /// navigation title and toolbar items on iPhone, so content shares the title's leading edge.
+    static let screen: CGFloat = 16
 }
 
 nonisolated enum Radius {
@@ -60,12 +61,29 @@ nonisolated enum Format {
         value.rounded().formatted(.number.precision(.fractionLength(0)))
     }
 
-    /// "42" or "4.5" — grams, dropping the decimal once values are large enough not to need it.
+    /// "42" or "4.5" — grams the way UK labels round them: whole from 10 g, at most one decimal
+    /// below. The decimal is dropped when it rounds to zero, so 2.98 reads "3", not "3.0".
     static func grams(_ value: Double) -> String {
-        if abs(value) >= 10 || value.rounded() == value {
-            return value.rounded().formatted(.number.precision(.fractionLength(0)))
-        }
-        return value.formatted(.number.precision(.fractionLength(1)))
+        let decimals = abs(value) >= 10 ? 0 : 1
+        return value.formatted(.number.precision(.fractionLength(0...decimals)).rounded(rule: .toNearestOrAwayFromZero))
+    }
+
+    /// "Fri 13 Nov" — rows, captions and records. The year is added only outside the current year,
+    /// unless the context already shows it (for example under a month header).
+    static func shortDate(_ date: Date, yearIfNeeded: Bool = true) -> String {
+        let style: Date.FormatStyle = .dateTime.weekday(.abbreviated).day().month(.abbreviated)
+        return date.formatted(yearIfNeeded && !isCurrentYear(date) ? style.year() : style)
+    }
+
+    /// "Friday 13 November" — headers and summaries. Outside the current year the year is added and
+    /// the locale decides the punctuation, so it is never hand-built.
+    static func longDate(_ date: Date) -> String {
+        let style: Date.FormatStyle = .dateTime.weekday(.wide).day().month(.wide)
+        return date.formatted(isCurrentYear(date) ? style : style.year())
+    }
+
+    private static func isCurrentYear(_ date: Date) -> Bool {
+        Calendar.current.isDate(date, equalTo: .now, toGranularity: .year)
     }
 
     /// "82.4" — body weight or lifted weight in kg, one decimal only when needed.

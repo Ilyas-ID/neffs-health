@@ -340,6 +340,7 @@ private struct PlanTotal: View {
     var warnsWhenOver = false
 
     var body: some View {
+        let isOver = warnsWhenOver && EnergyStatus(eaten: value, target: target) == .over
         VStack(alignment: .leading, spacing: 6) {
             Text(title)
                 .font(.label)
@@ -347,7 +348,7 @@ private struct PlanTotal: View {
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text(text)
                     .font(.metricSmall)
-                    .foregroundStyle(warnsWhenOver && EnergyStatus(eaten: value, target: target) == .over ? Color.over : Color.ink)
+                    .foregroundStyle(isOver ? Color.over : Color.ink)
                     .contentTransition(.numericText(value: value))
                 Text("/ \(targetText)")
                     .font(.footnote)
@@ -355,13 +356,13 @@ private struct PlanTotal: View {
             }
             .lineLimit(1)
             .minimumScaleFactor(0.8)
-            ProgressBar(progress: target > 0 ? value / target : 0, color: color)
+            ProgressBar(progress: target > 0 ? value / target : 0, color: isOver ? .over : color)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .animation(.snappy, value: value)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(title), \(basis)")
-        .accessibilityValue("\(text) of \(targetText)")
+        .accessibilityValue(isOver ? "\(text) of \(targetText), \(Format.kcal(value - target)) kcal over" : "\(text) of \(targetText)")
     }
 }
 

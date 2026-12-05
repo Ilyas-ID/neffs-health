@@ -11,7 +11,7 @@ struct TrainingSessionDetail: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Space.l) {
-                Label(workout.day.formatted(.dateTime.weekday(.wide).day().month(.wide).year()), systemImage: workout.kind.symbol)
+                Label(Format.longDate(workout.day), systemImage: workout.kind.symbol)
                     .font(.subheadline).foregroundStyle(.inkSecondary)
                 if workout.isDetailed {
                     WorkoutTotals(workout: workout)
@@ -158,7 +158,7 @@ struct TrainingFinishSummary: View {
                         WorkoutTotals(workout: workout)
                     } else {
                         VStack(alignment: .leading, spacing: Space.xs) {
-                            Label(workout.day.formatted(.dateTime.weekday(.wide).day().month(.wide)), systemImage: workout.kind.symbol)
+                            Label(Format.longDate(workout.day), systemImage: workout.kind.symbol)
                             if let minutes = workout.trainingDuration {
                                 Text("\(minutes) min").font(.metricCaption).foregroundStyle(.inkSecondary)
                             }

@@ -62,7 +62,7 @@ struct ExerciseDetailView: View {
                     SectionHeader("History")
                     ForEach(history.reversed()) { session in
                         VStack(alignment: .leading, spacing: Space.s) {
-                            Text(session.date.formatted(.dateTime.day().month(.wide).year().hour().minute()))
+                            Text(Format.longDate(session.date))
                                 .font(.headline).foregroundStyle(.ink)
                             Text(session.workout.displayTitle).font(.subheadline).foregroundStyle(.inkSecondary)
                             Divider()
@@ -162,7 +162,7 @@ struct ExerciseDetailView: View {
                 Text(option.rawValue).font(.label).foregroundStyle(.inkSecondary)
                 Text(best.map { option.format($0.1) } ?? "—").font(.metricSmall).contentTransition(.numericText())
                 if let best {
-                    Text(best.0.formatted(.dateTime.day().month(.abbreviated).year(.twoDigits)))
+                    Text(Format.shortDate(best.0))
                         .font(.caption).foregroundStyle(.inkSecondary)
                 }
             }
@@ -189,7 +189,7 @@ private struct ExerciseMetricPlot: View {
             if let point = selected ?? points.last {
                 VStack(alignment: .leading, spacing: Space.xxs) {
                     Text(metric.format(point.value)).font(.metric).contentTransition(.numericText())
-                    let date = point.date.formatted(.dateTime.day().month(.abbreviated).year())
+                    let date = Format.shortDate(point.date)
                     Text(point.record ? "\(date) · Personal record" : date).font(.caption).foregroundStyle(.inkSecondary)
                 }
                 chart(selected: selected)

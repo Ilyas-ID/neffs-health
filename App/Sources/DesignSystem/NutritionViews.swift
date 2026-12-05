@@ -39,7 +39,7 @@ struct NutritionLine: View {
         // rows beside a thumbnail) the parts flow as a paragraph and wrap between amounts, so a
         // value is never cut to "66…".
         ViewThatFits(in: .horizontal) {
-            HStack(spacing: Space.xs) {
+            HStack(spacing: Space.xxs * 1.5) {
                 Text(verbatim: "\(Format.kcal(nutrition.kcal)) kcal")
                     .foregroundStyle(.ink)
                 dot
@@ -79,7 +79,8 @@ struct NutritionLine: View {
     }
 }
 
-/// Macro amounts with coloured markers, for meal detail and summaries. Side by side when every
+/// Macro amounts for meal detail and summaries. Protein, carbs and fat carry the swatch MacroSplitBar
+/// uses; fibre is a plain figure. Side by side when every
 /// label and number fits on one line; otherwise one macro per row, so a label or a number never
 /// breaks mid-word at large text sizes.
 struct MacroTriplet: View {
@@ -114,13 +115,15 @@ struct MacroTriplet: View {
                     .accessibilityValue("\(Format.grams(macro.value(in: nutrition))) grams")
                 }
             }
-            // Last resort for very narrow cards: label above amount, so the label never truncates.
+            // Last resort for very narrow cards at the largest sizes: label above amount, and both may wrap
+            // rather than clip.
             VStack(alignment: .leading, spacing: Space.s) {
                 ForEach(macros) { macro in
                     VStack(alignment: .leading, spacing: Space.xxs) {
-                        label(macro)
-                        amount(macro)
+                        label(macro, wraps: true)
+                        amount(macro, wraps: true)
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(macro.title)
                     .accessibilityValue("\(Format.grams(macro.value(in: nutrition))) grams")
@@ -131,18 +134,21 @@ struct MacroTriplet: View {
 
     @ScaledMetric(relativeTo: .caption) private var dotSize: CGFloat = 7
 
-    private func label(_ macro: Macro) -> some View {
-        HStack(spacing: Space.xxs) {
-            Circle().fill(macro.color).frame(width: dotSize, height: dotSize)
+    private func label(_ macro: Macro, wraps: Bool = false) -> some View {
+        HStack(spacing: Space.xxs * 1.25) {
+            // Only the macros MacroSplitBar draws get a swatch, so the markers read as its legend.
+            if macro != .fibre {
+                Circle().fill(macro.color).frame(width: dotSize, height: dotSize)
+            }
             Text(macro.title)
                 .font(.caption)
                 .foregroundStyle(.inkSecondary)
-                .lineLimit(1)
+                .lineLimit(wraps ? nil : 1)
         }
     }
 
     // Number and unit are measured at full width, so a value such as 3.7 never wraps at the point.
-    private func amount(_ macro: Macro) -> some View {
+    private func amount(_ macro: Macro, wraps: Bool = false) -> some View {
         let value = macro.value(in: nutrition)
         return HStack(alignment: .firstTextBaseline, spacing: Space.xxs / 2) {
             Text(Format.grams(value))
@@ -153,8 +159,8 @@ struct MacroTriplet: View {
                 .font(.footnote)
                 .foregroundStyle(.inkTertiary)
         }
-        .lineLimit(1)
-        .fixedSize()
+        .lineLimit(wraps ? nil : 1)
+        .fixedSize(horizontal: !wraps, vertical: true)
     }
 }
 

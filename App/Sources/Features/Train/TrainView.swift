@@ -196,7 +196,7 @@ struct TrainView: View {
                 VStack(alignment: .leading, spacing: Space.xs) {
                     Text(routine.name).font(.sectionTitle).foregroundStyle(.ink)
                     if !routine.summary.isEmpty { Text(routine.summary).font(.subheadline).foregroundStyle(.inkSecondary) }
-                    let recency = last.map { "Last done \($0.day.formatted(.dateTime.day().month(.abbreviated)))" } ?? "No completed sessions"
+                    let recency = last.map { "Last done \(Format.shortDate($0.day))" } ?? "No completed sessions"
                     Text("\(TrainFormat.count(routine.items.count, "exercise")) · \(recency)")
                         .font(.metricCaption).foregroundStyle(.inkSecondary)
                 }
@@ -231,7 +231,7 @@ struct TrainView: View {
             Text(month.formatted(.dateTime.month(.wide).year())).font(.label).foregroundStyle(.inkSecondary)
             ForEach(months[month] ?? []) { workout in
                 Button { selectedWorkout = workout } label: {
-                    let date = workout.day.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated))
+                    let date = Format.shortDate(workout.day, yearIfNeeded: false)
                     trainingRow(workout.displayTitle, detail: "\(date) · \(workout.trainingDetail)",
                                 symbol: workout.kind.symbol, accessory: "chevron.right")
                         .card(padding: Space.m)
