@@ -486,7 +486,7 @@ nonisolated enum Coach {
         let foodIsLogged = week.foodDaysLogged >= rules.minLoggedDays
         if stalled.count + dropped.count >= 2, let rate = week.weightChangePerWeek, rate <= rules.fallingWeightPerWeek {
             notes.append(Note(kind: .energy, tone: .attention, title: "Lifts flat while weight falls",
-                              detail: "Your weight trend is down about \(percentText(-rate)) a week while \(list((stalled + dropped).map(\.name))) \(stalled.count + dropped.count == 1 ? "has" : "have") not moved. Eating less than you use is one possible reason."))
+                              detail: "Your weight trend is down about \(percentText(-rate)) a week while \(brief((stalled + dropped).map(\.name), shown: 3)) \(stalled.count + dropped.count == 1 ? "has" : "have") not moved. Eating less than you use is one possible reason."))
         }
         if foodIsLogged, let protein = week.proteinPerKg, protein < rules.proteinPerKg {
             notes.append(Note(kind: .protein, tone: .attention, title: "Protein is on the low side",
@@ -494,29 +494,32 @@ nonisolated enum Coach {
         }
 
         if !dropped.isEmpty {
-            notes.append(Note(kind: .dropped, tone: .attention, title: "\(list(dropped.map(\.name))) dipped",
-                              detail: "The last two sessions were below your recent best. A single off week is common; sleep, food and a busy week are the usual suspects."))
+            notes.append(Note(kind: .dropped, tone: .attention, title: headline(dropped.map(\.name), noun: "lift", one: "dipped", many: "dipped"),
+                              detail: named(dropped.map(\.name), shown: 2) + "The last two sessions were below your recent best. A single off week is common; sleep, food and a busy week are the usual suspects."))
         }
         if !stalled.isEmpty {
-            notes.append(Note(kind: .stalled, tone: .neutral, title: "\(list(stalled.map(\.name))) may have stalled",
-                              detail: "No new best in the last few sessions. Options people use: keep at it for another week or two, add a set, or switch the rep range for a while."))
+            notes.append(Note(kind: .stalled, tone: .neutral, title: headline(stalled.map(\.name), noun: "lift", one: "may have stalled", many: "may have stalled"),
+                              detail: named(stalled.map(\.name), shown: 2) + "No new best in the last few sessions. Options people use: keep at it for another week or two, add a set, or switch the rep range for a while."))
         }
 
         let trained = week.muscles.filter { $0.band != .none }
         let low = trained.filter { $0.band == .low }
         if week.sessionsDone >= 2, !low.isEmpty {
-            notes.append(Note(kind: .lowVolume, tone: .neutral, title: "Light week for \(list(low.map { $0.muscle.title.lowercased() }))",
+            notes.append(Note(kind: .lowVolume, tone: .neutral, title: "Light week for \(brief(low.map { $0.muscle.title.lowercased() }, shown: 3))",
                               detail: "Under \(Int(rules.lowSets)) hard sets this week. Around \(Int(rules.productiveSets)) or more a week is where growth tends to be better, though a few sets are enough to maintain."))
         }
         let high = week.muscles.filter { $0.band == .high }
         if !high.isEmpty {
-            notes.append(Note(kind: .highVolume, tone: .neutral, title: "A lot of sets for \(list(high.map { $0.muscle.title.lowercased() }))",
+            notes.append(Note(kind: .highVolume, tone: .neutral, title: "A lot of sets for \(brief(high.map { $0.muscle.title.lowercased() }, shown: 3))",
                               detail: "More than \(Int(rules.highSets)) hard sets this week. That is fine if you are recovering well; the evidence for doing more than this is thin."))
         }
 
         if !progressing.isEmpty {
-            notes.append(Note(kind: .progress, tone: .positive, title: "\(list(progressing.map(\.name))) \(progressing.count == 1 ? "is" : "are") moving up",
-                              detail: progressing.count == 1 ? "You set a new best in the last two sessions." : "New bests on each within the last two sessions."))
+            let names = progressing.map(\.name)
+            notes.append(Note(kind: .progress, tone: .positive, title: headline(names, noun: "lift", one: "is moving up", many: "are moving up"),
+                              detail: names.count == 1 ? "You set a new best in the last two sessions."
+                                  : names.count == 2 ? "New bests on each within the last two sessions."
+                                  : "New bests within the last two sessions on \(brief(names, shown: 3))."))
         }
         if week.sessionsPlanned > 0, week.sessionsDone >= week.sessionsPlanned {
             notes.append(Note(kind: .consistency, tone: .positive, title: "Weekly target met",
@@ -570,6 +573,27 @@ nonisolated enum Coach {
     static func percentText(_ fraction: Double) -> String {
         let percent = fraction * 100
         return "\(percent.formatted(.number.precision(.fractionLength(abs(percent) < 10 ? 0...1 : 0...0))))%"
+    }
+
+    /// Names at most `shown` items and counts the rest: "Squat, bench press, row and 4 more".
+    static func brief(_ items: [String], shown: Int) -> String {
+        guard items.count > shown + 1 else { return list(items) }
+        return items.prefix(shown).joined(separator: ", ") + " and \(items.count - shown) more"
+    }
+
+    /// A note title that names one or two lifts and counts any more: "Bench press may have
+    /// stalled", "Squat and row are moving up", "5 lifts are moving up".
+    static func headline(_ names: [String], noun: String, one: String, many: String) -> String {
+        switch names.count {
+        case 1: "\(names[0]) \(one)"
+        case 2: "\(list(names)) \(many)"
+        default: "\(names.count) \(noun)s \(many)"
+        }
+    }
+
+    /// When a title only counts lifts, the detail starts by naming them.
+    static func named(_ names: [String], shown: Int) -> String {
+        names.count > 2 ? "\(brief(names, shown: shown)). " : ""
     }
 
     /// "Bench press", "Bench press and squat", "Bench press, squat and row".

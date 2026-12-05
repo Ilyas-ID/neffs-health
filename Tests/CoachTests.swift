@@ -283,3 +283,13 @@ struct CoachStoreTests {
         #expect(json.contains("possiblyStalled"))
     }
 }
+
+struct CoachWordingTests {
+    @Test func longListsAreCountedNotSpelledOut() {
+        #expect(Coach.headline(["Squat"], noun: "lift", one: "is moving up", many: "are moving up") == "Squat is moving up")
+        #expect(Coach.headline(["Squat", "Row"], noun: "lift", one: "is moving up", many: "are moving up") == "Squat and Row are moving up")
+        #expect(Coach.headline(["A", "B", "C", "D"], noun: "lift", one: "x", many: "are moving up") == "4 lifts are moving up")
+        #expect(Coach.brief(["A", "B", "C", "D", "E", "F"], shown: 3) == "A, B, C and 3 more")
+        #expect(Coach.brief(["A", "B", "C", "D"], shown: 3) == "A, B, C and D")
+    }
+}

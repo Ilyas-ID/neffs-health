@@ -80,13 +80,15 @@ struct TodayWeekDots: View {
         HStack(spacing: 6) {
             ForEach(0..<7) { offset in
                 let date = week.start.addingDays(offset)
-                let trained = week.workouts.contains { $0.day == date && $0.kind.countsAsTraining }
-                Circle()
-                    .fill(trained ? Color.brand : Color.sunken)
-                    .frame(width: 10, height: 10)
+                let count = week.workouts.count { $0.day == date && $0.kind.countsAsTraining }
+                // Two sessions on one day widen the dot into a short bar, so the dots always add up
+                // to the count beside them.
+                Capsule()
+                    .fill(count > 0 ? Color.brand : Color.sunken)
+                    .frame(width: 10 + 8 * CGFloat(max(0, min(count, 3) - 1)), height: 10)
                     .overlay {
                         if date == week.day.dayStart {
-                            Circle().strokeBorder(Color.brand.opacity(0.5), lineWidth: 1.5).padding(-3.5)
+                            Capsule().strokeBorder(Color.brand.opacity(0.5), lineWidth: 1.5).padding(-3.5)
                         }
                     }
             }
@@ -98,8 +100,12 @@ struct TodayWeekDots: View {
     }
 
     private var trainedDays: String {
-        let dates = Set(week.workouts.filter { $0.kind.countsAsTraining }.map(\.day)).sorted()
-        return dates.isEmpty ? "None this week" : dates.map { $0.formatted(.dateTime.weekday(.wide)) }.joined(separator: ", ")
+        let training = week.workouts.filter { $0.kind.countsAsTraining }
+        let dates = Set(training.map(\.day)).sorted()
+        return dates.isEmpty ? "None this week" : dates.map { date in
+            let count = training.count { $0.day == date }
+            return date.formatted(.dateTime.weekday(.wide)) + (count > 1 ? ", \(count) sessions" : "")
+        }.joined(separator: "; ")
     }
 }
 

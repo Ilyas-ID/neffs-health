@@ -109,7 +109,10 @@ struct CoachView: View {
             ForEach(Array(notes.prefix(4).enumerated()), id: \.element.id) { index, note in
                 if index > 0 { Divider() }
                 HStack(alignment: .firstTextBaseline, spacing: Space.s) {
-                    Image(systemName: symbol(note.tone)).foregroundStyle(.inkSecondary).accessibilityHidden(true)
+                    Image(systemName: symbol(note.kind))
+                        .foregroundStyle(note.tone == .positive ? Color.brand : Color.inkSecondary)
+                        .frame(width: 24)
+                        .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: Space.xxs) {
                         Text(note.title).font(.headline)
                         Text(note.detail).font(.subheadline).foregroundStyle(.inkSecondary)
@@ -121,11 +124,17 @@ struct CoachView: View {
         .card()
     }
 
-    private func symbol(_ tone: Coach.Note.Tone) -> String {
-        switch tone {
-        case .positive: "chart.line.uptrend.xyaxis"
-        case .neutral: "text.alignleft"
-        case .attention: "magnifyingglass"
+    private func symbol(_ kind: Coach.Note.Kind) -> String {
+        switch kind {
+        case .lighterWeek: "leaf"
+        case .energy: "flame"
+        case .protein: "fork.knife"
+        case .dropped: "arrow.down.right"
+        case .stalled: "pause.circle"
+        case .lowVolume: "chart.bar"
+        case .highVolume: "chart.bar.fill"
+        case .progress: "arrow.up.right"
+        case .consistency: "checkmark.seal"
         }
     }
 

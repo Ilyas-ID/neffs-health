@@ -115,18 +115,25 @@ struct TrainView: View {
             Text("This week").font(.sectionTitle)
             HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
                 Text(completed.count.formatted()).font(.metricLarge).contentTransition(.numericText())
-                Text("of \(profiles.first?.weeklyWorkoutTarget ?? 3) sessions").font(.body).foregroundStyle(.inkSecondary)
+                let target = profiles.first?.weeklyWorkoutTarget ?? 3
+                Text(completed.count > target ? "sessions · target \(target)" : "of \(target) sessions")
+                    .font(.body).foregroundStyle(.inkSecondary)
             }
             .accessibilityElement(children: .combine)
             HStack(spacing: 0) {
                 ForEach(days, id: \.self) { day in
-                    let trained = completed.contains { $0.day == day }
+                    let sessions = completed.count { $0.day == day }
+                    let trained = sessions > 0
                     VStack(spacing: Space.xs) {
                         Text(day.formatted(.dateTime.weekday(.narrow))).font(.caption)
                         ZStack {
                             Circle().fill(trained ? Color.brand : Color.sunken)
                             if day == today { Circle().strokeBorder(.brand, lineWidth: 1.5) }
-                            if trained { Image(systemName: "checkmark").font(.caption2.bold()).foregroundStyle(.onBrand) }
+                            if sessions > 1 {
+                                Text(sessions.formatted()).font(.caption2.bold()).foregroundStyle(.onBrand)
+                            } else if trained {
+                                Image(systemName: "checkmark").font(.caption2.bold()).foregroundStyle(.onBrand)
+                            }
                         }
                         .frame(width: Space.l, height: Space.l)
                     }
@@ -134,7 +141,7 @@ struct TrainView: View {
                     .foregroundStyle(day == today ? Color.ink : Color.inkSecondary)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(day.formatted(.dateTime.weekday(.wide).day().month()))
-                    .accessibilityValue(trained ? "Trained" : "No completed training")
+                    .accessibilityValue(sessions > 1 ? "\(sessions) sessions" : trained ? "Trained" : "No completed training")
                 }
             }
             Divider()
