@@ -63,10 +63,31 @@ enum UserDataWiper {
         profile.weeklyWorkoutTarget = fresh.weeklyWorkoutTarget
         profile.goalWeightKg = nil
         profile.bodyWeightUnitRaw = fresh.bodyWeightUnitRaw
+        profile.aiProviderRaw = fresh.aiProviderRaw
         profile.onboardedAt = nil
     }
 
     private static func deleteAll<T: PersistentModel>(_ type: T.Type, in context: ModelContext) {
         for item in (try? context.fetch(FetchDescriptor<T>())) ?? [] { context.delete(item) }
+    }
+}
+
+/// Removes what the AI features keep outside SwiftData: the saved API keys, the model choices and the
+/// saved coach reviews, which quote the user's own logs. "Delete all my data" calls this, because a key
+/// left behind could still spend the user's API credit.
+enum AIDataCleaner {
+    /// Returns false when a key could not be removed from the Keychain, so the caller can say so.
+    @discardableResult
+    static func removeAll(defaults: UserDefaults = AppStore.defaults,
+                          removeKey: (AIProvider) throws -> Void = { try KeychainStore.remove($0) }) -> Bool {
+        var removedKeys = true
+        for provider in AIProvider.allCases {
+            do { try removeKey(provider) } catch { removedKeys = false }
+            defaults.removeObject(forKey: provider.modelPreference)
+        }
+        for key in defaults.dictionaryRepresentation().keys where key.hasPrefix("coach.review.") {
+            defaults.removeObject(forKey: key)
+        }
+        return removedKeys
     }
 }

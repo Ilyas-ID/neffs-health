@@ -22,7 +22,7 @@ nonisolated enum ActivityLevel: String, CaseIterable, Identifiable, Sendable {
     var detail: String {
         switch self {
         case .seated: "Desk or study, not much walking"
-        case .onFeet: "Teaching, retail, or plenty of walking"
+        case .onFeet: "Teaching, retail or plenty of walking"
         case .veryActive: "Physical work, or on the move all day"
         }
     }
@@ -89,8 +89,49 @@ nonisolated struct TargetInputs: Equatable, Sendable {
     var goal: TrainingGoal = .buildLean
     var currentYear: Int = Calendar.current.component(.year, from: .now)
 
-    /// Height and weight are needed for the formula; age and sex fall back to sensible assumptions.
-    var canCalculate: Bool { (heightCm ?? 0) > 0 && (weightKg ?? 0) > 0 }
+    /// Height and weight are needed for the formula, and only plausible ones are trusted; age and sex
+    /// fall back to sensible assumptions.
+    var canCalculate: Bool {
+        guard let heightCm, let weightKg else { return false }
+        return ProfileLimits.heightCm.contains(heightCm) && ProfileLimits.weightKg.contains(weightKg)
+    }
+}
+
+/// The body details the energy formula can trust. Onboarding, Settings and the calculator all check
+/// against these, so a value one screen accepts is never refused by another.
+nonisolated enum ProfileLimits {
+    static let heightCm: ClosedRange<Double> = 100...250
+    static let weightKg: ClosedRange<Double> = 30...300
+
+    static func thisYear(_ date: Date = .now) -> Int { Calendar.current.component(.year, from: date) }
+
+    static func birthYears(currentYear: Int = thisYear()) -> ClosedRange<Int> {
+        1920...(currentYear - 10)
+    }
+
+    static let heightProblem = "Height should be between 100 and 250 cm."
+    static let weightProblem = "Weight should be between 30 and 300 kg."
+
+    static func birthYearProblem(currentYear: Int = thisYear()) -> String {
+        let years = birthYears(currentYear: currentYear)
+        return "Birth year should be between \(years.lowerBound) and \(years.upperBound)."
+    }
+
+    /// The message for a height that is set but out of range, or nil when it is fine or empty.
+    static func problem(height: Double?) -> String? {
+        guard let height, !heightCm.contains(height) else { return nil }
+        return heightProblem
+    }
+
+    static func problem(weight: Double?) -> String? {
+        guard let weight, !weightKg.contains(weight) else { return nil }
+        return weightProblem
+    }
+
+    static func problem(birthYear: Int?, currentYear: Int = thisYear()) -> String? {
+        guard let birthYear, !birthYears(currentYear: currentYear).contains(birthYear) else { return nil }
+        return birthYearProblem(currentYear: currentYear)
+    }
 }
 
 nonisolated struct TargetSuggestion: Equatable, Sendable {
@@ -138,7 +179,7 @@ nonisolated enum TargetCalculator {
         }
         var age = fallbackAge
         var assumedAge = true
-        if let year = inputs.birthYear, (1900...inputs.currentYear).contains(year) {
+        if let year = inputs.birthYear, ProfileLimits.birthYears(currentYear: inputs.currentYear).contains(year) {
             age = max(10, inputs.currentYear - year)
             assumedAge = false
         }
@@ -168,9 +209,23 @@ nonisolated enum TargetCalculator {
         return (protein, carbs, fat)
     }
 
+    /// Carbohydrate that makes protein, carbs and fat add up to `kcal`, rounded to 5 g.
+    static func remainderCarbs(kcal: Double, protein: Double, fat: Double) -> Double {
+        roundGrams((kcal - protein * 4 - fat * 9) / 4)
+    }
+
     /// Target energy for a given maintenance figure and goal, rounded for display.
     static func kcal(forMaintenance maintenance: Double, goal: TrainingGoal) -> Double {
         roundKcal(maintenance * (1 + goal.adjustment))
+    }
+}
+
+nonisolated extension TargetSuggestion {
+    /// Carbs take whatever energy protein and fat leave, the same rule `macros` uses, so nudging energy,
+    /// protein or fat keeps the four numbers adding up.
+    mutating func rebalanceCarbs(within range: ClosedRange<Double>) {
+        let remainder = TargetCalculator.remainderCarbs(kcal: kcal, protein: protein, fat: fat)
+        carbs = min(max(remainder, range.lowerBound), range.upperBound)
     }
 }
 

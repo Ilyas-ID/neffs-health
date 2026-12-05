@@ -6,37 +6,67 @@ enum SettingsFocus: Hashable {
     case target(TargetLimits.Field)
 }
 
+extension Format {
+    /// ("1.25", "L") or ("750", "ml"), so a view can style the unit apart from the number.
+    static func waterParts(ml: Int) -> (value: String, unit: String) {
+        ml >= 1000 ? ((Double(ml) / 1000).formatted(.number.precision(.fractionLength(0...2))), "L") : ("\(ml)", "ml")
+    }
+}
+
 /// A whole-number target. Typed values that are in range are saved as they are typed; anything out of
-/// range never reaches the profile. On commit the field snaps to the nearest allowed value and says why.
+/// range never reaches the profile. On commit the field snaps to the nearest allowed value and says why,
+/// right under the row, until that field is edited again.
 struct TargetField: View {
     let field: TargetLimits.Field
     @Binding var value: Double
     var focus: FocusState<SettingsFocus?>.Binding
-    /// How the value reads when the field is not being edited, for example "2.5 L" for water.
-    var idleText: ((Double) -> String)?
-    var onNotice: (String) -> Void
+    /// How the value reads when the field is not being edited, split so the unit keeps its own style,
+    /// for example ("2.5", "L") for water.
+    var idleParts: ((Double) -> (value: String, unit: String))?
 
     @State private var text = ""
+    @State private var clampedTo: Int?
+    @State private var clampCount = 0
 
     private var isFocused: Bool { focus.wrappedValue == .target(field) }
-    private var idle: String { idleText?(value) ?? Format.kcal(value) }
+    private var idle: (value: String, unit: String) { idleParts?(value) ?? (Format.kcal(value), field.unit) }
+
+    /// Shown only while the field still holds the clamped value, so it goes by itself if a recalculation
+    /// or "Set target" later changes it.
+    private var notice: String? {
+        guard let clampedTo, Int(value.rounded()) == clampedTo else { return nil }
+        return TargetLimits.notice(for: field, applied: clampedTo)
+    }
 
     var body: some View {
-        LabeledContent(field.title) {
-            HStack(spacing: Space.xxs) {
-                TextField("0", text: $text)
-                    .keyboardType(.numberPad)
-                    .multilineTextAlignment(.trailing)
-                    .focused(focus, equals: .target(field))
-                    .accessibilityLabel(field.title)
-                if idleText == nil || isFocused {
-                    Text(field.unit).foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: Space.xxs) {
+            LabeledContent(field.title) {
+                HStack(spacing: Space.xxs) {
+                    TextField("0", text: $text)
+                        .keyboardType(.numberPad)
+                        .multilineTextAlignment(.trailing)
+                        .focused(focus, equals: .target(field))
+                        .accessibilityLabel(field.title)
+                    Text(isFocused ? field.unit : idle.unit)
+                        .foregroundStyle(.secondary)
+                        .contentShape(.rect)
+                        .onTapGesture { focus.wrappedValue = .target(field) }
+                        .accessibilityHidden(true)
                 }
             }
+            if let notice {
+                Text(notice)
+                    .font(.footnote)
+                    .foregroundStyle(Color.inkSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .transition(.opacity)
+            }
         }
-        .onAppear { text = idle }
+        .animation(.snappy, value: clampedTo)
+        .onAppear { text = idle.value }
         .onChange(of: focus.wrappedValue) { old, new in
             if new == .target(field) {
+                clampedTo = nil
                 text = String(Int(value.rounded()))
             } else if old == .target(field) {
                 commit()
@@ -49,19 +79,126 @@ struct TargetField: View {
             if let number = Int(digits), field.range.contains(number) { value = Double(number) }
         }
         .onChange(of: value) {
-            if !isFocused { text = idle }
+            if !isFocused { text = idle.value }
         }
+        .sensoryFeedback(.warning, trigger: clampCount)
     }
 
     private func commit() {
         guard let number = Int(TargetLimits.digits(text)) else {
-            text = idle
+            text = idle.value
             return
         }
         let applied = TargetLimits.clamp(number, for: field)
         value = Double(applied)
-        if applied != number { onNotice(TargetLimits.notice(for: field, applied: applied)) }
-        text = idle
+        if applied != number {
+            clampedTo = applied
+            clampCount += 1
+            AccessibilityNotification.Announcement(TargetLimits.notice(for: field, applied: applied)).post()
+        } else {
+            clampedTo = nil
+        }
+        text = idle.value
+    }
+}
+
+/// An optional body detail such as height or birth year. In-range values are saved as typed, so closing
+/// the sheet mid-edit keeps them. On commit an out-of-range entry is not saved (clamping 18 cm to 100 cm
+/// would be just as wrong): the field goes back to what it held before and says why. Clearing the field
+/// is allowed, because these details are optional. A value that was stored out of range by an older
+/// version is flagged too, so the disabled Recalculate button is explained.
+struct ProfileNumberField: View {
+    let title: String
+    let focusID: SettingsFocus
+    @Binding var value: Double?
+    let range: ClosedRange<Double>
+    let problem: String
+    var unit: String?
+    var allowsDecimal = false
+    var focus: FocusState<SettingsFocus?>.Binding
+
+    @State private var text = ""
+    @State private var original: Double?
+    @State private var rejected = false
+    @State private var rejectCount = 0
+
+    private var isFocused: Bool { focus.wrappedValue == focusID }
+
+    private var message: String? {
+        if rejected { return "\(problem) Your entry was not saved." }
+        if let value, !range.contains(value) { return problem }
+        return nil
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Space.xxs) {
+            LabeledContent(title) {
+                HStack(spacing: Space.xxs) {
+                    TextField("Not set", text: $text)
+                        .keyboardType(allowsDecimal ? .decimalPad : .numberPad)
+                        .multilineTextAlignment(.trailing)
+                        .focused(focus, equals: focusID)
+                    if let unit {
+                        Text(unit)
+                            .foregroundStyle(.secondary)
+                            .contentShape(.rect)
+                            .onTapGesture { focus.wrappedValue = focusID }
+                            .accessibilityHidden(true)
+                    }
+                }
+            }
+            if let message {
+                Text(message)
+                    .font(.footnote)
+                    .foregroundStyle(Color.over)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .transition(.opacity)
+            }
+        }
+        .animation(.snappy, value: message)
+        .onAppear { text = display(value) }
+        .onChange(of: focus.wrappedValue) { old, new in
+            if new == focusID {
+                original = value
+                rejected = false
+            } else if old == focusID {
+                commit()
+            }
+        }
+        .onChange(of: text) {
+            guard isFocused, let number = parse(text), range.contains(number) else { return }
+            value = number
+        }
+        .onChange(of: value) { if !isFocused { text = display(value) } }
+        .sensoryFeedback(.warning, trigger: rejectCount)
+    }
+
+    private func parse(_ text: String) -> Double? {
+        var trimmed = text.trimmingCharacters(in: .whitespaces)
+        // "180." is a number in progress, not a typo.
+        while let last = trimmed.last, last == "." || last == "," { trimmed.removeLast() }
+        guard let number = try? Double(trimmed, format: .number) else { return nil }
+        return allowsDecimal ? (number * 10).rounded() / 10 : number.rounded()
+    }
+
+    private func display(_ number: Double?) -> String {
+        guard let number else { return "" }
+        return allowsDecimal ? number.formatted(.number.precision(.fractionLength(0...1)))
+                             : number.formatted(.number.grouping(.never))
+    }
+
+    private func commit() {
+        if text.trimmingCharacters(in: .whitespaces).isEmpty {
+            value = nil
+        } else if let number = parse(text), range.contains(number) {
+            value = number
+        } else {
+            value = original
+            rejected = true
+            rejectCount += 1
+            AccessibilityNotification.Announcement("\(problem) Your entry was not saved.").post()
+        }
+        text = display(value)
     }
 }
 
@@ -88,9 +225,7 @@ struct RecalculationPreview: View {
                 } header: {
                     Text(recalculation.hasChanges ? "These targets would change" : "Nothing would change")
                 } footer: {
-                    Text(recalculation.hasChanges
-                         ? "Worked out from your height, latest weight, activity, sessions and goal. Fibre and water stay as they are. Nothing changes until you tap Apply."
-                         : "Your targets already match what your details suggest.")
+                    Text(recalculation.footer)
                 }
                 .listRowBackground(Color.surface)
             }

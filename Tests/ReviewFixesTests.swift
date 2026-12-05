@@ -42,12 +42,13 @@ import Testing
         #expect(overview.contains("across 27 well-logged days"))
         #expect(card.averageIntake == "\(figures.averageIntakeText) / day")
         #expect(card.loggedDays == "27 days")
-        #expect(explanation.contains("averaged \(figures.averageIntakeText) on 27 well-logged days"))
+        // Settings keeps each number with its unit on one line, with a no-break space.
+        #expect(explanation.contains(MaintenanceCopy.tight("averaged \(figures.averageIntakeText) on 27 well-logged days")))
 
         // Maintenance is "about" a multiple of 50 everywhere.
         #expect(figures.maintenanceKcal.truncatingRemainder(dividingBy: 50) == 0)
         #expect(overview.contains("maintenance of \(figures.maintenanceText) a day"))
-        #expect(headline.contains(figures.maintenanceText))
+        #expect(headline.contains(MaintenanceCopy.tight(figures.maintenanceText)))
         #expect(card.headline == "About \(Format.kcal(figures.maintenanceKcal)) kcal / day")
     }
 
@@ -77,7 +78,7 @@ import Testing
         #expect(figures.maintenanceKcal == 2600)
         #expect(MaintenanceCopy.suggestedTarget(figures, goal: .buildLean) == 2800)
         let note = MaintenanceCopy.targetNote(figures, goal: .buildLean)
-        #expect(note.contains("maintenance plus 7.5%") && note.contains("+200 kcal"))
+        #expect(note.contains("maintenance plus 7.5%") && note.contains("+200\u{00A0}kcal"))
         #expect(MaintenanceCopy.targetNote(figures, goal: .maintain).contains("maintain"))
         #expect(MaintenanceCopy.targetNote(figures, goal: .loseSlowly).contains("minus 15%"))
     }
