@@ -1,0 +1,182 @@
+import SwiftData
+import SwiftUI
+
+struct TodayMealsHeader: View {
+    @Environment(AppRouter.self) private var router
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text("Meals").font(.sectionTitle).foregroundStyle(.ink).accessibilityAddTraits(.isHeader)
+            Spacer(minLength: Space.s)
+            Button {
+                router.tab = .meals
+            } label: {
+                Text("Plan")
+                    .font(.subheadline.weight(.medium))
+                    .frame(minWidth: 44, minHeight: 44, alignment: .trailing)
+                    .contentShape(.rect)
+            }
+            .padding(.vertical, -Space.xs)
+            .accessibilityLabel("Plan meals")
+        }
+    }
+}
+
+struct TodaySlotActions: View {
+    @Environment(AppRouter.self) private var router
+    let day: Date
+    let slot: MealSlot
+
+    var body: some View {
+        Button("Search food", systemImage: "magnifyingglass") { router.logFood(slot: slot, day: day) }
+        Button("Snap a meal", systemImage: "camera") { router.present(.capture(day: day, slot: slot, mode: .camera)) }
+        Button("Describe a meal", systemImage: "text.bubble") { router.present(.capture(day: day, slot: slot, mode: .describe)) }
+        Button("Plan a meal", systemImage: "calendar.badge.plus") { router.present(.planMeal(day: day, slot: slot)) }
+    }
+}
+
+struct TodaySlotAddButton: View {
+    @Environment(AppRouter.self) private var router
+    let day: Date
+    let slot: MealSlot
+
+    var body: some View {
+        Menu {
+            TodaySlotActions(day: day, slot: slot)
+        } label: {
+            Image(systemName: "plus")
+                .font(.body.weight(.semibold))
+                .frame(width: 40, height: 40)
+                .foregroundStyle(.brand)
+                .background(.brandWash, in: .circle)
+                .frame(minWidth: 44, minHeight: 44)
+        } primaryAction: { router.logFood(slot: slot, day: day) }
+        .accessibilityLabel("Add to \(slot.title)")
+    }
+}
+
+struct TodaySlotEntries: View {
+    let logs: [FoodLog]
+    let planned: [PlannedMeal]
+
+    var body: some View {
+        ForEach(logs) { log in
+            TodayLoggedRow(log: log)
+                .contextMenu { TodayLogActions(log: log) }
+        }
+        ForEach(planned) { plan in
+            TodayPlannedRow(plan: plan)
+                .contextMenu { TodayPlanActions(plan: plan) }
+        }
+    }
+}
+
+struct TodayLoggedRow: View {
+    @Environment(AppRouter.self) private var router
+    let log: FoodLog
+    var caption: String?
+
+    var body: some View {
+        Button { router.present(.editLog(log)) } label: {
+            MealRow(image: MealImage(log: log), title: log.title, nutrition: log.nutrition, caption: caption)
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Edit this entry")
+    }
+}
+
+struct TodayLogActions: View {
+    @Environment(AppRouter.self) private var router
+    @Environment(\.modelContext) private var context
+    let log: FoodLog
+
+    var body: some View {
+        Button("Edit", systemImage: "pencil") { router.present(.editLog(log)) }
+        Button("Delete", systemImage: "trash", role: .destructive) {
+            context.delete(log)
+            context.saveQuietly()
+            Haptics.tap()
+        }
+    }
+}
+
+struct TodayPlannedRow: View {
+    @Environment(AppRouter.self) private var router
+    @Environment(\.dynamicTypeSize) private var typeSize
+    let plan: PlannedMeal
+    var caption = "Planned"
+
+    var body: some View {
+        if let meal = plan.meal {
+            let layout = typeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.xs))
+                : AnyLayout(HStackLayout(spacing: Space.s))
+            layout {
+                Button { router.present(.meal(meal, day: plan.day, slot: plan.slot)) } label: {
+                    MealRow(image: MealImage(meal: meal), title: meal.name, nutrition: plan.nutrition,
+                            caption: caption, isPlanned: true)
+                }
+                .buttonStyle(.plain)
+                TodayLogPlanButton(plan: plan)
+            }
+        }
+    }
+}
+
+struct TodayLogPlanButton: View {
+    @Environment(\.modelContext) private var context
+    let plan: PlannedMeal
+
+    var body: some View {
+        Button {
+            withAnimation(.smooth) { _ = context.markEaten(plan) }
+            Haptics.success()
+        } label: {
+            Text("Log")
+                .font(.subheadline.weight(.semibold))
+                .padding(.horizontal, Space.m)
+                .frame(minHeight: 40)
+                .foregroundStyle(.brand)
+                .background(.brandWash, in: .capsule)
+                .frame(minHeight: 44)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Log \(plan.meal?.name ?? "planned meal")")
+    }
+}
+
+struct TodayRemovePlanButton: View {
+    @Environment(\.modelContext) private var context
+    let plan: PlannedMeal
+
+    var body: some View {
+        Button("Remove from plan", systemImage: "minus.circle", role: .destructive) {
+            context.delete(plan)
+            context.saveQuietly()
+            Haptics.tap()
+        }
+    }
+}
+
+struct TodayPlanActions: View {
+    @Environment(\.modelContext) private var context
+    @Query(filter: #Predicate<Meal> { !$0.isArchived }, sort: \Meal.name) private var meals: [Meal]
+    let plan: PlannedMeal
+
+    var body: some View {
+        let alternatives = meals.filter { $0 != plan.meal }
+        if !alternatives.isEmpty {
+            Menu("Swap", systemImage: "arrow.triangle.2.circlepath") {
+                ForEach(alternatives) { meal in
+                    Button(meal.name) {
+                        // Keep the original slot, portions and order until a replacement is chosen.
+                        plan.meal = meal
+                        context.saveQuietly()
+                        Haptics.tap()
+                    }
+                }
+            }
+        }
+        TodayRemovePlanButton(plan: plan)
+    }
+}

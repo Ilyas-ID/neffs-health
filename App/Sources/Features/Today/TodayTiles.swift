@@ -1,0 +1,197 @@
+import SwiftUI
+
+struct TodayTiles: View {
+    @Environment(AppRouter.self) private var router
+    @Environment(\.dynamicTypeSize) private var typeSize
+    let summary: DaySummary
+    let planned: [PlannedMeal]
+    let training: TodayTrainingWeek
+    let trend: [WeightTrend.Point]
+    let unit: WeightUnit
+
+    private var row: AnyLayout {
+        typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: Space.s))
+            : AnyLayout(HStackLayout(spacing: Space.s))
+    }
+
+    var body: some View {
+        let eaten = summary.eaten
+        VStack(spacing: Space.s) {
+            row {
+                tile("Calories") {
+                    HStack(spacing: Space.xs) {
+                        ProgressRing(progress: summary.targets.kcal > 0 ? eaten.kcal / summary.targets.kcal : 0,
+                                     lineWidth: 4, overColor: .over)
+                            .frame(width: Space.xl, height: Space.xl)
+                            .accessibilityHidden(true)
+                        metric(Format.kcal(abs(summary.kcalRemaining)))
+                            .foregroundStyle(summary.kcalRemaining < 0 ? Color.over : Color.ink)
+                    }
+                    subtitle(summary.kcalRemaining < 0 ? "kcal over" : "kcal left")
+                }
+                tile("Protein") {
+                    metric("\(Format.grams(eaten.protein)) g")
+                    subtitle("of \(Format.grams(summary.targets.protein)) g")
+                    bar(value: eaten.protein, target: summary.targets.protein, color: .protein)
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            row {
+                TodayTrainingButton(week: training) {
+                    tile("Training") {
+                        metric("\(training.sessions) / \(training.target)")
+                        subtitle("sessions this week")
+                        TodayWeekDots(week: training)
+                    }
+                }
+                Button { router.present(.weight(day: summary.day)) } label: {
+                    tile("Weight") {
+                        if let latest = trend.last {
+                            metric(Format.bodyWeight(kg: latest.trend, unit: unit))
+                            subtitle("Trend weight")
+                            if trend.count >= 2 {
+                                TodaySparkline(trend: trend, unit: unit).frame(height: Space.xl)
+                            }
+                        } else {
+                            Text("Add a weigh-in").font(.headline).foregroundStyle(.brand)
+                        }
+                    }
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint("Log weight for this day")
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            row {
+                TodayWaterButton(day: summary.day) {
+                    tile("Water") {
+                        metric(Format.water(ml: summary.waterMl))
+                        subtitle("of \(Format.water(ml: summary.waterTargetMl))")
+                        bar(value: Double(summary.waterMl), target: Double(summary.waterTargetMl), color: .water)
+                    }
+                }
+                .contextMenu { TodayWaterOptions(day: summary.day) }
+                tile("Carbs and fat") {
+                    ForEach([Macro.carbs, .fat]) { macro in
+                        let value = macro.value(in: eaten)
+                        let target = macro.value(in: summary.targets)
+                        Text("\(macro.title) · \(Format.grams(value)) g")
+                            .accessibilityLabel("\(macro.title), \(Format.grams(value)) of \(Format.grams(target)) grams")
+                            .font(.metricCaption)
+                            .contentTransition(.numericText(value: value))
+                        bar(value: value, target: target, color: macro.color)
+                    }
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        VStack(alignment: .leading, spacing: Space.s) {
+            TodayMealsHeader()
+            VStack(spacing: Space.s) {
+                ForEach(MealSlot.allCases) { slot in
+                    if slot != .breakfast { Divider() }
+                    TileMealSlot(day: summary.day, slot: slot, logs: summary.logs(in: slot),
+                                 planned: planned.filter { $0.slot == slot })
+                }
+            }
+            .card(padding: Space.m)
+            .id(summary.day)
+        }
+    }
+
+    private func tile(_ title: String, @ViewBuilder content: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: Space.xs) {
+            Text(title).font(.label).foregroundStyle(.inkSecondary)
+            content()
+        }
+        .multilineTextAlignment(.leading)
+        .foregroundStyle(.ink)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .card(padding: Space.m, radius: Radius.tile)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func metric(_ value: String) -> some View {
+        Text(value).font(.metric).contentTransition(.numericText())
+    }
+
+    private func subtitle(_ value: String) -> some View {
+        Text(value).font(.footnote).foregroundStyle(.inkSecondary).contentTransition(.numericText())
+    }
+
+    private func bar(value: Double, target: Double, color: Color) -> some View {
+        ProgressBar(progress: target > 0 ? value / target : 0, color: color, height: Space.xxs)
+            .accessibilityHidden(true)
+    }
+}
+
+private struct TileMealSlot: View {
+    @Environment(AppRouter.self) private var router
+    @Environment(\.dynamicTypeSize) private var typeSize
+    let day: Date
+    let slot: MealSlot
+    let logs: [FoodLog]
+    let planned: [PlannedMeal]
+    @State private var expanded = false
+
+    private var names: String {
+        (logs.map(\.title) + planned.compactMap { $0.meal.map { "\($0.name) (planned)" } }).joined(separator: ", ")
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Space.s) {
+            HStack(spacing: Space.xs) {
+                Button {
+                    withAnimation(.snappy) { expanded.toggle() }
+                } label: {
+                    HStack(alignment: .center, spacing: Space.s) {
+                        if let first = logs.first {
+                            thumbnail(MealImage(log: first))
+                        } else if let meal = planned.first?.meal {
+                            thumbnail(MealImage(meal: meal)).saturation(0.35)
+                        } else {
+                            Image(systemName: slot.symbol)
+                                .foregroundStyle(.inkSecondary)
+                                .frame(width: 58, height: 58)
+                                .background(.sunken, in: .rect(cornerRadius: Radius.small))
+                        }
+                        VStack(alignment: .leading, spacing: Space.xxs) {
+                            Text(slot.title).font(.headline)
+                            Text(names.isEmpty ? "Nothing logged yet" : names)
+                                .font(.subheadline).foregroundStyle(.inkSecondary)
+                                .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
+                            if !logs.isEmpty || !planned.isEmpty {
+                                let plannedOnly = logs.isEmpty
+                                let kcal = plannedOnly ? planned.map(\.nutrition).total().kcal : logs.map(\.nutrition).total().kcal
+                                Text("\(Format.kcal(kcal)) kcal \(plannedOnly ? "planned" : "eaten")")
+                                    .font(.metricCaption).foregroundStyle(.inkSecondary)
+                                    .contentTransition(.numericText(value: kcal))
+                            }
+                        }
+                        Spacer(minLength: 0)
+                        Image(systemName: expanded ? "chevron.down" : "chevron.right")
+                            .font(.caption).foregroundStyle(.inkTertiary)
+                    }
+                    .multilineTextAlignment(.leading)
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityElement(children: .combine)
+                .accessibilityHint(expanded ? "Collapse meal details" : "Expand meal details")
+                TodaySlotAddButton(day: day, slot: slot)
+            }
+            if expanded {
+                if logs.isEmpty && planned.isEmpty {
+                    Button("Log \(slot.title.lowercased())") { router.logFood(slot: slot, day: day) }
+                        .frame(minHeight: 44)
+                } else {
+                    TodaySlotEntries(logs: logs, planned: planned)
+                }
+            }
+        }
+    }
+
+    private func thumbnail(_ image: MealImage) -> some View {
+        image.frame(width: 58, height: 58).clipShape(.rect(cornerRadius: Radius.small))
+    }
+}
