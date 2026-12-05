@@ -1,4 +1,5 @@
 import Foundation
+import SwiftData
 import Testing
 @testable import NeffsHealth
 
@@ -206,5 +207,79 @@ struct CoachTests {
     @Test func aQuietWeekSaysNothingAlarming() {
         let notes = Coach.notes(for: Coach.WeekInput(sessionsDone: 0, sessionsPlanned: 3))
         #expect(notes.isEmpty)
+    }
+}
+
+@MainActor
+@Suite("Coach over stored workouts")
+struct CoachStoreTests {
+    // A context does not keep its container alive, so the suite holds it.
+    private let container = AppStore.makeContainer(inMemory: true)
+    private var context: ModelContext { container.mainContext }
+
+    @discardableResult
+    private func logSession(_ exercise: Exercise, daysAgo: Int, weight: Double, reps: [Int], range: String? = "6-10", finished: Bool = true) -> Workout {
+        let start = Date.now.dayStart.addingDays(-daysAgo).addingTimeInterval(18 * 3600)
+        let workout = Workout(day: start, kind: .gym, startedAt: start)
+        context.insert(workout)
+        let entry = context.addExercise(exercise, to: workout, plannedSets: reps.count, repRange: range)
+        for (set, count) in zip(entry.sortedSets, reps) {
+            set.weightKg = weight
+            set.reps = count
+            set.isDone = true
+        }
+        if finished { workout.endedAt = start.addingTimeInterval(3600) }
+        context.saveQuietly()
+        return workout
+    }
+
+    @Test func targetForASessionInProgressComesFromEarlierSessions() throws {
+        let bench = Exercise(slug: "bench", name: "Bench press", equipment: "barbell", primary: .chest, secondary: [.triceps], isCompound: true)
+        context.insert(bench)
+        logSession(bench, daysAgo: 4, weight: 60, reps: [10, 10, 10])
+        let today = context.startWorkout()
+        let entry = context.addExercise(bench, to: today, repRange: "6-10")
+        let target = try #require(context.coachTarget(for: entry))
+        #expect(target.action == .addWeight)
+        #expect(target.weightKg == 62.5)
+        // Ticking sets in the session being logged must not change its own target.
+        entry.sortedSets.first?.isDone = true
+        #expect(context.coachTarget(for: entry)?.weightKg == 62.5)
+    }
+
+    @Test func warmUpsUnfinishedSessionsAndTimedWorkAreIgnored() {
+        let bench = Exercise(slug: "bench", name: "Bench press", equipment: "barbell", primary: .chest, isCompound: true)
+        let plank = Exercise(slug: "plank", name: "Plank", equipment: "bodyweight", primary: .core, kind: .timed)
+        context.insert(bench)
+        context.insert(plank)
+        let done = logSession(bench, daysAgo: 6, weight: 60, reps: [8, 8, 8])
+        done.exercises.first?.sortedSets.first?.isWarmup = true
+        logSession(bench, daysAgo: 2, weight: 80, reps: [5, 5, 5], finished: false)
+        logSession(plank, daysAgo: 3, weight: 0, reps: [1])
+        let outlook = context.coachOutlook(for: bench)
+        #expect(outlook?.sessions.count == 1)
+        #expect(outlook?.sessions.first?.sets.count == 2)
+        #expect(context.coachOutlook(for: plank) == nil)
+    }
+
+    @Test func weekAndDigestReflectLoggedTraining() throws {
+        let bench = Exercise(slug: "bench", name: "Bench press", equipment: "barbell", primary: .chest, secondary: [.triceps], isCompound: true)
+        context.insert(bench)
+        for (index, daysAgo) in [15, 11, 8, 4, 1].enumerated() {
+            logSession(bench, daysAgo: daysAgo, weight: 60, reps: index == 0 ? [8, 8, 8] : [8, 8, 7])
+        }
+        context.recordWeight(kg: 80)
+        let week = context.coachWeek()
+        #expect(week.outlooks.count == 1)
+        #expect(week.outlooks.first?.outlook.trend.state == .possiblyStalled)
+        #expect(week.notes.contains { $0.kind == .stalled })
+
+        let digest = context.coachDigest(weeks: 4)
+        #expect(digest.weeks.count == 4)
+        #expect(digest.lifts.first?.id == "bench")
+        #expect(digest.lifts.first?.recent.last?.reps == [8, 8, 7])
+        #expect(digest.facts.count == week.notes.count)
+        let json = String(decoding: try JSONEncoder().encode(digest), as: UTF8.self)
+        #expect(json.contains("possiblyStalled"))
     }
 }

@@ -51,27 +51,67 @@ enum DemoData {
         if let snack = pick(.snack) { context.plan(meal: snack, slot: .snack, day: today) }
         context.dayRecord(on: today, createIfMissing: true)?.waterMl = 750
 
-        // Three sessions a week for six weeks with slowly rising loads.
+        // Three sessions a week for six weeks. Each lift follows double progression (add reps, then
+        // weight) so the coach has something real to read. One lift is left flat for its last four
+        // sessions and one finishes at the top of its range, so every kind of suggestion appears.
         let routines = ((try? context.fetch(FetchDescriptor<Routine>())) ?? []).sorted { $0.order < $1.order }
-        var session = 0
+        struct Progress { var weight: Double; var reps: [Int]; var sessions = 0 }
+        var progress: [String: Progress] = [:]
+        let stalledSlug = "barbell-overhead-press", readySlug = "barbell-bench-press"
+        var trainingDays: [Date] = []
         for offset in stride(from: 41, through: 1, by: -1) {
             let day = today.addingDays(-offset)
-            let weekday = Calendar.current.component(.weekday, from: day)
-            guard [2, 4, 6].contains(weekday), !routines.isEmpty else { continue }
+            if [2, 4, 6].contains(Calendar.current.component(.weekday, from: day)) { trainingDays.append(day) }
+        }
+        for (session, day) in trainingDays.enumerated() where !routines.isEmpty {
             let routine = routines[session % routines.count]
+            let sessionsLeft = (trainingDays.count - 1 - session) / routines.count
             let workout = Workout(day: day, kind: .gym, title: routine.name,
                                   startedAt: day.addingTimeInterval(18 * 3600))
             context.insert(workout)
             for (index, item) in routine.sortedItems.enumerated() {
                 guard let exercise = item.exercise else { continue }
                 let entry = WorkoutExercise(exercise: exercise, order: index)
+                entry.repRange = item.repRange
                 context.insert(entry)
                 entry.workout = workout
-                let start = exercise.isCompound ? 50.0 : 14.0
-                let load = Strength.rounded(start + Double(session) * (exercise.isCompound ? 0.9 : 0.25), step: exercise.isCompound ? 2.5 : 1)
-                for setIndex in 0..<item.sets {
-                    let set = WorkoutSet(order: setIndex, weightKg: exercise.kind == .weightReps ? load : 0,
-                                         reps: Int.random(in: 7...10, using: &generator) - setIndex / 2)
+                let range = Coach.parseRepRange(item.repRange) ?? 8...12
+                let lift = Coach.Lift(exercise, repRange: item.repRange)
+                var state = progress[exercise.slug] ?? {
+                    let start: Double
+                    switch (lift.equipment, exercise.isCompound) {
+                    case (.barbell, true): start = lift.isLowerBody ? 70 : 45
+                    case (.dumbbell, true): start = 18
+                    case (.dumbbell, false): start = 8
+                    case (.machine, _): start = 40
+                    case (.cable, _): start = 25
+                    default: start = exercise.isCompound ? 40 : 12
+                    }
+                    let first = range.lowerBound + 1
+                    return Progress(weight: exercise.kind == .weightReps ? start : 0, reps: (0..<item.sets).map { max(first - $0 / 2, 1) })
+                }()
+                let isFlat = exercise.slug == stalledSlug && sessionsLeft < 3
+                if state.sessions > 0, !isFlat {
+                    if state.weight > 0, state.reps.allSatisfy({ $0 >= range.upperBound }) {
+                        state.weight += Coach.increment(for: lift, at: state.weight)
+                        state.reps = state.reps.indices.map { max(range.lowerBound + 1 - $0 / 2, 1) }
+                    } else {
+                        // Most sessions add a rep somewhere; some just repeat.
+                        let gains = Int.random(in: 0...2, using: &generator)
+                        for _ in 0..<gains {
+                            if let weakest = state.reps.indices.filter({ state.reps[$0] < range.upperBound || state.weight == 0 }).min(by: { state.reps[$0] < state.reps[$1] }) {
+                                state.reps[weakest] += 1
+                            }
+                        }
+                    }
+                }
+                if exercise.slug == readySlug, sessionsLeft == 0 { state.reps = state.reps.map { _ in range.upperBound } }
+                state.sessions += 1
+                progress[exercise.slug] = state
+                for (setIndex, reps) in state.reps.enumerated() {
+                    let set = WorkoutSet(order: setIndex, weightKg: state.weight, reps: reps)
+                    if exercise.kind == .timed { set.seconds = 30 + reps * 3 }
+                    if exercise.kind == .distance { set.distanceMetres = 500; set.seconds = 120 }
                     set.isDone = true
                     set.completedAt = workout.startedAt.addingTimeInterval(Double(index * 420 + setIndex * 150))
                     context.insert(set)
@@ -79,7 +119,6 @@ enum DemoData {
                 }
             }
             workout.endedAt = workout.startedAt.addingTimeInterval(Double.random(in: 52...74, using: &generator) * 60)
-            session += 1
         }
         context.checkIn(.football, day: today.addingDays(-5), minutes: 60)
         context.checkIn(.boxing, day: today.addingDays(-12), minutes: 45)
