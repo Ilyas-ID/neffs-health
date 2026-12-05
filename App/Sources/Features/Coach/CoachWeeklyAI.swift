@@ -110,7 +110,6 @@ struct CoachQuestionCard: View {
             SectionHeader("Ask about your training")
             TextField("Ask about your training", text: $question, axis: .vertical)
                 .lineLimit(1...5).textFieldStyle(.roundedBorder).focused($focused)
-                .submitLabel(.send).onSubmit(prepare)
             Button("Ask", action: prepare)
                 .frame(minWidth: 44, minHeight: 44)
                 .disabled(isEmpty)

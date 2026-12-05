@@ -141,7 +141,8 @@ struct CoachView: View {
 
 private struct CoachLiftsCard: View {
     let week: CoachWeek
-    @State private var showCalm = false
+    @State private var showAll = false
+    private static let previewRows = 6
     private typealias Row = (exercise: Exercise, outlook: CoachOutlook)
 
     var body: some View {
@@ -151,25 +152,26 @@ private struct CoachLiftsCard: View {
             if week.outlooks.isEmpty {
                 Text("Log working sets for a lift to see its trend and next target.").font(.subheadline).foregroundStyle(.inkSecondary)
             }
-            group("Worth a look", groups.needsLook)
-            group("Progressing", groups.progressing)
-            if !groups.calm.isEmpty {
+            let shown = showAll ? groups : groups.collapsed(limit: Self.previewRows)
+            group("Worth a look", shown.needsLook)
+            group("Progressing", shown.progressing)
+            group("Steady and new", shown.calm)
+            if groups.count > groups.collapsed(limit: Self.previewRows).count {
                 Divider()
                 Button {
-                    withAnimation(.snappy) { showCalm.toggle() }
+                    withAnimation(.snappy) { showAll.toggle() }
                 } label: {
                     HStack {
-                        Text(showCalm ? "Hide steady and new lifts" : "Show all \(groups.count) lifts")
+                        Text(showAll ? "Show fewer lifts" : "Show all \(groups.count) lifts")
                             .font(.subheadline.weight(.medium)).foregroundStyle(.brand)
                         Spacer()
                         Image(systemName: "chevron.down").font(.caption).foregroundStyle(.inkTertiary)
-                            .rotationEffect(.degrees(showCalm ? 180 : 0)).accessibilityHidden(true)
+                            .rotationEffect(.degrees(showAll ? 180 : 0)).accessibilityHidden(true)
                     }
                     .frame(minHeight: 44).contentShape(.rect)
                 }
                 .buttonStyle(.plain)
-                .accessibilityHint(showCalm ? "Hides the steady and new lifts" : "\(groups.calm.count) steady or new lifts are hidden")
-                if showCalm { group("Steady and new", groups.calm) }
+                .accessibilityHint(showAll ? "Shows only the first few lifts" : "\(groups.count - shown.count) more lifts are hidden")
             }
         }
         .card()
@@ -184,6 +186,7 @@ private struct CoachLiftsCard: View {
     @ViewBuilder private func group(_ title: String, _ rows: [Row]) -> some View {
         if !rows.isEmpty {
             Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(.inkSecondary).padding(.top, Space.xxs)
+                .accessibilityAddTraits(.isHeader)
             ForEach(rows, id: \.exercise.slug) { exercise, outlook in
                 Divider()
                 // A value link: the Train stack that hosts the coach registers the exercise destination.
@@ -219,7 +222,7 @@ private struct CoachMuscleCard: View {
             SectionHeader("Sets per muscle")
             ForEach(muscles) { load in
                 let value = "\(TrainFormat.number(load.sets)) \(load.sets == 1 ? "set" : "sets")"
-                VStack(alignment: .leading, spacing: Space.xxs) {
+                VStack(alignment: .leading, spacing: Space.xs) {
                     HStack(alignment: .firstTextBaseline) {
                         VStack(alignment: .leading, spacing: 0) {
                             Text(load.muscle.title).font(.subheadline)
@@ -233,7 +236,7 @@ private struct CoachMuscleCard: View {
                             // Ticks poke out above and below the bar so they read against both the fill and the track.
                             GeometryReader { geometry in
                                 ForEach([rules.lowSets, rules.productiveSets, rules.highSets], id: \.self) { mark in
-                                    Capsule().fill(.inkSecondary).frame(width: 2, height: 14)
+                                    Capsule().fill(.inkSecondary).frame(width: 2, height: geometry.size.height + Space.xs)
                                         .position(x: min(geometry.size.width - 1, geometry.size.width * mark / scale), y: geometry.size.height / 2)
                                 }
                             }

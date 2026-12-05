@@ -18,5 +18,15 @@ nonisolated struct CoachLiftGroups<Element> {
         }
     }
 
+    /// Keeps every flagged lift, then fills up to `limit` rows with progressing and then calm lifts, in order.
+    func collapsed(limit: Int) -> CoachLiftGroups {
+        var copy = self
+        var room = max(0, limit - needsLook.count)
+        copy.progressing = Array(progressing.prefix(room))
+        room -= copy.progressing.count
+        copy.calm = Array(calm.prefix(room))
+        return copy
+    }
+
     var count: Int { needsLook.count + progressing.count + calm.count }
 }

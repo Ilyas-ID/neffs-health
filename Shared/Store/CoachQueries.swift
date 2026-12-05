@@ -105,7 +105,11 @@ extension ModelContext {
     }
 
     private func muscleLoads(from start: Date, through end: Date) -> [Coach.MuscleLoad] {
-        let work = workouts(from: start, through: end).flatMap(\.exercises).compactMap { entry -> (primary: MuscleGroup, secondary: [MuscleGroup], sets: Int)? in
+        muscleLoads(of: workouts(from: start, through: end))
+    }
+
+    private func muscleLoads(of workouts: [Workout]) -> [Coach.MuscleLoad] {
+        let work = workouts.flatMap(\.exercises).compactMap { entry -> (primary: MuscleGroup, secondary: [MuscleGroup], sets: Int)? in
             guard let exercise = entry.exercise else { return nil }
             let done = entry.sets.filter { $0.isDone && !$0.isWarmup }.count
             return done > 0 ? (exercise.primary, exercise.secondary, done) : nil
@@ -235,20 +239,34 @@ extension ModelContext {
         let trend = weightTrend()
         let kcalFloor = profile.kcalTarget * 0.5
 
-        var rows: [CoachDigest.Week] = []
+        var ranges: [(first: Date, last: Date)] = []
         for back in stride(from: count - 1, through: 0, by: -1) {
             let days = weekDays(containing: day.addingDays(-7 * back))
-            guard let first = days.first, let last = days.last else { continue }
+            if let first = days.first, let last = days.last { ranges.append((first, last)) }
+        }
+        // One fetch of each kind for the whole span, bucketed per week in memory.
+        let allWorkouts: [Workout], allLogs: [FoodLog]
+        if let oldest = ranges.first?.first, let newest = ranges.last?.last {
+            allWorkouts = workouts(from: oldest, through: newest)
+            allLogs = foodLogs(from: oldest, through: newest)
+        } else {
+            allWorkouts = []; allLogs = []
+        }
+
+        var rows: [CoachDigest.Week] = []
+        for (first, last) in ranges {
+            let lower = first.dayStart, upper = last.dayStart
+            let weekWorkouts = allWorkouts.filter { $0.day >= lower && $0.day <= upper }
             var kcal: [Date: Double] = [:], protein: [Date: Double] = [:]
-            for log in foodLogs(from: first, through: last) {
+            for log in allLogs where log.day >= lower && log.day <= upper {
                 kcal[log.day, default: 0] += log.kcal
                 protein[log.day, default: 0] += log.protein
             }
             let logged = kcal.filter { $0.value >= kcalFloor }.keys
-            let sets = muscleLoads(from: first, through: last).filter { $0.sets > 0 }
+            let sets = muscleLoads(of: weekWorkouts).filter { $0.sets > 0 }
             rows.append(CoachDigest.Week(
                 weekStarting: first.formatted(dateText),
-                sessions: workouts(from: first, through: last).filter { $0.kind.countsAsTraining }.count,
+                sessions: weekWorkouts.filter { $0.kind.countsAsTraining }.count,
                 hardSets: Dictionary(uniqueKeysWithValues: sets.map { ($0.muscle.rawValue, $0.sets) }),
                 bodyWeightKg: trend.last(where: { $0.day <= last && $0.day >= first.addingDays(-7) }).map { round1($0.trend) },
                 kcalPerDay: logged.isEmpty ? nil : (logged.reduce(0) { $0 + (kcal[$1] ?? 0) } / Double(logged.count)).rounded(),

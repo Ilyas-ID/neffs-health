@@ -74,7 +74,10 @@ nonisolated enum CoachPrompts {
         if !trimmed.isEmpty { lines.append("Your description of the workout, word for word.") }
         if hasPhoto { lines.append("The photo of your notes.") }
         lines.append("Today’s date.")
-        lines.append("The names of \(library.count) exercises in your library, with the last working weight for each, so the reply can be matched to them.")
+        let weighed = library.filter { $0.lastWorkingKg != nil }.count
+        let names = "The names of \(library.count) \(library.count == 1 ? "exercise" : "exercises") in your library"
+        lines.append(weighed == 0 ? "\(names), so the reply can be matched to them."
+                     : "\(names), with the last working weight for the \(weighed) you have logged, so the reply can be matched to them.")
         lines.append("Not included: your name, email, meals or body weight.")
         return lines
     }

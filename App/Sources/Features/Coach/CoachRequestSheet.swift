@@ -38,7 +38,7 @@ struct CoachRequestSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: Space.m) {
                     if checked && !hasKey {
-                        Text("Add your \(provider.title) API key to use this feature. Nothing is sent until you add one and tap send.")
+                        Text("Add your \(provider.title) API key to use this feature. Nothing is sent until you add one and tap Send.")
                             .foregroundStyle(.inkSecondary)
                     }
                     if let prompt { disclosure(prompt) }
@@ -100,16 +100,17 @@ struct CoachRequestSheet: View {
         VStack(alignment: .leading, spacing: Space.s) {
             Text("What is sent").font(.sectionTitle)
             ForEach(prompt.summary, id: \.self) { line in
-                Label { Text(line).font(.subheadline) } icon: {
-                    Image(systemName: "checkmark").foregroundStyle(.brand).accessibilityHidden(true)
-                }
+                Text(line).font(.subheadline).foregroundStyle(.ink)
             }
+            if let jpeg = prompt.jpeg { WorkoutNotesPhoto(jpeg: jpeg) }
             DisclosureGroup("Show the exact data", isExpanded: $expanded) {
                 VStack(alignment: .leading, spacing: Space.s) {
-                    if let jpeg = prompt.jpeg { WorkoutNotesPhoto(jpeg: jpeg) }
-                    Text(verbatim: prompt.disclosure)
-                        .font(.footnote.monospaced()).foregroundStyle(.inkSecondary)
-                        .textSelection(.enabled)
+                    ScrollView(.horizontal) {
+                        Text(verbatim: prompt.disclosure)
+                            .font(.footnote.monospaced()).foregroundStyle(.inkSecondary)
+                            .fixedSize(horizontal: true, vertical: false)
+                            .textSelection(.enabled)
+                    }
                 }
                 .padding(.top, Space.xs)
                 .frame(maxWidth: .infinity, alignment: .leading)
