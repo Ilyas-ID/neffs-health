@@ -128,7 +128,7 @@ private struct TodayDayContent: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Space.l) {
             Text(summaryLine)
-                .font(.system(.title3, design: .serif))
+                .font(.title3.weight(.medium))
                 .foregroundStyle(.ink)
                 .fixedSize(horizontal: false, vertical: true)
                 .contentTransition(.opacity)

@@ -40,7 +40,7 @@ struct SectionHeader<Trailing: View>: View {
         HStack(alignment: .firstTextBaseline) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(.headlineSerif)
+                    .font(.sectionTitle)
                     .foregroundStyle(.ink)
                 if let subtitle {
                     Text(subtitle)

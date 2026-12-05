@@ -1,14 +1,15 @@
 import SwiftUI
 
-/// Type roles. Titles use the system serif (New York) for a calm, editorial voice; numbers use the
-/// rounded face; everything else is the standard system face. All of them follow Dynamic Type.
+/// Type roles. Everything is San Francisco: the standard face for text and titles, the rounded face
+/// for numbers. All of them follow Dynamic Type.
 extension Font {
-    /// Top-level screen titles and other display moments.
-    static let display = Font.system(.largeTitle, design: .serif, weight: .semibold)
-    /// Section and card titles, meal names.
-    static let titleSerif = Font.system(.title2, design: .serif, weight: .semibold)
-    static let headlineSerif = Font.system(.title3, design: .serif, weight: .semibold)
-    /// Small all-caps-free labels above values.
+    /// Display moments outside a navigation bar (onboarding, summaries).
+    static let display = Font.system(.largeTitle, weight: .bold)
+    /// The title of a detail view or a prominent card, such as a meal name.
+    static let heroTitle = Font.system(.title2, weight: .bold)
+    /// Section and card titles.
+    static let sectionTitle = Font.system(.title3, weight: .semibold)
+    /// Small labels above values.
     static let label = Font.system(.footnote, weight: .medium)
     /// Numbers: large, medium and inline sizes.
     static let metricLarge = Font.system(.largeTitle, design: .rounded, weight: .semibold)

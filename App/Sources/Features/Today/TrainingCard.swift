@@ -30,7 +30,7 @@ struct TrainingCard: View {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Training")
-                        .font(.headlineSerif)
+                        .font(.sectionTitle)
                         .foregroundStyle(.ink)
                     Text("\(sessions) of \(target) sessions this week")
                         .font(.subheadline)
