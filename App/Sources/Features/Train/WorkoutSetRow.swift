@@ -16,12 +16,15 @@ struct WorkoutSetRow: View {
     let tick: () -> Void
     let remove: () -> Void
 
+    /// Matches the visible "W" or number, so VoiceOver never calls a warm-up a working set.
+    private var spokenName: String { self.set.isWarmup ? "Warm-up set \(number)" : "Set \(number)" }
+
     var body: some View {
         HStack(spacing: Space.xs) {
             Text(set.isWarmup ? "W" : number.formatted())
                 .font(.metricCaption).foregroundStyle(.inkSecondary)
                 .frame(minWidth: Space.xl)
-                .accessibilityLabel(set.isWarmup ? "Warm-up set" : "Set \(number)")
+                .accessibilityLabel(spokenName)
             let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: Space.xs)) : AnyLayout(HStackLayout(spacing: Space.xs))
             layout {
                 ForEach(SetMeasurement.fields(for: kind), id: \.self) { field in
@@ -43,7 +46,7 @@ struct WorkoutSetRow: View {
                         }
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("Set \(number), \(field.title)")
+                    .accessibilityLabel("\(spokenName), \(field.title)")
                     .accessibilityValue("\(TrainFormat.number(value)) \(field.unit)")
                 }
             }
@@ -54,7 +57,7 @@ struct WorkoutSetRow: View {
                     .frame(width: 44, height: 44)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(set.isDone ? "Untick set \(number)" : "Complete set \(number)")
+            .accessibilityLabel(set.isDone ? "Untick \(spokenName.lowercased())" : "Complete \(spokenName.lowercased())")
         }
         .listRowBackground(set.isDone ? Color.brandWash : Color.surface)
         .contextMenu {
@@ -75,6 +78,9 @@ struct SetInputBar: View {
     var done: () -> Void
     @State private var draft: String
     @State private var selection: TextSelection?
+    /// True until the first accepted keystroke or step. `.id(input)` in the logger gives each field a
+    /// fresh bar, so this resets per field.
+    @State private var untouched = true
     @FocusState private var focused: Bool
 
     init(input: SetInput, done: @escaping () -> Void) {
@@ -93,7 +99,7 @@ struct SetInputBar: View {
                 .font(.label).foregroundStyle(.inkSecondary)
             HStack(spacing: Space.xs) {
                 stepButton(-input.field.step, symbol: "minus")
-                TextField(input.field.title, text: Binding(get: { draft }, set: write), selection: $selection)
+                TextField(input.field.title, text: Binding(get: { draft }, set: type), selection: $selection)
                     .keyboardType(input.field.fractional ? .decimalPad : .numberPad)
                     .focused($focused)
                     .font(.metricSmall)
@@ -108,16 +114,22 @@ struct SetInputBar: View {
         .screenPadding()
         .padding(.vertical, Space.xs)
         .background(.bar)
-        .onAppear {
-            focused = true
-            selection = TextSelection(range: draft.startIndex..<draft.endIndex)
+        .onAppear { focused = true }
+        .onChange(of: focused) { _, isFocused in
+            guard isFocused, untouched else { return }
+            // A selection made in the same pass as the focus request is lost, because the field puts the
+            // caret after the value when editing begins. Select on the next main-actor turn instead.
+            Task { selectAll() }
         }
     }
 
     private func stepButton(_ step: Double, symbol: String) -> some View {
         Button {
             let value = max(0, input.field.value(in: input.set) + step)
-            write(Self.editable(value))
+            if write(Self.editable(value)) {
+                untouched = false
+                selectAll()
+            }
         } label: {
             HStack(spacing: Space.xxs) {
                 Image(systemName: symbol)
@@ -128,10 +140,25 @@ struct SetInputBar: View {
         .accessibilityLabel("\(step > 0 ? "Add" : "Subtract") \(TrainFormat.number(abs(step))) \(input.field.unit)")
     }
 
-    private func write(_ text: String) {
-        guard let value = input.field.parse(text) else { return }
+    private func selectAll() {
+        selection = TextSelection(range: draft.startIndex..<draft.endIndex)
+    }
+
+    /// Keyboard edits. The bar opens with the whole value selected, so the first key should replace it.
+    /// If that selection did not land, the caret sits after the value and the first key arrives
+    /// appended (70 becomes 705): treat exactly that case as a replacement, so a wrong load is never saved.
+    private func type(_ text: String) {
+        guard text != draft else { return }
+        let appendedToOpening = untouched && text.count == draft.count + 1 && text.hasPrefix(draft)
+        if write(appendedToOpening ? String(text.suffix(1)) : text) { untouched = false }
+    }
+
+    @discardableResult
+    private func write(_ text: String) -> Bool {
+        guard let value = input.field.parse(text) else { return false }
         draft = text
         input.field.write(value, to: input.set)
         context.saveQuietly()
+        return true
     }
 }

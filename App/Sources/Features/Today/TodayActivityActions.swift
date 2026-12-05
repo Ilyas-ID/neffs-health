@@ -1,6 +1,14 @@
 import SwiftData
 import SwiftUI
 
+extension AppRouter {
+    /// A session still being logged resumes in the logger; a finished one opens its summary and changes
+    /// nothing. Editing it or adding sets is an explicit action there.
+    func showWorkout(_ workout: Workout) {
+        if workout.isInProgress { activeWorkout = workout } else { present(.workout(workout)) }
+    }
+}
+
 struct TodayCheckInButton<Label: View>: View {
     @Environment(\.modelContext) private var context
     let day: Date
@@ -48,8 +56,8 @@ struct TodayTrainingButton<Label: View>: View {
     var body: some View {
         Group {
             if let workout = week.preferredSession {
-                Button { router.activeWorkout = workout } label: { label() }
-                    .accessibilityHint("Open \(workout.displayTitle)")
+                Button { router.showWorkout(workout) } label: { label() }
+                    .accessibilityHint(workout.isInProgress ? "Resume \(workout.displayTitle)" : "Show \(workout.displayTitle)")
             } else {
                 TodayCheckInButton(day: week.day, kind: .gym, label: label)
                     .accessibilityHint("Log a gym check-in")
@@ -67,7 +75,9 @@ struct TodayTrainingOptions: View {
     var body: some View {
         ForEach(week.todays) { workout in
             Menu(workout.displayTitle, systemImage: workout.kind.symbol) {
-                Button("Open workout", systemImage: "list.bullet.clipboard") { router.activeWorkout = workout }
+                Button(workout.isInProgress ? "Resume workout" : "Open workout", systemImage: "list.bullet.clipboard") {
+                    router.showWorkout(workout)
+                }
                 TodayRemoveWorkoutButton(workout: workout)
             }
         }

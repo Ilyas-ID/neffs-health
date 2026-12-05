@@ -8,7 +8,9 @@ private extension TrainingMetric {
         case .time: TrainFormat.time(Int(value))
         case .distance: "\(TrainFormat.number(value)) m"
         case .reps: TrainFormat.count(Int(value), "rep")
-        default: TrainFormat.load(value)
+        case .estimate: TrainFormat.estimate(value)
+        case .volume: TrainFormat.volume(value)
+        case .weight: TrainFormat.load(value)
         }
     }
 }
@@ -66,7 +68,7 @@ struct ExerciseDetailView: View {
                             Divider()
                             ForEach(Array(session.sets.enumerated()), id: \.element.persistentModelID) { index, set in
                                 HStack {
-                                    Text(set.isWarmup ? "Warm-up" : "Set \(index + 1)").foregroundStyle(.inkSecondary)
+                                    Text(set.isWarmup ? "Warm-up" : "Set \(session.sets.kindNumber(at: index))").foregroundStyle(.inkSecondary)
                                     Spacer()
                                     Text(set.performance(for: exercise.kind)).font(.metricCaption)
                                 }
@@ -133,7 +135,8 @@ struct ExerciseDetailView: View {
                 .scrollIndicators(.hidden)
             } else { Text(metric.rawValue).font(.sectionTitle) }
 
-            ExerciseMetricPlot(exerciseName: exercise.name, metric: metric, points: points)
+            ExerciseMetricPlot(exerciseName: exercise.name, metric: metric, points: points,
+                               hiddenSessions: history.count - points.count)
                 .id(metric)
         }
         .card()
@@ -175,6 +178,8 @@ private struct ExerciseMetricPlot: View {
     let exerciseName: String
     let metric: TrainingMetric
     let points: [TrainingChartPoint]
+    /// Sessions that have no value for this measurement, so the chart says what it leaves out.
+    let hiddenSessions: Int
 
     var body: some View {
         let selected = selectedDate.flatMap { date in
@@ -188,8 +193,12 @@ private struct ExerciseMetricPlot: View {
                     Text(point.record ? "\(date) · Personal record" : date).font(.caption).foregroundStyle(.inkSecondary)
                 }
                 chart(selected: selected)
+                if hiddenSessions > 0 {
+                    Text("\(TrainFormat.count(hiddenSessions, "session")) without this measurement \(hiddenSessions == 1 ? "isn't" : "aren't") shown.")
+                        .font(.caption).foregroundStyle(.inkSecondary)
+                }
             } else {
-                Text(metric == .estimate ? "An estimate needs a completed working set of 1–12 reps with weight." :
+                Text(metric == .estimate ? "An estimate needs a completed working set with weight." :
                         "No working sets with this measurement yet.")
                     .font(.subheadline).foregroundStyle(.inkSecondary)
             }

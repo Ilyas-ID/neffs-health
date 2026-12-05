@@ -67,6 +67,11 @@ struct RootView: View {
             SettingsView()
         case .guidance:
             GuidanceLibraryView()
+        case .workout(let workout):
+            NavigationStack {
+                TrainingSessionDetail(workout: workout)
+                    .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Done") { router.sheet = nil } } }
+            }
         }
     }
 }

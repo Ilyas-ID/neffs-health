@@ -25,7 +25,7 @@ import Testing
             TrainingSetValue(kg: 120, reps: 3, done: false)
         ])
         #expect(metrics.heaviest == 65)
-        #expect(metrics.estimatedMax == Strength.estimatedOneRepMax(weightKg: 60, reps: 8))
+        #expect(metrics.estimatedMax == Strength.estimatedOneRepMax(weightKg: 65, reps: 13))
         #expect(metrics.volume == 1325)
         #expect(metrics.bestReps == 13)
     }
@@ -178,7 +178,8 @@ import Testing
         workout.note = "Evening training"
         let id = workout.id
         let start = workout.startedAt
-        context.reopenTraining(workout)
+        let end = workout.endedAt
+        context.renumberTrainingExercises(workout)
         let running = Exercise(name: "Shuttle runs", kind: .distance)
         context.insert(running)
         let entry = context.addExercise(running, to: workout, plannedSets: 1)
@@ -191,13 +192,13 @@ import Testing
         let copied = try #require(entry.sortedSets.last)
         #expect(copied.seconds == 20 && copied.distanceMetres == 80)
         #expect(!copied.isDone && copied.completedAt == nil)
-        context.finishTraining(workout)
+        context.saveTrainingEdit(workout)
         let fresh = ModelContext(store)
         let saved = try #require(fresh.workouts(on: day).first)
         #expect(fresh.workouts(on: day).count == 1)
         #expect(saved.id == id && saved.startedAt == start)
         #expect(saved.trainingDuration == 45 && saved.kind == .football)
-        #expect(saved.endedAt == start.addingTimeInterval(45 * 60))
+        #expect(saved.endedAt == end && !saved.awaitsTrainingFinish)
         #expect(saved.completedSets.count == 1 && saved.note == "Evening training")
     }
 
@@ -237,7 +238,7 @@ import Testing
         let kept = context.addExercise(second, to: workout, plannedSets: 1)
         kept.sets.first?.isDone = true
         context.finishTraining(workout)
-        context.reopenTraining(workout)
+        context.renumberTrainingExercises(workout)
         context.addExercise(first, to: workout, plannedSets: 1)
         #expect(workout.sortedExercises.map(\.order) == [0, 1])
         #expect(workout.sortedExercises.map(\.name) == ["Press", "Curl"])
@@ -255,10 +256,11 @@ import Testing
         item.routine = routine
         let workout = context.startTrainingRoutine(routine)
         let entry = try #require(workout.sortedExercises.first)
-        #expect(entry.note == "6-10 reps per working set")
+        #expect(entry.repRange == "6-10")
+        #expect(entry.note.isEmpty)
         #expect(entry.sets.count == 2)
         item.repRange = "3-5"
-        #expect(entry.note == "6-10 reps per working set")
+        #expect(entry.repRange == "6-10")
     }
 
     @Test func keepingUncheckedWorkoutLeavesOnlyTheCheckIn() throws {

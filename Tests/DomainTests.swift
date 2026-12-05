@@ -87,7 +87,8 @@ import Testing
     @Test func epley() {
         #expect(Strength.estimatedOneRepMax(weightKg: 100, reps: 1) == 100)
         #expect(abs((Strength.estimatedOneRepMax(weightKg: 100, reps: 5) ?? 0) - 116.666) < 0.01)
-        #expect(Strength.estimatedOneRepMax(weightKg: 100, reps: 20) == nil)
+        #expect(abs((Strength.estimatedOneRepMax(weightKg: 100, reps: 20) ?? 0) - 166.666) < 0.01)
+        #expect(Strength.estimatedOneRepMax(weightKg: 100, reps: 40) == Strength.estimatedOneRepMax(weightKg: 100, reps: 30))
         #expect(Strength.estimatedOneRepMax(weightKg: 0, reps: 5) == nil)
     }
 

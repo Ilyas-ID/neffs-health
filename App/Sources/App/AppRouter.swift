@@ -29,6 +29,8 @@ enum AppSheet: Identifiable {
     case settings
     /// The library of evidence notes.
     case guidance
+    /// A finished workout's read-only summary, with Edit and Add sets and reps.
+    case workout(Workout)
 
     var id: String {
         switch self {
@@ -40,6 +42,7 @@ enum AppSheet: Identifiable {
         case .planMeal(let day, let slot): "plan-\(day.timeIntervalSinceReferenceDate)-\(slot.rawValue)"
         case .settings: "settings"
         case .guidance: "guidance"
+        case .workout(let workout): "workout-\(workout.id)"
         }
     }
 }
