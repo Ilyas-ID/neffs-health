@@ -26,9 +26,7 @@ struct WeekStrip: View {
                 HStack {
                     weekButton(offset: -7, symbol: "chevron.left", label: "Previous week", enabled: week != weeks.first)
                     Spacer(minLength: Space.xxs)
-                    Text(week.formatted(.dateTime.day().month(.abbreviated)))
-                        .font(.metricCaption)
-                        .accessibilityLabel("Week beginning \(week.formatted(.dateTime.day().month(.wide)))")
+                    weekTitle(week)
                     Spacer(minLength: Space.xxs)
                     weekButton(offset: 7, symbol: "chevron.right", label: "Next week", enabled: week != weeks.last)
                 }
@@ -54,6 +52,34 @@ struct WeekStrip: View {
         .disabled(!enabled)
     }
 
+    /// The week as a range, so it never reads as a single selected date. It drops to two centred lines
+    /// at the largest sizes, where one line will not fit between the chevrons.
+    private func weekTitle(_ week: Date) -> some View {
+        // Two strings joined, not an interval style, which would add the year across a year boundary.
+        let style = Date.FormatStyle.dateTime.day().month(.abbreviated)
+        let start = week.formatted(style)
+        let end = week.addingDays(6).formatted(style)
+        return ViewThatFits(in: .horizontal) {
+            Text("\(start) \u{2013} \(end)")
+            VStack(spacing: 0) {
+                Text("\(start) \u{2013}")
+                Text(end)
+            }
+        }
+        .font(.metricCaption)
+        .multilineTextAlignment(.center)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Week beginning \(week.formatted(.dateTime.day().month(.wide)))")
+    }
+
+    /// The day in the week starting `week` with the same weekday as `date`. Future days stay
+    /// selectable because the strip shows one planning week ahead, so this is not capped at today.
+    nonisolated static func sameWeekday(as date: Date, inWeekStarting week: Date, calendar: Calendar = .current) -> Date {
+        let start = calendar.dateInterval(of: .weekOfYear, for: date)?.start ?? date.dayStart
+        let offset = calendar.dateComponents([.day], from: start, to: calendar.startOfDay(for: date)).day ?? 0
+        return calendar.date(byAdding: .day, value: min(max(offset, 0), 6), to: week) ?? week
+    }
+
     private var pagedWeeks: some View {
         ScrollView(.horizontal) {
             LazyHStack(spacing: 0) {
@@ -75,6 +101,13 @@ struct WeekStrip: View {
             if week != visibleWeek {
                 withAnimation(.snappy) { visibleWeek = week }
             }
+        }
+        // Once a swipe settles on another week, select the same weekday there, as Calendar does. It waits
+        // for .idle so a half drag, or the animated jump from the Today button, never changes the day
+        // partway through. After a programmatic scroll the selection is already in the visible week.
+        .onScrollPhaseChange { _, phase in
+            guard phase == .idle, let week = visibleWeek, week != weekStart(of: selection) else { return }
+            withAnimation(.snappy) { selection = Self.sameWeekday(as: selection, inWeekStarting: week) }
         }
     }
 

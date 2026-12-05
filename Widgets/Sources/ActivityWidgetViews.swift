@@ -168,16 +168,17 @@ struct WaterWidgetView: View {
     let entry: WaterWidgetEntry
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        let water = Format.water(ml: entry.millilitres, target: entry.target)
+        return VStack(alignment: .leading, spacing: 0) {
             Text("Water")
                 .font(.label)
                 .foregroundStyle(mode == .fullColor ? Color.inkSecondary : .secondary)
             Spacer(minLength: 0)
-            Text(Format.water(ml: entry.millilitres))
+            Text(water.amount)
                 .font(.metric)
                 .contentTransition(.numericText())
                 .foregroundStyle(mode == .fullColor ? Color.ink : .primary)
-            Text("of \(Format.water(ml: entry.target))")
+            Text("of \(water.target)")
                 .font(.caption)
                 .contentTransition(.numericText())
                 .foregroundStyle(mode == .fullColor ? Color.inkSecondary : .secondary)

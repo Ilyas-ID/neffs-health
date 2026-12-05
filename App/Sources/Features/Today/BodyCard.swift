@@ -91,17 +91,21 @@ struct BodyCard: View {
         return Self.weightCaption(trend: latest.trend, rate: WeightTrend.weeklyRate(trend), unit: unit)
     }
 
+    /// Two lines: the smoothed weight, then the weekly rate on its own line so it never wraps
+    /// mid-phrase beside the fixed-width sparkline.
     nonisolated static func weightCaption(trend: Double, rate: Double?, unit: WeightUnit) -> String {
         let scale = WeightScale(unit: unit)
         let smoothed = "Trend \(scale.formatted(trend))"
         guard let rate else { return smoothed }
-        // "Steady" when the rate would round to zero in the user's own unit, as Progress's offset does.
-        if scale.isUnchanged(rate) { return "\(smoothed) · steady" }
-        return "\(smoothed) · \(rate > 0 ? "up" : "down") \(scale.magnitude(rate)) a week"
+        // "Holding steady" when the rate would round to zero in the user's own unit, as Progress's offset does.
+        if scale.isUnchanged(rate) { return "\(smoothed)\nHolding steady" }
+        // A no-break space keeps "a week" together if a large text size forces a wrap.
+        return "\(smoothed)\n\(rate > 0 ? "Up" : "Down") \(scale.magnitude(rate)) a\u{00A0}week"
     }
 
     private var water: some View {
-        HStack(spacing: Space.m) {
+        let pair = Format.water(ml: waterMl, target: waterTargetMl)
+        return HStack(spacing: Space.m) {
             VStack(alignment: .leading, spacing: 6) {
                 let layout = typeSize.isAccessibilitySize
                     ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.xxs))
@@ -111,11 +115,11 @@ struct BodyCard: View {
                         .font(.label)
                         .foregroundStyle(.inkSecondary)
                     if !typeSize.isAccessibilitySize { Spacer() }
-                    Text(Format.water(ml: waterMl))
+                    Text(pair.amount)
                         .font(.metricSmall)
                         .foregroundStyle(.ink)
                         .contentTransition(.numericText(value: Double(waterMl)))
-                    Text("/ \(Format.water(ml: waterTargetMl))")
+                    Text("/ \(pair.target)")
                         .font(.footnote)
                         .foregroundStyle(.inkTertiary)
                 }

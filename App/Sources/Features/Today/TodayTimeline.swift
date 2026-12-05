@@ -3,24 +3,51 @@ import SwiftUI
 struct TimelineMetrics: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     let summary: DaySummary
+    /// On a later day, what is planned. Nothing can be eaten yet, so it stands in for the eaten figures.
+    var plan: Nutrition? = nil
 
     var body: some View {
         let layout = typeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.m))
             : AnyLayout(HStackLayout(alignment: .top, spacing: Space.l))
+        let over = summary.energy.status == .over
+        // Beating the protein target is the goal, so it reads as met, never as a warning.
+        let proteinMet = summary.proteinRemaining <= 0
+        let water = Format.water(ml: summary.waterMl, target: summary.waterTargetMl)
+        VStack(alignment: .leading, spacing: Space.m) {
         layout {
-            metric(value: summary.energy.amount, label: summary.energy.label,
-                   eaten: summary.eaten.kcal, target: summary.targets.kcal, color: .brand)
-            metric(value: Format.grams(max(0, summary.proteinRemaining)), label: "g protein left",
-                   eaten: summary.eaten.protein, target: summary.targets.protein, color: .protein)
+            if let plan {
+                metric(value: Format.kcal(plan.kcal), label: "kcal planned",
+                       eaten: plan.kcal, target: summary.targets.kcal, color: .brand)
+                metric(value: Format.grams(plan.protein), label: "g protein planned",
+                       eaten: plan.protein, target: summary.targets.protein, color: .protein)
+            } else {
+                metric(value: summary.energy.amount, label: summary.energy.label,
+                       eaten: summary.eaten.kcal, target: summary.targets.kcal,
+                       color: over ? .over : .brand, valueColor: over ? .over : .ink)
+                metric(value: Format.grams(proteinMet ? summary.eaten.protein : summary.proteinRemaining),
+                       label: proteinMet ? "g protein, target met" : "g protein left",
+                       eaten: summary.eaten.protein, target: summary.targets.protein, color: .protein)
+            }
+        }
+        // Water has no time, so it sits here as the day's total, with an explicit plus to add to it.
+        HStack(alignment: .center, spacing: Space.s) {
+            metric(value: water.amount, label: "of \(water.target) water",
+                   eaten: Double(summary.waterMl), target: Double(summary.waterTargetMl), color: .water)
+                .accessibilityLabel("Water")
+                .accessibilityValue("\(water.amount) of \(water.target)")
+            TodayWaterAddButton(day: summary.day)
+        }
+        .contextMenu { TodayWaterOptions(day: summary.day) }
         }
     }
 
-    private func metric(value: String, label: String, eaten: Double, target: Double, color: Color) -> some View {
+    private func metric(value: String, label: String, eaten: Double, target: Double, color: Color,
+                        valueColor: Color = .ink) -> some View {
         VStack(alignment: .leading, spacing: Space.xs) {
             ViewThatFits(in: .horizontal) {
-                HStack(alignment: .firstTextBaseline, spacing: Space.xxs) { amount(value, label) }
-                VStack(alignment: .leading, spacing: Space.xxs) { amount(value, label) }
+                HStack(alignment: .firstTextBaseline, spacing: Space.xxs) { amount(value, label, valueColor) }
+                VStack(alignment: .leading, spacing: Space.xxs) { amount(value, label, valueColor) }
             }
             ProgressBar(progress: target > 0 ? eaten / target : 0, color: color, height: Space.xxs)
                 .accessibilityHidden(true)
@@ -29,16 +56,18 @@ struct TimelineMetrics: View {
         .accessibilityElement(children: .combine)
     }
 
-    @ViewBuilder private func amount(_ value: String, _ label: String) -> some View {
-        Text(value).font(.metric).foregroundStyle(.ink).contentTransition(.numericText())
+    @ViewBuilder private func amount(_ value: String, _ label: String, _ valueColor: Color) -> some View {
+        Text(value).font(.metric).foregroundStyle(valueColor).contentTransition(.numericText())
         Text(label).font(.footnote).foregroundStyle(.inkSecondary)
     }
 }
 
 struct TodayTimelineHeader: View {
     @Environment(AppRouter.self) private var router
-    let day: Date
-    let hasGym: Bool
+    let week: TodayTrainingWeek
+
+    private var day: Date { week.day }
+    private var hasGym: Bool { week.todays.contains { $0.kind == .gym } }
 
     var body: some View {
         HStack(spacing: Space.s) {
@@ -59,7 +88,9 @@ struct TodayTimelineHeader: View {
                     if !day.isAfterToday {
                         Menu("Log another activity", systemImage: "figure.run") { TodayActivityChoices(day: day) }
                     }
-                    Button("Log sets and reps", systemImage: "list.bullet.clipboard") { router.tab = .train }
+                    if !day.isAfterToday {
+                        TodayLogSetsButton(week: week) { Label("Log sets and reps", systemImage: "list.bullet.clipboard") }
+                    }
                 }
             } label: {
                 Image(systemName: "ellipsis.circle").frame(width: 44, height: 44)
@@ -76,35 +107,32 @@ struct TodayTimelineRows: View {
     let planned: [PlannedMeal]
     let unit: WeightUnit
     let now: Date
-    @State private var deleting: FoodLog?
 
     var body: some View {
         let events = TodayEvent.ordered(summary: summary, plans: planned, now: now)
         if events.isEmpty {
-            Text("Nothing recorded. Use Add to log an entry for this day.")
+            Text("Tap + at the top to log a meal or weigh-in for this day.")
+                .accessibilityLabel("Use the Add button to log a meal or weigh-in for this day.")
                 .font(.subheadline).foregroundStyle(.inkSecondary)
                 .padding(.vertical, Space.m).screenPadding()
         }
         ForEach(events) { event in
-            HStack(spacing: Space.s) {
+            HStack(spacing: Space.xxs) {
                 rail(event: event, first: events.first?.id == event.id, last: events.last?.id == event.id)
                 content(event)
                     .padding(.vertical, Space.s)
+                    .padding(.horizontal, Space.xs)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    // The menu sits on the entry, not the row, so the lifted preview leaves the rail behind,
+                    // on a rounded platter in the canvas colour.
+                    .background(.canvas)
+                    .contentShape(.contextMenuPreview, .rect(cornerRadius: Radius.small, style: .continuous))
+                    .contextMenu { actions(event, swipe: false) }
             }
-            .screenPadding()
+            .padding(.leading, Space.screen)
+            .padding(.trailing, Space.screen - Space.xs)
             .swipeActions(edge: .trailing, allowsFullSwipe: false) { actions(event, swipe: true) }
-            .contextMenu { actions(event, swipe: false) }
-            .confirmsLogDeletion(deleting, isPresented: deletionBinding(for: event))
         }
-    }
-
-    /// Only the row whose log is pending shows the question, so a single dialog is ever presented.
-    private func deletionBinding(for event: TodayEvent) -> Binding<Bool> {
-        Binding {
-            if case .meal(.logged(let log)) = event { return deleting == log }
-            return false
-        } set: { if !$0 { deleting = nil } }
     }
 
     private func rail(event: TodayEvent, first: Bool, last: Bool) -> some View {
@@ -151,11 +179,6 @@ struct TodayTimelineRows: View {
                 activity("scalemass", title: "Weigh-in", caption: time(event), detail: Format.bodyWeight(kg: weight.kg, unit: unit))
             }
             .buttonStyle(.plain)
-        case .water:
-            TodayWaterButton(day: summary.day) {
-                activity("drop", title: "Water", caption: "Day total",
-                         detail: "\(Format.water(ml: summary.waterMl)) of \(Format.water(ml: summary.waterTargetMl))")
-            }
         case .empty(let slot, _):
             let future = summary.day.isAfterToday
             Button {
@@ -195,7 +218,7 @@ struct TodayTimelineRows: View {
     @ViewBuilder private func actions(_ event: TodayEvent, swipe: Bool) -> some View {
         switch event {
         case .meal(.logged(let log)):
-            TodayLogActions(log: log, inSwipe: swipe) { deleting = log }
+            TodayLogActions(log: log)
         case .meal(.planned(let plan)):
             if swipe { TodayRemovePlanButton(plan: plan) } else { TodayPlanActions(plan: plan) }
             TodayLogPlanButton(plan: plan)
@@ -204,11 +227,6 @@ struct TodayTimelineRows: View {
             TodayRemoveWorkoutButton(workout: workout)
         case .weight:
             Button("Edit weight", systemImage: "pencil") { router.present(.weight(day: summary.day)) }
-        case .water:
-            if !summary.day.isAfterToday {
-                TodayWaterButton(day: summary.day) { Label("Add 250 ml", systemImage: "drop") }
-                if !swipe { TodayWaterOptions(day: summary.day) }
-            }
         case .empty(let slot, _):
             if swipe {
                 if summary.day.isAfterToday {

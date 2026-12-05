@@ -1,8 +1,8 @@
 import SwiftData
 import SwiftUI
 
-/// One short evidence note on the Today screen. It leans on recent data where it can, is stable for
-/// the whole day, and can be dismissed until tomorrow.
+/// One short evidence note on the Today screen, shown only when the viewed day is today: it is guidance
+/// for now, it is stable for the whole day, and dismissing it lasts until tomorrow.
 struct DailyInsightCard: View {
     @Environment(AppRouter.self) private var router
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -52,10 +52,10 @@ struct DailyInsightCard: View {
         InsightSelector.select(from: GuidanceStore.shared.insights, day: day, signals: signals)
     }
 
-    private var isDismissed: Bool { dismissedOn == Date.now.dayStart.timeIntervalSinceReferenceDate }
+    private var isDismissed: Bool { dismissedOn == day.dayStart.timeIntervalSinceReferenceDate }
 
     var body: some View {
-        if let insight, !isDismissed {
+        if day.isToday, let insight, !isDismissed {
             ZStack(alignment: .topTrailing) {
             Button {
                 GuidanceFocus.request(insight.id)
@@ -119,6 +119,6 @@ struct DailyInsightCard: View {
     }
 
     private func dismiss() {
-        withAnimation(.smooth) { dismissedOn = Date.now.dayStart.timeIntervalSinceReferenceDate }
+        withAnimation(.smooth) { dismissedOn = day.dayStart.timeIntervalSinceReferenceDate }
     }
 }

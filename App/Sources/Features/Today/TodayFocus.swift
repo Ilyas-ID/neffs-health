@@ -12,25 +12,28 @@ struct TodayFocus: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Space.m) {
             let energy = summary.energy
+            let future = summary.day.isAfterToday
+            let plan = (summary.logs.map(\.nutrition) + planned.map(\.nutrition)).displayTotal()
             VStack(alignment: .leading, spacing: 0) {
-                Text(energy.amount)
+                Text(future ? Format.kcal(plan.kcal) : energy.amount)
                     .font(.metricLarge)
-                    .foregroundStyle(energy.status == .over ? Color.over : Color.ink)
+                    .foregroundStyle(!future && energy.status == .over ? Color.over : Color.ink)
                     .contentTransition(.numericText(value: energy.status == .onTarget ? energy.eaten : energy.remaining))
                     .animation(.smooth, value: energy.amount)
-                Text(energy.status == .over ? "kcal over target" : energy.label)
+                Text(future ? "kcal planned" : energy.status == .over ? "kcal over target" : energy.label)
                     .font(.headline).foregroundStyle(.inkSecondary)
             }
             .accessibilityElement(children: .combine)
             ForEach([Macro.protein, .carbs, .fat]) { macro in
-                MacroProgressRow(macro: macro, value: macro.value(in: summary.eaten), target: macro.value(in: summary.targets))
+                MacroProgressRow(macro: macro, value: macro.value(in: future ? plan : summary.eaten), target: macro.value(in: summary.targets))
             }
         }
         VStack(alignment: .leading, spacing: Space.s) {
             TodayMealsHeader()
+            let items = TodayMealItem.ordered(logs: summary.logs, plans: planned)
             ScrollView(.horizontal) {
                 HStack(alignment: .top, spacing: Space.s) {
-                    ForEach(TodayMealItem.ordered(logs: summary.logs, plans: planned)) { item in
+                    ForEach(items) { item in
                         FocusMealCard(item: item)
                             .containerRelativeFrame(.horizontal) { width, _ in width - Space.xl }
                     }
@@ -42,12 +45,20 @@ struct TodayFocus: View {
                         VStack(spacing: Space.s) {
                             Image(systemName: "plus.circle").font(.title)
                             Text(summary.day.isAfterToday ? "Plan a meal" : "Add a meal").font(.headline)
+                                .multilineTextAlignment(.center)
                         }
                         .foregroundStyle(.brand)
+                        .padding(Space.s)
                         .frame(maxWidth: .infinity, minHeight: 196, maxHeight: .infinity)
                         .background(.sunken, in: .rect(cornerRadius: Radius.card))
                     }
-                    .containerRelativeFrame(.horizontal) { width, _ in width - Space.xl }
+                    // After meal cards this is a compact trailing tile, so the carousel does not end on an
+                    // empty full-width slide. On a day with no meals it is the whole section. At accessibility
+                    // sizes it keeps card width so the label does not break letter by letter.
+                    .containerRelativeFrame(.horizontal) { width, _ in
+                        if items.isEmpty { return width }
+                        return typeSize.isAccessibilitySize ? width - Space.xl : width * 0.4
+                    }
                 }
                 .fixedSize(horizontal: false, vertical: true)
                 .scrollTargetLayout()
@@ -60,8 +71,8 @@ struct TodayFocus: View {
             HStack(spacing: Space.xs) {
                 TodayTrainingButton(week: training) {
                     rowLabel("dumbbell", "Training",
-                             training.preferredSession.map { $0.isInProgress ? "\($0.displayTitle) · In progress" : $0.displayTitle }
-                                ?? (summary.day.isAfterToday ? "You can log training on the day" : "Log a gym check-in"))
+                             training.preferredSession.map { ($0.isInProgress ? "\($0.displayTitle) · In progress" : $0.displayTitle) + " · " + training.summaryText }
+                                ?? (summary.day.isAfterToday ? "You can log training on the day" : "Log gym · \(training.summaryText)"))
                 }
                 Menu {
                     TodayTrainingOptions(week: training)
@@ -76,20 +87,24 @@ struct TodayFocus: View {
                 : AnyLayout(HStackLayout(spacing: Space.s))
             layout {
                 Button { router.present(.weight(day: summary.day)) } label: {
-                    rowLabel("scalemass", "Body", trend.last.map { Format.bodyWeight(kg: $0.trend, unit: unit) + " trend" } ?? "Add a weigh-in")
+                    rowLabel("scalemass", "Body", trend.last.map {
+                        Format.bodyWeight(kg: $0.weight, unit: unit) + " · trend\u{00A0}" + Format.bodyWeight(kg: $0.trend, unit: unit)
+                    } ?? "Add a weigh-in")
                 }
                 .buttonStyle(.plain)
                 .accessibilityHint("Log weight")
                 if !summary.day.isAfterToday {
-                    TodayWaterButton(day: summary.day) {
-                        Label(Format.water(ml: summary.waterMl), systemImage: "drop")
-                            .font(.metricCaption).foregroundStyle(.brand)
+                    let water = Format.water(ml: summary.waterMl, target: summary.waterTargetMl)
+                    HStack(spacing: Space.xs) {
+                        Label("\(water.amount) of \(water.target)", systemImage: "drop")
+                            .font(.metricCaption).foregroundStyle(.inkSecondary)
                             .contentTransition(.numericText(value: Double(summary.waterMl)))
                             .frame(minHeight: 44)
+                            .accessibilityLabel("Water")
+                            .accessibilityValue("\(water.amount) of \(water.target)")
+                        TodayWaterAddButton(day: summary.day)
                     }
                     .contextMenu { TodayWaterOptions(day: summary.day) }
-                    .accessibilityLabel("Water")
-                    .accessibilityValue("\(Format.water(ml: summary.waterMl)) of \(Format.water(ml: summary.waterTargetMl))")
                 }
             }
         }
@@ -142,7 +157,7 @@ private struct FocusMealCard: View {
                         Text(caption(plan)).font(.label).foregroundStyle(.inkSecondary)
                         Text(name).font(.sectionTitle).foregroundStyle(.ink)
                             .lineLimit(typeSize.isAccessibilitySize ? nil : 3)
-                        Text("\(Format.kcal(kcal)) kcal").font(.metricSmall).foregroundStyle(.ink)
+                        Text("\(Format.kcal(kcal))\u{00A0}kcal").font(.metricSmall).foregroundStyle(.ink)
                             .contentTransition(.numericText(value: kcal))
                     }
                     .multilineTextAlignment(.leading)

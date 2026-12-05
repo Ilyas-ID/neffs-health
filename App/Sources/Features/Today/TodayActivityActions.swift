@@ -35,16 +35,38 @@ struct TodayActivityChoices: View {
     }
 }
 
+/// Starts a detailed session on the day being viewed, or resumes one already running that day.
+/// A past day gets a midday start and an unrecorded duration, like a back-dated check-in, so the
+/// session stays on that day and shows no live timer.
+struct TodayLogSetsButton<Label: View>: View {
+    @Environment(AppRouter.self) private var router
+    @Environment(\.modelContext) private var context
+    let week: TodayTrainingWeek
+    @ViewBuilder var label: () -> Label
+
+    var body: some View {
+        Button {
+            if let target = week.setsTarget { router.activeWorkout = target; return }
+            let workout = context.startWorkout(day: week.day)
+            if !week.day.isToday {
+                workout.startedAt = Calendar.current.date(bySettingHour: 12, minute: 0, second: 0, of: week.day) ?? week.day
+                workout.durationMinutes = 0
+                context.saveQuietly()
+            }
+            router.activeWorkout = workout
+        } label: { label() }
+        .accessibilityHint("Start a workout with sets and reps")
+    }
+}
+
 struct TodayRemoveWorkoutButton: View {
     @Environment(\.modelContext) private var context
+    @Environment(TodayToasts.self) private var toasts
     let workout: Workout
 
     var body: some View {
         Button("Remove workout", systemImage: "trash", role: .destructive) {
-            RestAlert.cancel(workoutID: workout.id)
-            context.delete(workout)
-            context.saveQuietly()
-            Haptics.tap()
+            toasts.removed(workout, in: context)
         }
         .tint(.destructive)
     }
@@ -87,8 +109,8 @@ struct TodayTrainingOptions: View {
         }
         if !week.day.isAfterToday {
             Menu("Log activity", systemImage: "figure.run") { TodayActivityChoices(day: week.day) }
+            TodayLogSetsButton(week: week) { Label("Log sets and reps", systemImage: "list.bullet.clipboard") }
         }
-        Button("Log sets and reps", systemImage: "list.bullet.clipboard") { router.tab = .train }
     }
 }
 
@@ -104,6 +126,26 @@ struct TodayWaterButton<Label: View>: View {
             Button { adjustWater(250, on: day, in: context) } label: { label() }
                 .buttonStyle(.plain)
                 .accessibilityHint("Add 250 millilitres of water")
+        }
+    }
+}
+
+/// The explicit way to add water, so a row or tile that shows the total never changes it on a stray tap.
+struct TodayWaterAddButton: View {
+    let day: Date
+
+    var body: some View {
+        if !day.isAfterToday {
+            TodayWaterButton(day: day) {
+                Image(systemName: "plus")
+                    .font(.body.weight(.semibold))
+                    .frame(width: 40, height: 40)
+                    .foregroundStyle(.brand)
+                    .background(.brandWash, in: .circle)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(.circle)
+            }
+            .accessibilityLabel("Add water")
         }
     }
 }

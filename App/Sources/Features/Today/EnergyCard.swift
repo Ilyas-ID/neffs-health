@@ -6,11 +6,20 @@ struct EnergyCard: View {
 
     var eaten: Nutrition
     var targets: Nutrition
+    /// On a later day nothing can have been eaten yet, so the card shows the plan against the target.
+    var isPlan = false
 
     // Small text-free ring used at accessibility sizes, where the figure moves beside it.
     @ScaledMetric(relativeTo: .largeTitle) private var compactRingSize = 56.0
 
     private var reading: EnergyReading { EnergyReading(eaten: eaten.kcal, target: targets.kcal) }
+
+    /// Spoken value for the ring: a plan reads against the target without calling anything "left".
+    private var spokenValue: String {
+        isPlan
+            ? "\(Format.kcal(eaten.kcal)) kilocalories planned of \(Format.kcal(targets.kcal))" + (reading.status == .over ? ", over target" : "")
+            : reading.spokenValue
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.m) {
@@ -27,7 +36,7 @@ struct EnergyCard: View {
             }
             Rectangle().fill(.hairline).frame(height: 1)
             HStack {
-                footerItem("Eaten", value: "\(Format.kcal(eaten.kcal)) kcal")
+                footerItem(isPlan ? "Planned" : "Eaten", value: "\(Format.kcal(eaten.kcal)) kcal")
                 Spacer()
                 footerItem("Fibre", value: "\(Format.grams(eaten.fibre)) / \(Format.grams(targets.fibre)) g")
                 Spacer()
@@ -45,7 +54,17 @@ struct EnergyCard: View {
     @ViewBuilder
     private func figure(alignment: HorizontalAlignment) -> some View {
         VStack(alignment: alignment, spacing: 0) {
-            if reading.status == .onTarget {
+            if isPlan {
+                Text(Format.kcal(eaten.kcal))
+                    .font(.metricLarge)
+                    .foregroundStyle(reading.status == .over ? Color.over : Color.ink)
+                    .contentTransition(.numericText(value: eaten.kcal))
+                    .minimumScaleFactor(0.6)
+                    .lineLimit(1)
+                Text("kcal planned")
+                    .font(.footnote)
+                    .foregroundStyle(.inkSecondary)
+            } else if reading.status == .onTarget {
                 Image(systemName: "checkmark")
                     .font(.title.weight(.semibold))
                     .foregroundStyle(.brand)
@@ -79,7 +98,7 @@ struct EnergyCard: View {
         .frame(width: 138, height: 138)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Energy")
-        .accessibilityValue(reading.spokenValue)
+        .accessibilityValue(spokenValue)
     }
 
     /// At accessibility sizes no text fits inside a ring, so a small ring sits beside the figure.
@@ -92,7 +111,7 @@ struct EnergyCard: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Energy")
-        .accessibilityValue(reading.spokenValue)
+        .accessibilityValue(spokenValue)
     }
 
     private var macros: some View {

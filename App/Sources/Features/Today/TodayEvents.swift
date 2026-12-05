@@ -50,10 +50,10 @@ enum TodayMealItem: Identifiable {
 }
 
 enum TodayEvent: Identifiable {
-    case meal(TodayMealItem), workout(Workout), weight(WeightEntry), empty(MealSlot, Date), water
+    case meal(TodayMealItem), workout(Workout), weight(WeightEntry), empty(MealSlot, Date)
 
     enum ID: Hashable {
-        case record(PersistentIdentifier), slot(MealSlot), water
+        case record(PersistentIdentifier), slot(MealSlot)
     }
 
     var id: ID {
@@ -62,7 +62,6 @@ enum TodayEvent: Identifiable {
         case .workout(let workout): .record(workout.persistentModelID)
         case .weight(let weight): .record(weight.persistentModelID)
         case .empty(let slot, _): .slot(slot)
-        case .water: .water
         }
     }
 
@@ -72,7 +71,6 @@ enum TodayEvent: Identifiable {
         case .workout(let workout): Self.clockTime(workout.startedAt, on: workout.day)
         case .weight(let reading): Self.clockTime(reading.loggedAt, on: reading.day)
         case .empty(_, let time): time
-        case .water: nil
         }
     }
 
@@ -96,9 +94,8 @@ enum TodayEvent: Identifiable {
                 if time >= now { events.append(.empty(slot, time)) }
             }
         }
+        // Water is one total for the day with no recorded time, so it is a metric above the rail, not an event on it.
         events.sort { ($0.time ?? .distantFuture) < ($1.time ?? .distantFuture) }
-        // Water is one total for the day. It has no recorded time.
-        if summary.waterMl > 0 { events.append(.water) }
         return events
     }
 }
@@ -111,7 +108,16 @@ struct TodayTrainingWeek {
 
     var sessions: Int { workouts.filter { $0.kind.countsAsTraining }.count }
     var todays: [Workout] { workouts.filter { $0.day == day.dayStart } }
+    /// The session sets should go into: the one being logged, else the day's bare gym check-in.
+    var setsTarget: Workout? { todays.first(where: \.isInProgress) ?? todays.first { $0.kind == .gym && !$0.isDetailed } }
     var preferredSession: Workout? {
         todays.first(where: \.isInProgress) ?? todays.first(where: \.isDetailed) ?? todays.first
     }
+
+    /// The second half of the weekly tally, split out so a tile can put the count in its metric and
+    /// this under it, the way the protein and water tiles do.
+    var targetText: String { "of \(target) this week" }
+    /// The week's tally in one short phrase. Every Today layout uses it, so the same week never
+    /// reads three different ways.
+    var summaryText: String { "\(sessions) \(targetText)" }
 }

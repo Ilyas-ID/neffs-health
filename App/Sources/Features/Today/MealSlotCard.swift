@@ -10,7 +10,13 @@ struct MealSlotCard: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @ScaledMetric(relativeTo: .subheadline) private var iconWidth = 24.0
 
-    private var subtotal: Nutrition { logs.map(\.nutrition).displayTotal() }
+    /// What the slot adds up to. On a later day that is the plan, since nothing can be eaten yet.
+    /// Rounded parts are summed, so the subtotal matches the rows beneath it.
+    private var subtotal: Nutrition {
+        (day.isAfterToday ? logs.map(\.nutrition) + planned.map(\.nutrition) : logs.map(\.nutrition)).displayTotal()
+    }
+    private var entryCount: Int { day.isAfterToday ? logs.count + planned.count : logs.count }
+    private var isEmpty: Bool { logs.isEmpty && planned.isEmpty }
     private var plannedKcal: Double { planned.map(\.nutrition).displayTotal().kcal }
 
     var body: some View {
@@ -25,7 +31,8 @@ struct MealSlotCard: View {
 
     private var header: some View {
         HStack(spacing: Space.xs) {
-            // At accessibility sizes the glyph would outgrow its column and touch the text, so the title takes the width.
+            // Decorative: the title names the slot. At accessibility sizes the glyph outgrows its
+            // column and runs into the subtitle, and the width is better spent on the text.
             if !typeSize.isAccessibilitySize {
                 Image(systemName: slot.symbol)
                     .font(.subheadline.weight(.semibold))
@@ -37,22 +44,23 @@ struct MealSlotCard: View {
                 Text(slot.title)
                     .font(.headline)
                     .foregroundStyle(.ink)
-                if !logs.isEmpty {
-                    // Non-breaking spaces keep each number with its unit when the line wraps.
-                    Text("\(Format.kcal(subtotal.kcal))\u{00A0}kcal · \(Format.grams(subtotal.protein))\u{00A0}g protein")
+                if isEmpty {
+                    Text(day.isAfterToday ? "Nothing planned yet" : "Nothing logged yet")
+                        .font(.subheadline)
+                        .foregroundStyle(.inkTertiary)
+                } else if entryCount > 1 {
+                    // A single entry already shows its own nutrition below; only sum when there is something to add up.
+                    Text("\(Format.kcal(subtotal.kcal))\u{00A0}kcal\u{00A0}· \(Format.grams(subtotal.protein))\u{00A0}g protein")
                         .font(.metricCaption)
                         .foregroundStyle(.inkSecondary)
                         .contentTransition(.numericText(value: subtotal.kcal))
-                } else if !planned.isEmpty {
-                    // A slot with only plans keeps a second line, so the header does not jump when its last log goes.
+                } else if logs.isEmpty && !day.isAfterToday {
+                    // Today or earlier with only plans: say they are not eaten yet. A single logged entry
+                    // needs no second line, because its own row shows the nutrition.
                     Text("\(Format.kcal(plannedKcal))\u{00A0}kcal planned")
                         .font(.metricCaption)
                         .foregroundStyle(.inkSecondary)
                         .contentTransition(.numericText(value: plannedKcal))
-                } else {
-                    Text(day.isAfterToday ? "Nothing planned yet" : "Nothing logged yet")
-                        .font(.subheadline)
-                        .foregroundStyle(.inkTertiary)
                 }
             }
             Spacer(minLength: Space.xs)
@@ -77,7 +85,7 @@ struct MealRow: View {
         HStack(spacing: Space.s) {
             image
                 .frame(width: 58, height: 58)
-                .clipShape(.rect(cornerRadius: 15, style: .continuous))
+                .clipShape(.rect(cornerRadius: Radius.thumbnail, style: .continuous))
                 .saturation(isPlanned ? 0.35 : 1)
                 .opacity(isPlanned ? 0.7 : 1)
             VStack(alignment: .leading, spacing: 3) {
@@ -98,7 +106,7 @@ struct MealRow: View {
                         .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
                 }
                 if typeSize.isAccessibilitySize {
-                    Text("\(Format.kcal(nutrition.kcal))\u{00A0}kcal · \(Format.grams(nutrition.protein))\u{00A0}g protein")
+                    Text("\(Format.kcal(nutrition.kcal))\u{00A0}kcal\u{00A0}· \(Format.grams(nutrition.protein))\u{00A0}g protein")
                         .font(.metricCaption)
                         .foregroundStyle(.inkSecondary)
                         .contentTransition(.numericText())

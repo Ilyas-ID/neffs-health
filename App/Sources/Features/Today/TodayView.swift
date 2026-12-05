@@ -7,6 +7,7 @@ struct TodayView: View {
     @Environment(\.modelContext) private var context
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var toasts = TodayToasts()
     @AppStorage("todayLayout", store: AppStore.defaults) private var storedLayout = TodayLayout.classic
 
     private var layout: TodayLayout {
@@ -20,7 +21,30 @@ struct TodayView: View {
     var body: some View {
         NavigationStack {
             TodayDayContent(day: router.day, layout: layout)
+                .environment(toasts)
                 .screenBackground()
+                .overlay(alignment: .bottom) {
+                    if let toast = toasts.toast {
+                        TodayToastView(toast: toast) { toasts.undo() }
+                            .padding(.horizontal, Space.screen)
+                            .padding(.bottom, Space.s)
+                    }
+                }
+                .task(id: toasts.toast?.id) {
+                    guard toasts.toast != nil else { return }
+                    try? await Task.sleep(for: .seconds(4))
+                    if !Task.isCancelled { toasts.dismiss() }
+                }
+                .onChange(of: router.day) { toasts.dismiss() }
+                .onDisappear { toasts.dismiss() }
+                .alert("Delete session?", isPresented: Binding(get: { toasts.workoutToConfirm != nil },
+                                                               set: { if !$0 { toasts.workoutToConfirm = nil } }),
+                       presenting: toasts.workoutToConfirm) { workout in
+                    Button("Delete session", role: .destructive) { toasts.confirmRemoval(of: workout, in: context) }
+                    Button("Cancel", role: .cancel) {}
+                } message: { workout in
+                    Text("Remove \(workout.displayTitle) and its logged sets from History?")
+                }
                 .navigationTitle(title)
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) {
@@ -30,7 +54,7 @@ struct TodayView: View {
                             }
                         }
                     }
-                    ToolbarItem(placement: .topBarTrailing) { addMenu }
+                    ToolbarItem(placement: .topBarTrailing) { TodayAddMenu(day: router.day, toasts: toasts) }
                     // Gives Add its own glass capsule, apart from the profile button.
                     ToolbarSpacer(.fixed, placement: .topBarTrailing)
                     ToolbarItem(placement: .topBarTrailing) {
@@ -55,45 +79,56 @@ struct TodayView: View {
         if Calendar.current.isDateInTomorrow(day) { return "Tomorrow" }
         return day.formatted(.dateTime.weekday(.wide).day().month(.abbreviated))
     }
+}
 
-    /// Every kind of quick entry, one tap away in the navigation bar, so it never sits on top of a
-    /// card's own controls.
-    private var addMenu: some View {
+/// Every kind of quick entry, one tap away in the navigation bar, so it never sits on top of a
+/// card's own controls.
+private struct TodayAddMenu: View {
+    @Environment(AppRouter.self) private var router
+    @Environment(\.modelContext) private var context
+    let toasts: TodayToasts
+    @Query private var profiles: [Profile]
+    /// The reading the weight sheet will open on. The sheet clamps to today, so this does too; it
+    /// keeps the menu label in step with the sheet's title ("Log weight" or "Edit weight").
+    @Query private var weighIn: [WeightEntry]
+    let day: Date
+
+    init(day: Date, toasts: TodayToasts) {
+        self.day = day
+        self.toasts = toasts
+        let start = min(day.dayStart, Date.now.dayStart)
+        var descriptor = FetchDescriptor<WeightEntry>(predicate: #Predicate { $0.day == start })
+        descriptor.fetchLimit = 1
+        _weighIn = Query(descriptor)
+    }
+
+    var body: some View {
         Menu {
-            if router.day.isAfterToday {
+            if day.isAfterToday {
                 // A day that has not started can be planned, but there is nothing to log on it yet.
                 Button("Plan a meal", systemImage: "calendar.badge.plus") {
-                    router.present(.planMeal(day: router.day, slot: .suggested()))
+                    router.present(.planMeal(day: day, slot: .suggested()))
                 }
             } else {
+                Section { TodayCaptureActions(day: day) }
                 Section {
-                    Button("Snap a meal", systemImage: "camera") {
-                        router.present(.capture(day: router.day, slot: .suggested(), mode: .camera))
+                    Button(weighIn.isEmpty ? "Log weight" : "Edit weight", systemImage: "scalemass") {
+                        router.present(.weight(day: day))
                     }
-                    Button("Choose a photo", systemImage: "photo") {
-                        router.present(.capture(day: router.day, slot: .suggested(), mode: .library))
-                    }
-                    Button("Describe a meal", systemImage: "text.bubble") {
-                        router.present(.capture(day: router.day, slot: .suggested(), mode: .describe))
-                    }
-                    Button("Search food", systemImage: "magnifyingglass") {
-                        router.logFood()
-                    }
-                }
-                Section {
-                    Button("Log weight", systemImage: "scalemass") {
-                        router.present(.weight(day: router.day))
-                    }
-                    Button("Add 250 ml water", systemImage: "drop") {
-                        context.addWater(250, day: router.day)
-                        Haptics.tap()
-                    }
+                    Button("Add 250 ml water", systemImage: "drop") { addWater() }
                 }
             }
         } label: {
             Label("Add", systemImage: "plus")
         }
         .tint(.brand)
+    }
+
+    private func addWater() {
+        let target = profiles.first?.waterTargetMl ?? Profile().waterTargetMl
+        let total = withAnimation(.snappy) { context.addWater(250, day: day) }
+        Haptics.tap()
+        toasts.waterAdded(250, total: total, target: target, day: day, in: context)
     }
 }
 
@@ -132,30 +167,59 @@ private struct TodayDayContent: View {
     private var targets: Nutrition { profiles.first?.targets ?? Profile().targets }
     private var eaten: Nutrition { logs.map(\.nutrition).displayTotal() }
 
-    /// One plain sentence about where the day stands.
+    private var isFuture: Bool { day.isAfterToday }
+
+    /// What a later day has lined up: anything already logged plus the open plans, as the Meals tab totals it.
+    private var plannedTotal: Nutrition { (logs.map(\.nutrition) + pending.map(\.nutrition)).displayTotal() }
+
+    /// One plain sentence about where the day stands. Past days read in the past tense, and today
+    /// with nothing logged says what to do next.
     private var summaryLine: String {
         let kcalLeft = targets.kcal - eaten.kcal
         let proteinLeft = targets.protein - eaten.protein
-        if day.isAfterToday {
+        if isFuture {
             return planned.isEmpty ? "Nothing planned yet." : "\(planned.count) \(planned.count == 1 ? "meal" : "meals") planned."
         }
+        let isPast = !day.isToday
         if logs.isEmpty {
-            if summary.waterMl > 0 || summary.weight != nil || !summary.workouts.isEmpty {
-                return "No food logged yet."
+            let hasOtherEntries = summary.waterMl > 0 || summary.weight != nil || !summary.workouts.isEmpty
+            guard day.isToday else {
+                return hasOtherEntries ? "No food was logged this day." : "Nothing was logged this day."
             }
-            return day.isToday ? "A fresh day. Log your first meal when you are ready." : "Nothing was logged this day."
+            // Onboarding saves today's weight, so day one always has other entries; the line must
+            // still say what to do next.
+            return hasOtherEntries
+                ? "No food logged yet. Log your first meal when you are ready."
+                : "A fresh day. Log your first meal when you are ready."
         }
         // The same rule the ring, tiles and widget use, so the sentence never contradicts them.
         switch EnergyStatus(eaten: eaten.kcal, target: targets.kcal) {
         case .over:
             return "\(Format.kcal(-kcalLeft))\u{00A0}kcal over target, with \(Format.grams(eaten.protein))\u{00A0}g of protein."
         case .onTarget:
-            if proteinLeft <= 0 { return day.isToday ? "Right on target today." : "Right on target." }
-            return "\(Format.grams(proteinLeft))\u{00A0}g of protein to go."
+            if proteinLeft <= 0 { return isPast ? "Finished on target." : "Right on target today." }
+            return isPast
+                ? "Finished \(Format.grams(proteinLeft))\u{00A0}g short of the protein target."
+                : "\(Format.grams(proteinLeft))\u{00A0}g of protein to go."
         case .left:
-            if proteinLeft <= 0 { return "Protein target met, with \(Format.kcal(kcalLeft))\u{00A0}kcal still to go." }
-            return "\(Format.kcal(kcalLeft))\u{00A0}kcal and \(Format.grams(proteinLeft))\u{00A0}g of protein to go."
+            if proteinLeft <= 0 {
+                return isPast
+                    ? "Protein target met, finishing \(Format.kcal(kcalLeft))\u{00A0}kcal under target."
+                    : "Protein target met, with \(Format.kcal(kcalLeft))\u{00A0}kcal still to go."
+            }
+            return isPast
+                ? "Finished \(Format.kcal(kcalLeft))\u{00A0}kcal and \(Format.grams(proteinLeft))\u{00A0}g of protein under target."
+                : "\(Format.kcal(kcalLeft))\u{00A0}kcal and \(Format.grams(proteinLeft))\u{00A0}g of protein to go."
         }
+    }
+
+    /// Focus and Timeline put kcal left (Timeline also protein left) as bare metrics straight under the
+    /// sentence, so once food is logged it would only say those figures twice. The empty, future-day and
+    /// on-target lines carry no such figure, so they stay.
+    private var sentenceRepeatsMetrics: Bool {
+        guard layout == .focus || layout == .timeline, !isFuture, !logs.isEmpty else { return false }
+        let onTarget = EnergyStatus(eaten: eaten.kcal, target: targets.kcal) == .onTarget && targets.protein - eaten.protein <= 0
+        return !onTarget
     }
 
     private var training: TodayTrainingWeek {
@@ -198,15 +262,16 @@ private struct TodayDayContent: View {
                     Group {
                         weekStrip
                         VStack(alignment: .leading, spacing: Space.l) {
-                            sentence
-                            TimelineMetrics(summary: summary)
-                            TodayTimelineHeader(day: day, hasGym: summary.wentToGym)
+                            if !sentenceRepeatsMetrics { sentence.transition(.opacity) }
+                            TimelineMetrics(summary: summary, plan: isFuture ? plannedTotal : nil)
+                            TodayTimelineHeader(week: training)
                         }
+                        .animation(.smooth, value: sentenceRepeatsMetrics)
                         .screenPadding()
                         .padding(.top, Space.l)
 
                         TodayTimelineRows(summary: summary, planned: pending, unit: unit, now: tick.date)
-                        DailyInsightCard(day: day).screenPadding().padding(.vertical, Space.l)
+                        if day.isToday { DailyInsightCard(day: day).screenPadding().padding(.vertical, Space.l) }
                     }
                     .listRowInsets(EdgeInsets())
                     .listRowSeparator(.hidden)
@@ -223,7 +288,7 @@ private struct TodayDayContent: View {
                 VStack(alignment: .leading, spacing: Space.l) {
                     weekStrip
                     VStack(alignment: .leading, spacing: Space.l) {
-                        sentence
+                        if !sentenceRepeatsMetrics { sentence.transition(.opacity) }
                         switch layout {
                         case .classic: classic
                         case .tiles:
@@ -234,6 +299,7 @@ private struct TodayDayContent: View {
                         }
                         DailyInsightCard(day: day)
                     }
+                    .animation(.smooth, value: sentenceRepeatsMetrics)
                     .screenPadding()
                 }
                 .padding(.bottom, Space.l)
@@ -242,7 +308,7 @@ private struct TodayDayContent: View {
     }
 
     @ViewBuilder private var classic: some View {
-        EnergyCard(eaten: eaten, targets: targets)
+        EnergyCard(eaten: isFuture ? plannedTotal : eaten, targets: targets, isPlan: isFuture)
         VStack(alignment: .leading, spacing: Space.s) {
             TodayMealsHeader()
             ForEach(MealSlot.allCases) { slot in

@@ -203,7 +203,7 @@ import Testing
 
     @Test func todayBodyCaptionsFollowTheUsersUnit() {
         #expect(BodyCard.weightCaption(trend: 80, rate: 0.02, unit: .lb).hasSuffix("steady"))
-        #expect(BodyCard.weightCaption(trend: 80, rate: 0.3, unit: .kg).contains("up"))
+        #expect(BodyCard.weightCaption(trend: 80, rate: 0.3, unit: .kg).hasSuffix("\nUp \(WeightScale(unit: .kg).magnitude(0.3)) a\u{00A0}week"))
         #expect(BodyCard.weightCaption(trend: 80, rate: nil, unit: .kg) == "Trend \(WeightScale(unit: .kg).formatted(80))")
         let today = Date.now.dayStart
         #expect(BodyCard.weighedCaption(latest: today, shown: today) == nil)
