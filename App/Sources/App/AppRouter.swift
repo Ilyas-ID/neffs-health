@@ -100,6 +100,13 @@ final class AppRouter {
         #if DEBUG
         // `-startTab train` on the launch line opens a tab directly, for screenshots.
         if let tab = UserDefaults.standard.string(forKey: "startTab").flatMap(AppTab.init) { self.tab = tab }
+        // `-enableGlucose YES` switches on the glucose and insulin logs; `-openURL neffs://…` opens a link
+        // at launch, including the debug-only `neffs://sheet/<name>` links below. For screenshots.
+        if UserDefaults.standard.bool(forKey: "enableGlucose") {
+            HealthPreferences.glucoseEnabled = true
+            HealthPreferences.insulinEnabled = true
+        }
+        if let link = UserDefaults.standard.string(forKey: "openURL").flatMap(URL.init(string:)) { open(link) }
         #endif
     }
 
@@ -151,6 +158,20 @@ final class AppRouter {
             }
         case "today":
             showTodayFromWidget()
+        #if DEBUG
+        case "sheet":
+            let today = Date.now.dayStart
+            switch url.lastPathComponent {
+            case "glucose": sheet = .glucose(day: today, editing: nil)
+            case "insulin": sheet = .insulin(day: today, editing: nil)
+            case "bloodpressure": sheet = .bloodPressure(day: today, editing: nil)
+            case "waist": sheet = .waist(editing: nil)
+            case "hba1c": sheet = .labResult(editing: nil)
+            case "applehealth": sheet = .appleHealth
+            case "settings": sheet = .settings
+            default: break
+            }
+        #endif
         default:
             tab = .today
         }
