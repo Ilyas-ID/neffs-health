@@ -96,6 +96,7 @@ private struct WeighInHistoryCard: View {
     let unit: WeightUnit
 
     private static let preview = 8
+    @State private var entryToDelete: WeightEntry?
 
     var body: some View {
         let latest = Array(entries.reversed().prefix(Self.preview))
@@ -109,7 +110,14 @@ private struct WeighInHistoryCard: View {
                         WeighInRow(entry: entry, unit: unit)
                             .contextMenu {
                                 Button("Edit", systemImage: "pencil") { router.present(.weight(day: entry.day)) }
-                                Button("Delete", systemImage: "trash", role: .destructive) { delete(entry) }.tint(.destructive)
+                                Button("Delete", systemImage: "trash", role: .destructive) { entryToDelete = entry }
+                            } preview: {
+                                // Only the pressed weigh-in, not the whole card, so it is clear what Edit and Delete act on.
+                                WeighInSummary(entry: entry, unit: unit)
+                                    .padding(.horizontal, Space.l)
+                                    .padding(.vertical, Space.m)
+                                    .frame(minWidth: 280, alignment: .leading)
+                                    .background(.surface)
                             }
                         if entry.id != latest.last?.id || entries.count > Self.preview { Divider() }
                     }
@@ -133,12 +141,39 @@ private struct WeighInHistoryCard: View {
                 }
             }
         }
+        .alert("Delete this weigh-in?", isPresented: hasEntryToDelete, presenting: entryToDelete) { entry in
+            Button("Delete weigh-in", role: .destructive) { delete(entry) }
+            Button("Cancel", role: .cancel) {}
+        } message: { entry in
+            Text("The weigh-in for \(entry.day.formatted(date: .abbreviated, time: .omitted)) will be removed from your history.")
+        }
+    }
+
+    private var hasEntryToDelete: Binding<Bool> {
+        Binding(get: { entryToDelete != nil }, set: { if !$0 { entryToDelete = nil } })
     }
 
     private func delete(_ entry: WeightEntry) {
         context.delete(entry)
         context.saveQuietly()
         Haptics.success()
+    }
+}
+
+/// One weigh-in's date, weight and note, shared by the history row and its context-menu preview.
+private struct WeighInSummary: View {
+    let entry: WeightEntry
+    let unit: WeightUnit
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Space.xxs) {
+            ProgressFact(label: entry.day.formatted(date: .abbreviated, time: .omitted),
+                         value: WeightScale(unit: unit).formatted(entry.kg))
+            if !entry.note.isEmpty {
+                Text(entry.note).font(.footnote).foregroundStyle(.inkSecondary)
+                    .multilineTextAlignment(.leading)
+            }
+        }
     }
 }
 
@@ -153,14 +188,7 @@ private struct WeighInRow: View {
         Button {
             router.present(.weight(day: entry.day))
         } label: {
-            VStack(alignment: .leading, spacing: Space.xxs) {
-                ProgressFact(label: entry.day.formatted(date: .abbreviated, time: .omitted),
-                             value: WeightScale(unit: unit).formatted(entry.kg))
-                if !entry.note.isEmpty {
-                    Text(entry.note).font(.footnote).foregroundStyle(.inkSecondary)
-                        .multilineTextAlignment(.leading)
-                }
-            }
+            WeighInSummary(entry: entry, unit: unit)
             .padding(.vertical, inList ? 0 : Space.xs)
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             .contentShape(.rect)

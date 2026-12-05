@@ -189,6 +189,11 @@ struct ProgressTests {
         #expect(ProgressSummary.change([points[0], points[3]], over: 7) == nil)
     }
 
+    @Test func completedRangeEndsYesterday() {
+        let r = ProgressDates.completedRange(days: 7, before: monday)
+        #expect(r.upperBound == monday.addingDays(-1) && r.lowerBound == monday.addingDays(-7))
+    }
+
     @Test func paceUsesPercentageOfBodyWeightPerMonth() {
         #expect(ProgressSummary.gainPace(weeklyRate: -0.2, kg: 80).contains("below"))
         #expect(ProgressSummary.gainPace(weeklyRate: 0.07, kg: 80).contains("within"))
@@ -197,12 +202,16 @@ struct ProgressTests {
 
     @Test func overviewConnectsOnlyRecordedAreasWithinFourWeeks() {
         let dates = [monday.addingDays(-10), monday]
-        let foods = dates.map { ProgressFood(day: $0, nutrition: Nutrition(kcal: 2200, protein: 140)) }
+        // Today (monday) holds a partial log: the overview must leave it out.
+        let foods = [monday.addingDays(-10), monday.addingDays(-1)]
+            .map { ProgressFood(day: $0, nutrition: Nutrition(kcal: 2200, protein: 140)) }
+            + [ProgressFood(day: monday, nutrition: Nutrition(kcal: 500, protein: 20))]
         let trend = [WeightTrend.Point(day: dates[0], weight: 80, trend: 80),
                      WeightTrend.Point(day: monday, weight: 82, trend: 81)]
         let summary = ProgressSummary.overview(foods: foods, sessions: [session(0), session(-28), session(-2, .walk)],
                                                trend: trend, end: monday, unit: .lb, energy: nil)
         #expect(summary.contains("140 g of protein across 2 logged days"))
+        #expect(summary.contains(Format.kcal(2200)))
         #expect(summary.contains("1 training session"))
         #expect(summary.contains("rose") && summary.contains("lb") && summary.contains("over 10 days"))
         #expect(!summary.contains("maintenance"))

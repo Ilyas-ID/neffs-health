@@ -26,9 +26,9 @@ nonisolated enum ProgressSummary {
     /// yesterday, skipping days with less than half the energy target logged. Keeping the same days as
     /// the energy figure stops the overview quoting two different day counts.
     static func wellLoggedProtein(foods: [ProgressFood], end: Date, kcalTarget: Double) -> Double? {
-        let first = end.dayStart.addingDays(-28), last = end.dayStart.addingDays(-1)
+        let window = ProgressDates.completedRange(days: 28, before: end)
         var totals: [Date: Nutrition] = [:]
-        for food in foods where (first...last).contains(food.day.dayStart) {
+        for food in foods where window.contains(food.day.dayStart) {
             totals[food.day.dayStart, default: .zero] += food.nutrition
         }
         let floor = EnergyFigures.wellLoggedFloor(kcalTarget: kcalTarget)
@@ -50,7 +50,8 @@ nonisolated enum ProgressSummary {
     static func overview(foods: [ProgressFood], sessions: [TrainingSession], trend: [WeightTrend.Point],
                          end: Date, unit: WeightUnit, energy: EnergyFigures?, kcalTarget: Double = 0) -> String {
         let range = ProgressDates.range(days: 28, ending: end)
-        let food = NutritionHistory(foods: foods, range: range, targets: .zero)
+        // Food matches the maintenance estimate: full days up to yesterday, never today's partial log.
+        let food = NutritionHistory(foods: foods, range: ProgressDates.completedRange(days: 28, before: end), targets: .zero)
         let count = sessions.count { range.contains($0.day.dayStart) && $0.kind.countsAsTraining }
         let points = trend.filter { range.contains($0.day) }
         var clauses: [String] = []

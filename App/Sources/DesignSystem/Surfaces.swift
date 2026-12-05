@@ -42,10 +42,12 @@ struct SectionHeader<Trailing: View>: View {
                 Text(title)
                     .font(.sectionTitle)
                     .foregroundStyle(.ink)
+                    .fixedSize(horizontal: false, vertical: true)
                 if let subtitle {
                     Text(subtitle)
                         .font(.subheadline)
                         .foregroundStyle(.inkSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
             Spacer(minLength: Space.s)
