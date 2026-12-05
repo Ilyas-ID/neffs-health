@@ -39,6 +39,12 @@ private enum LoggerConfirmation {
         case .replace(let entry): "Replace \(entry.name)?"
         }
     }
+
+    var entry: WorkoutExercise {
+        switch self {
+        case .remove(let entry), .replace(let entry): entry
+        }
+    }
 }
 
 struct WorkoutSessionView: View {
@@ -85,32 +91,23 @@ struct WorkoutSessionView: View {
             if !closing {
                 List {
                     if workout.exercises.isEmpty {
-                        ContentUnavailableView("Choose your first exercise", systemImage: "dumbbell",
-                                               description: Text(isEditing ? "Add an exercise to log sets for this session."
-                                                               : "Add an exercise to log sets, or finish to keep a simple check-in."))
+                        VStack(spacing: Space.l) {
+                            ContentUnavailableView("Choose your first exercise", systemImage: "dumbbell",
+                                                   description: Text(isEditing ? "Add an exercise to log sets for this session."
+                                                                   : "Add an exercise to log sets, or finish to keep a simple check-in."))
+                            addButtons(prominent: true)
+                        }
+                        .listRowBackground(Color.canvas)
+                        .listRowSeparator(.hidden)
+                    } else {
+                        ForEach(workout.sortedExercises) { entry in
+                            exerciseCard(entry)
+                        }
+                        addButtons(prominent: false)
                             .listRowBackground(Color.canvas)
+                            .listRowInsets(EdgeInsets())
+                            .listRowSeparator(.hidden)
                     }
-                    ForEach(workout.sortedExercises) { entry in
-                        exerciseCard(entry)
-                    }
-                    HStack(spacing: Space.xs) {
-                        Button { present(.add) } label: {
-                            Label("Add exercise", systemImage: "plus").frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(.secondary)
-                        // Describing a workout appends to a live session; a finished one is closed to it.
-                        if !isEditing {
-                            Menu {
-                                Button("Describe a workout", systemImage: "text.bubble") { present(.describe) }
-                            } label: {
-                                Image(systemName: "ellipsis").frame(width: 44, height: 44)
-                                    .foregroundStyle(.brand).background(.sunken, in: .circle)
-                            }
-                            .accessibilityLabel("More ways to add exercises")
-                        }
-                    }
-                    .listRowBackground(Color.canvas)
-                    .listRowInsets(EdgeInsets())
                 }
                 .listStyle(.insetGrouped)
                 .listSectionSpacing(Space.m)
@@ -143,10 +140,6 @@ struct WorkoutSessionView: View {
                     }
                     Button("Cancel", role: .cancel) {}
                 }
-                .confirmationDialog(confirmation?.title ?? "", isPresented: confirmationPresented, titleVisibility: .visible,
-                                    presenting: confirmation) { choice in
-                    confirmationButtons(choice)
-                }
             }
         }
         .onAppear {
@@ -158,10 +151,14 @@ struct WorkoutSessionView: View {
                     // Anything left by an earlier edit that never finished is filed first, so Cancel starts clean.
                     context.saveTrainingEdit(workout)
                     snapshot = TrainingEditSnapshot(workout)
+                    // After the snapshot, so Cancel takes it away again.
+                    context.seedDetailExercise(for: workout)
                 }
             }
+            RestAlert.onScreenWorkoutID = workout.id
             expireIfDue()
         }
+        .onDisappear { if RestAlert.onScreenWorkoutID == workout.id { RestAlert.onScreenWorkoutID = nil } }
         .onChange(of: phase) { _, value in if value == .active { expireIfDue() } }
         .task(id: rest.deadline) {
             guard let deadline = rest.deadline else { return }
@@ -200,10 +197,10 @@ struct WorkoutSessionView: View {
                     if isEditing {
                         // A past session has no clock to count: show when it happened instead.
                         Text([workout.day.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)),
-                              workout.trainingDuration.map { "\($0) min" }].compactMap { $0 }.joined(separator: " · "))
+                              workout.trainingDuration.map(TrainFormat.minutes)].compactMap { $0 }.joined(separator: " · "))
                             .font(.caption).foregroundStyle(.inkSecondary)
                     } else if let minutes = workout.durationMinutes {
-                        Text(minutes > 0 ? "\(minutes) min" : "Duration unrecorded").font(.caption).foregroundStyle(.inkSecondary)
+                        Text(minutes > 0 ? TrainFormat.minutes(minutes) : "Duration unrecorded").font(.caption).foregroundStyle(.inkSecondary)
                     } else {
                         TimelineView(.periodic(from: .now, by: 1)) { tick in
                             let elapsed = Int(tick.date.timeIntervalSince(workout.startedAt))
@@ -222,7 +219,7 @@ struct WorkoutSessionView: View {
         if !isEditing {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu("Workout options", systemImage: "ellipsis") {
-                    Toggle("Rest timer", isOn: Binding(get: { rest.enabled }, set: { value in updateRest { $0.setEnabled(value) } }))
+                    Toggle("Rest timer", systemImage: "timer", isOn: Binding(get: { rest.enabled }, set: { value in updateRest { $0.setEnabled(value) } }))
                     Button("Rename workout", systemImage: "pencil") {
                         input = nil
                         name = workout.title
@@ -233,7 +230,7 @@ struct WorkoutSessionView: View {
                 .confirmationDialog("Discard workout?", isPresented: $confirmingDiscard, titleVisibility: .visible) {
                     Button("Discard workout", role: .destructive, action: discard)
                     Button("Cancel", role: .cancel) {}
-                }
+                } message: { Text(discardMessage) }
             }
         }
         ToolbarItem(placement: .confirmationAction) {
@@ -241,9 +238,7 @@ struct WorkoutSessionView: View {
                 .confirmationDialog(finishPrompt?.title(editing: isEditing) ?? "", isPresented: finishPromptPresented,
                                     titleVisibility: .visible, presenting: finishPrompt) { prompt in
                     finishButtons(prompt)
-                } message: { prompt in
-                    if case .unticked = prompt { Text("Sets you haven't ticked are left out of your history.") }
-                }
+                } message: { prompt in Text(finishMessage(prompt)) }
         }
     }
 
@@ -273,6 +268,11 @@ struct WorkoutSessionView: View {
                         Image(systemName: "ellipsis").frame(width: 44, height: 44)
                     }
                     .accessibilityLabel("Options for \(entry.name)")
+                    // Attached to the menu that raised it, so the popover points at the exercise it is about.
+                    .confirmationDialog(confirmation?.title ?? "", isPresented: confirmationPresented(for: entry),
+                                        titleVisibility: .visible, presenting: confirmation) { choice in
+                        confirmationButtons(choice)
+                    } message: { choice in Text(confirmationMessage(choice)) }
                 }
                 if let exercise = entry.exercise {
                     LastPerformanceLine(exercise: exercise, before: workout.startedAt)
@@ -282,6 +282,8 @@ struct WorkoutSessionView: View {
                 if !entry.note.isEmpty { Text(entry.note).font(.subheadline).foregroundStyle(.inkSecondary) }
             }
             .listRowBackground(Color.surface)
+            // The separator under the header starts where the content does, like the set rows' below it.
+            .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
 
             let sets = entry.sortedSets
             ForEach(Array(sets.enumerated()), id: \.element.persistentModelID) { index, set in
@@ -372,6 +374,8 @@ struct WorkoutSessionView: View {
                 .navigationTitle("Exercise note").navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { self.sheet = nil } } }
             }
+            .presentationDetents([.medium, .large])
+            .presentationDragIndicator(.visible)
         case .reorder:
             NavigationStack {
                 List {
@@ -389,13 +393,75 @@ struct WorkoutSessionView: View {
                 .navigationTitle("Reorder exercises").navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { self.sheet = nil } } }
             }
+            .presentationDetents([.medium, .large])
+            .presentationDragIndicator(.visible)
         case .summary:
             TrainingFinishSummary(workout: workout) { self.sheet = nil }
         }
     }
 
-    private var confirmationPresented: Binding<Bool> {
-        Binding(get: { confirmation != nil }, set: { if !$0 { confirmation = nil } })
+    private func confirmationPresented(for entry: WorkoutExercise) -> Binding<Bool> {
+        Binding(get: { confirmation?.entry == entry }, set: { if !$0 { confirmation = nil } })
+    }
+
+    /// Live sessions count from the start; a reopened past session keeps its recorded minutes.
+    private var trackedMinutes: Int {
+        workout.durationMinutes ?? max(0, Int(Date.now.timeIntervalSince(workout.startedAt) / 60))
+    }
+
+    /// Says what Discard throws away, so the destructive button is never a bare "Are you sure?".
+    private var discardMessage: String {
+        var lost = [String]()
+        let sets = workout.completedSets.count
+        if sets > 0 { lost.append(TrainFormat.count(sets, "completed set")) }
+        else if !workout.exercises.isEmpty { lost.append(TrainFormat.count(workout.exercises.count, "exercise")) }
+        if trackedMinutes > 0 { lost.append("\(TrainFormat.minutes(trackedMinutes)) of tracked time") }
+        return lost.isEmpty ? "Nothing has been logged yet." : "This deletes \(lost.joined(separator: " and "))."
+    }
+
+    private func finishMessage(_ prompt: FinishPrompt) -> String {
+        switch prompt {
+        case .unticked: return "Sets you haven't ticked are left out of your history."
+        case .empty:
+            if isEditing { return "No sets are ticked, so this session will be saved as a check-in." }
+            let keep = trackedMinutes > 0 ? "Keep this \(TrainFormat.minutes(trackedMinutes)) session as a check-in, or discard it."
+                : "Keep it as a check-in, or discard it."
+            return workout.exercises.isEmpty ? keep : "No sets are ticked, so your exercises won’t be saved. " + keep
+        }
+    }
+
+    private func confirmationMessage(_ choice: LoggerConfirmation) -> String {
+        let entry = choice.entry
+        var lost = [String]()
+        let sets = entry.sets.filter(\.isDone).count
+        if sets > 0 { lost.append(TrainFormat.count(sets, "completed set")) }
+        if !entry.note.isEmpty { lost.append("the note") }
+        if lost.isEmpty { return "This removes \(entry.name) from this workout." }
+        return "This deletes \(lost.joined(separator: " and ")) for \(entry.name)."
+    }
+
+    /// Add exercise, and the other way in: describing the workout in words. A finished session is closed to
+    /// describing, because that appends to a live one.
+    @ViewBuilder private func addButtons(prominent: Bool) -> some View {
+        VStack(spacing: Space.xs) {
+            if prominent {
+                Button { present(.add) } label: { Label("Add exercise", systemImage: "plus").frame(maxWidth: .infinity) }
+                    .buttonStyle(.primary)
+            } else {
+                Button { present(.add) } label: { Label("Add exercise", systemImage: "plus").frame(maxWidth: .infinity) }
+                    .buttonStyle(.secondary)
+            }
+            if !isEditing {
+                Button { present(.describe) } label: {
+                    Label("Describe a workout", systemImage: "text.bubble")
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(.brand)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+            }
+        }
     }
 
     private var finishPromptPresented: Binding<Bool> {
@@ -473,6 +539,7 @@ struct WorkoutSessionView: View {
         guard !finishing else { return }
         finishing = true
         rest.skip()
+        RestAlert.cancel(workoutID: workout.id)
         AppStore.defaults.removeObject(forKey: restKey)
         context.finishTraining(workout)
         Haptics.success()
@@ -497,6 +564,7 @@ struct WorkoutSessionView: View {
     private func discard() {
         closing = true
         rest.skip()
+        RestAlert.cancel(workoutID: workout.id)
         AppStore.defaults.removeObject(forKey: restKey)
         dismiss()
         context.delete(workout)
@@ -506,14 +574,17 @@ struct WorkoutSessionView: View {
     private func updateRest(_ update: (inout TrainingRestClock) -> Void) {
         update(&rest)
         AppStore.defaults.set(try? JSONEncoder().encode(rest), forKey: restKey)
+        // One call covers a start, ±15 s, Skip, an untick and expiry: the system alert follows the deadline.
+        RestAlert.schedule(at: rest.deadline, workoutID: workout.id)
     }
 
     private func expireIfDue() {
-        guard phase == .active else { return }
+        guard phase == .active, let deadline = rest.deadline else { return }
         var updated = rest
         guard updated.expire(at: .now) else { return }
         updateRest { $0 = updated }
-        Haptics.firm()
+        // Back after rest ended in the background: the notification already rang, so no late haptic.
+        if Date.now.timeIntervalSince(deadline) < 2 { Haptics.firm() }
     }
 }
 
@@ -524,7 +595,7 @@ private struct RestTimerBar: View {
     let skip: () -> Void
 
     var body: some View {
-        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout(spacing: Space.s))
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.xs)) : AnyLayout(HStackLayout(spacing: Space.s))
         layout {
             TimelineView(.periodic(from: .now, by: 1)) { tick in
                 HStack(spacing: Space.xs) {
@@ -536,19 +607,31 @@ private struct RestTimerBar: View {
                 .accessibilityElement(children: .combine)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            HStack(spacing: Space.xs) {
-                Button { adjust(-15) } label: { Text("−15 s").frame(minWidth: 44, minHeight: 44) }
-                    .accessibilityLabel("Subtract 15 seconds")
-                Button { adjust(15) } label: { Text("+15 s").frame(minWidth: 44, minHeight: 44) }
-                    .accessibilityLabel("Add 15 seconds")
-                Button(action: skip) { Text("Skip").frame(minWidth: 44, minHeight: 44) }
+            HStack(spacing: Space.s) {
+                CircleIconButton(symbol: "gobackward.15", label: "Subtract 15 seconds") { adjust(-15) }
+                    .accessibilityShowsLargeContentViewer()
+                CircleIconButton(symbol: "goforward.15", label: "Add 15 seconds") { adjust(15) }
+                    .accessibilityShowsLargeContentViewer()
+                Button(action: skip) {
+                    Text("Skip")
+                        .font(.headline)
+                        .fixedSize()
+                        .foregroundStyle(.onBrand)
+                        .padding(.horizontal, Space.m)
+                        .frame(minHeight: 44)
+                        .background(.brand, in: .capsule)
+                        .contentShape(.capsule)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Skip rest")
+                .accessibilityShowsLargeContentViewer()
             }
-            .font(.subheadline.weight(.semibold))
-            .buttonStyle(.borderless)
-            .controlSize(.large)
+            // Like system toolbar items, the controls stop growing at the largest standard size, so the
+            // 15 s glyphs stay inside their fixed 44 pt circles; a long press shows the Large Content Viewer.
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         }
         .screenPadding()
-        .padding(.vertical, Space.xxs)
+        .padding(.vertical, Space.xs)
         .frame(minHeight: 48)
         .background(.bar)
     }
@@ -568,7 +651,7 @@ private struct LastPerformanceLine: View {
             guard let last = context.previousPerformance(of: exercise, before: before) else { previous = ""; return }
             let sets = last.sortedSets.filter { $0.isDone && !$0.isWarmup }
             if exercise.kind == .weightReps, let first = sets.first, sets.allSatisfy({ $0.weightKg == first.weightKg }) {
-                previous = "\(TrainFormat.load(first.weightKg)) × " + sets.map { String($0.reps) }.joined(separator: ", ")
+                previous = "\(TrainFormat.load(first.weightKg)) ×\(TrainFormat.unitSpace)" + sets.map { String($0.reps) }.joined(separator: ", ")
             } else {
                 previous = sets.map { $0.performance(for: exercise.kind) }.joined(separator: ", ")
             }

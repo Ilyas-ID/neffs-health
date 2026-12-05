@@ -85,7 +85,9 @@ struct Chip: View {
             .foregroundStyle(isSelected ? Color.onBrand : Color.ink)
             .background(isSelected ? Color.brand : Color.surface, in: .capsule)
             .overlay { Capsule().strokeBorder(.hairline, lineWidth: isSelected ? 0 : 1) }
-            .contentShape(.capsule)
+            // The capsule stays 36 pt so filters read light; the padding lifts the tap target to 44 pt.
+            .padding(.vertical, Space.xxs)
+            .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isSelected ? .isSelected : [])

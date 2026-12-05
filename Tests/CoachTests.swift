@@ -23,8 +23,8 @@ struct CoachTests {
         #expect(target.action == .addReps)
         #expect(target.weightKg == 60)
         #expect(target.reps == [8, 8, 8])
-        #expect(target.headline == "60 kg × 8, 8, 8")
-        #expect(target.lastTime == "60 kg × 8, 8, 7")
+        #expect(target.headline == "60\u{00A0}kg ×\u{00A0}8, 8, 8")
+        #expect(target.lastTime == "60\u{00A0}kg ×\u{00A0}8, 8, 7")
     }
 
     @Test func topOfRangeOnEverySetAddsWeight() throws {
@@ -32,7 +32,7 @@ struct CoachTests {
         #expect(target.action == .addWeight)
         #expect(target.weightKg == 62.5)
         #expect(target.reps.isEmpty)
-        #expect(target.headline == "62.5 kg × 6–10")
+        #expect(target.headline == "62.5\u{00A0}kg ×\u{00A0}6–10")
     }
 
     @Test func oneSetShortOfTopDoesNotAddWeight() throws {
@@ -77,7 +77,7 @@ struct CoachTests {
         let target = try #require(Coach.nextTarget(for: pullUp, history: [session(daysAgo: 2, 0, [8, 7, 6])], on: today))
         #expect(target.action == .addReps)
         #expect(target.reps == [8, 7, 7])
-        #expect(target.headline == "8, 7, 7 reps")
+        #expect(target.headline == "8, 7, 7\u{00A0}reps")
     }
 
     @Test func workingWeightIgnoresALighterBackOffSet() {
@@ -287,7 +287,7 @@ struct CoachStoreTests {
 struct CoachWordingTests {
     @Test func longListsAreCountedNotSpelledOut() {
         #expect(Coach.headline(["Squat"], noun: "lift", one: "is moving up", many: "are moving up") == "Squat is moving up")
-        #expect(Coach.headline(["Squat", "Row"], noun: "lift", one: "is moving up", many: "are moving up") == "Squat and Row are moving up")
+        #expect(Coach.headline(["Squat", "Row"], noun: "lift", one: "is moving up", many: "are moving up") == "Squat and row are moving up")
         #expect(Coach.headline(["A", "B", "C", "D"], noun: "lift", one: "x", many: "are moving up") == "4 lifts are moving up")
         #expect(Coach.brief(["A", "B", "C", "D", "E", "F"], shown: 3) == "A, B, C and 3 more")
         #expect(Coach.brief(["A", "B", "C", "D"], shown: 3) == "A, B, C and D")

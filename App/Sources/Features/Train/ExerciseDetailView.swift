@@ -6,7 +6,7 @@ private extension TrainingMetric {
     func format(_ value: Double) -> String {
         switch self {
         case .time: TrainFormat.time(Int(value))
-        case .distance: "\(TrainFormat.number(value)) m"
+        case .distance: "\(TrainFormat.number(value))\(TrainFormat.unitSpace)m"
         case .reps: TrainFormat.count(Int(value), "rep")
         case .estimate: TrainFormat.estimate(value)
         case .volume: TrainFormat.volume(value)
@@ -49,7 +49,7 @@ struct ExerciseDetailView: View {
         let history = TrainingExerciseSession.history(entries)
         ScrollView {
             LazyVStack(alignment: .leading, spacing: Space.l) {
-                Text([exercise.primary.title, exercise.equipment.capitalized].filter { !$0.isEmpty }.joined(separator: " · "))
+                Text(exercise.muscleAndEquipment)
                     .font(.subheadline).foregroundStyle(.inkSecondary)
                 if history.isEmpty {
                     ContentUnavailableView("No logged sets", systemImage: "dumbbell",
@@ -98,6 +98,7 @@ struct ExerciseDetailView: View {
                         Button("Restore to library", systemImage: "arrow.uturn.backward") {
                             exercise.isArchived = false
                             context.saveQuietly()
+                            Haptics.success()
                         }
                     } else {
                         Button("Archive", systemImage: "archivebox") { archiving = true }
@@ -110,11 +111,12 @@ struct ExerciseDetailView: View {
             Button("Archive") {
                 exercise.isArchived = true
                 context.saveQuietly()
+                Haptics.success()
                 dismiss()
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Hide this exercise from the library and picker. Your routines and logged sets will keep it.")
+            Text("Hide this exercise from the library and picker. You can restore it from Archived at the end of the exercise library. Your routines and logged sets will keep it.")
         }
     }
 
@@ -122,17 +124,12 @@ struct ExerciseDetailView: View {
         let points = TrainingChartPoint.series(history.map { ($0.id, $0.date, $0.metrics) }, for: metric)
         return VStack(alignment: .leading, spacing: Space.m) {
             if metrics.count > 1 {
-                ScrollView(.horizontal) {
-                    HStack(spacing: Space.xs) {
-                        ForEach(metrics) { option in
-                            Chip(option.rawValue, isSelected: metric == option) {
-                                metric = option
-                            }
-                        }
-                    }
-                    .frame(minHeight: 44)
+                Picker("Measure", selection: $metric) {
+                    ForEach(metrics) { Text($0.rawValue).tag($0) }
                 }
-                .scrollIndicators(.hidden)
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .sensoryFeedback(.selection, trigger: metric)
             } else { Text(metric.rawValue).font(.sectionTitle) }
 
             ExerciseMetricPlot(exerciseName: exercise.name, metric: metric, points: points,
@@ -213,6 +210,13 @@ private struct ExerciseMetricPlot: View {
         let first = points.first?.date ?? .now
         let last = points.last?.date ?? first
         let span = max(3600, last.timeIntervalSince(first) * 0.04)
+        let dateFormat: Date.FormatStyle = last.timeIntervalSince(first) < 86400 ? .dateTime.hour().minute() : .dateTime.day().month(.abbreviated)
+        // Ticks on the first session, the last and the midpoint, so the edge labels can be anchored inwards.
+        // The midpoint is listed last so it is the one dropped when two ticks would print the same text.
+        var shown = Set<String>()
+        let ticks = [first, last, first.addingTimeInterval(last.timeIntervalSince(first) / 2)]
+            .filter { shown.insert($0.formatted(dateFormat)).inserted }
+            .sorted()
         return Chart {
             ForEach(points) { point in
                 AreaMark(x: .value("Session", point.date), yStart: .value("Base", baseline), yEnd: .value(metric.rawValue, point.value))
@@ -236,11 +240,17 @@ private struct ExerciseMetricPlot: View {
         .chartXScale(domain: first.addingTimeInterval(-span)...last.addingTimeInterval(span))
         .chartXSelection(value: $selectedDate)
         .chartXAxis {
-            AxisMarks(values: .automatic(desiredCount: 3)) { value in
-                if let date = value.as(Date.self) {
-                    AxisValueLabel {
-                        Text(date.formatted(last.timeIntervalSince(first) < 86400 ? .dateTime.hour().minute() : .dateTime.day().month(.abbreviated)))
+            AxisMarks(values: ticks) { tick in
+                if let date = tick.as(Date.self) {
+                    // The domain is padded by only 4%, so a label starting at an end tick has no room past the
+                    // plot edge and was clipped to "…". Edge labels hang inwards instead.
+                    let anchor: UnitPoint = tick.count == 1 ? .top
+                        : tick.index == 0 ? .topLeading
+                        : tick.index == tick.count - 1 ? .topTrailing : .top
+                    AxisValueLabel(anchor: anchor) {
+                        Text(date, format: dateFormat)
                             .font(.caption)
+                            .fixedSize()
                     }
                 }
             }

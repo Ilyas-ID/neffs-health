@@ -59,6 +59,8 @@ struct WorkoutSetRow: View {
             .buttonStyle(.plain)
             .accessibilityLabel(set.isDone ? "Untick \(spokenName.lowercased())" : "Complete \(spokenName.lowercased())")
         }
+        // The set number's width changes with its digits ("1", "10", "W"), and the separator would follow it.
+        .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
         .listRowBackground(set.isDone ? Color.brandWash : Color.surface)
         .contextMenu {
             Button(set.isWarmup ? "Mark as working set" : "Mark as warm-up", systemImage: "flame") {

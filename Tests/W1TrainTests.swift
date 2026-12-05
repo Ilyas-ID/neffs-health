@@ -150,10 +150,10 @@ import Testing
     }
 
     @Test func estimatesAndVolumeAreRoundedButLoggedLoadsAreNot() {
-        #expect(TrainFormat.estimate(88.6667) == "88.7 kg")
-        #expect(TrainFormat.estimate(93.3333) == "93.3 kg")
-        #expect(TrainFormat.volume(1325.4) == "1,325 kg" || TrainFormat.volume(1325.4) == "1325 kg")
-        #expect(TrainFormat.load(21.25) == "21.25 kg")
+        #expect(TrainFormat.estimate(88.6667) == "88.7\u{00A0}kg")
+        #expect(TrainFormat.estimate(93.3333) == "93.3\u{00A0}kg")
+        #expect(TrainFormat.volume(1325.4) == "1,325\u{00A0}kg" || TrainFormat.volume(1325.4) == "1325\u{00A0}kg")
+        #expect(TrainFormat.load(21.25) == "21.25\u{00A0}kg")
     }
 
     // MARK: One strength measure for the chart and the coach

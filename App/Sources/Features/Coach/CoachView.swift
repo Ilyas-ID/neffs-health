@@ -48,22 +48,25 @@ struct CoachSummaryCard: View {
                         if let note = week.notes.first {
                             VStack(alignment: .leading, spacing: Space.xxs) {
                                 Text(note.title).font(.headline)
-                                Text(note.detail).font(.subheadline).foregroundStyle(.inkSecondary)
-                                    .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+                                Text(note.summary).font(.subheadline).foregroundStyle(.inkSecondary)
+                                    .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
                             }
                         } else { Text("Nothing needs attention this week.").font(.subheadline).foregroundStyle(.inkSecondary) }
                         Divider()
                         HStack(spacing: Space.s) {
                             Text("Sets per muscle this week").font(.subheadline)
-                            Spacer(minLength: 0)
-                            let peak = max(week.input.muscles.map(\.sets).max() ?? 0, 1)
-                            HStack(alignment: .bottom, spacing: Space.xxs) {
-                                ForEach(week.input.muscles) { load in
-                                    Capsule().fill(load.sets > 0 ? Color.brand : Color.sunken)
-                                        .frame(width: Space.xxs, height: max(Space.xxs, Space.l * load.sets / peak))
+                            // The fixed-size bars are decoration; the full chart is on the Coach screen.
+                            if !typeSize.isAccessibilitySize {
+                                Spacer(minLength: 0)
+                                let peak = max(week.input.muscles.map(\.sets).max() ?? 0, 1)
+                                HStack(alignment: .bottom, spacing: Space.xxs) {
+                                    ForEach(week.input.muscles) { load in
+                                        Capsule().fill(load.sets > 0 ? Color.brand : Color.sunken)
+                                            .frame(width: Space.xxs, height: max(Space.xxs, Space.l * load.sets / peak))
+                                    }
                                 }
+                                .accessibilityHidden(true)
                             }
-                            .accessibilityHidden(true)
                         }
                     } else {
                         Text("Log sets and reps and suggestions will appear here.").font(.subheadline).foregroundStyle(.inkSecondary)
