@@ -92,6 +92,12 @@ enum SeedImporter {
         var exercises: [Item]
     }
 
+    /// Indexes records by slug. Slugs should be unique, but a store must never crash at launch if two records
+    /// ever share one (an interrupted import, or data restored from elsewhere): the first one wins.
+    private static func bySlugKeepingFirst<Record: SlugIdentified>(_ records: [Record]) -> [String: Record] {
+        Dictionary(records.map { ($0.slug, $0) }, uniquingKeysWith: { first, _ in first })
+    }
+
     private static func load<T: Decodable>(_ name: String, bundle: Bundle) throws -> [T] {
         guard let url = bundle.url(forResource: name, withExtension: "json") else { return [] }
         return try JSONDecoder().decode([T].self, from: Data(contentsOf: url))
@@ -105,7 +111,7 @@ enum SeedImporter {
         let curated: [SeedFood] = try load("foods", bundle: bundle)
         let composition: [SeedFood] = try load("foods-uk", bundle: bundle)
         let seeds = curated + composition
-        var bySlug = Dictionary(uniqueKeysWithValues: try context.fetch(FetchDescriptor<Food>()).map { ($0.slug, $0) })
+        var bySlug = bySlugKeepingFirst(try context.fetch(FetchDescriptor<Food>()))
         for seed in seeds {
             let category = FoodCategory(rawValue: seed.category ?? "") ?? .other
             if let food = bySlug[seed.id] {
@@ -129,7 +135,7 @@ enum SeedImporter {
 
     private static func importMeals(into context: ModelContext, bundle: Bundle, foods: [String: Food]) throws {
         let seeds: [SeedMeal] = try load("meals", bundle: bundle)
-        let existing = Dictionary(uniqueKeysWithValues: try context.fetch(FetchDescriptor<Meal>()).map { ($0.slug, $0) })
+        let existing = bySlugKeepingFirst(try context.fetch(FetchDescriptor<Meal>()))
         for seed in seeds {
             let meal: Meal
             if let found = existing[seed.id] {
@@ -161,7 +167,7 @@ enum SeedImporter {
 
     private static func importExercises(into context: ModelContext, bundle: Bundle) throws -> [String: Exercise] {
         let seeds: [SeedExercise] = try load("exercises", bundle: bundle)
-        var bySlug = Dictionary(uniqueKeysWithValues: try context.fetch(FetchDescriptor<Exercise>()).map { ($0.slug, $0) })
+        var bySlug = bySlugKeepingFirst(try context.fetch(FetchDescriptor<Exercise>()))
         for seed in seeds {
             let primary = MuscleGroup(rawValue: seed.primary ?? "") ?? .fullBody
             let secondary = (seed.secondary ?? []).compactMap(MuscleGroup.init(rawValue:))
@@ -187,7 +193,7 @@ enum SeedImporter {
 
     private static func importRoutines(into context: ModelContext, bundle: Bundle, exercises: [String: Exercise]) throws {
         let seeds: [SeedRoutine] = try load("routines", bundle: bundle)
-        let existing = Dictionary(uniqueKeysWithValues: try context.fetch(FetchDescriptor<Routine>()).map { ($0.slug, $0) })
+        let existing = bySlugKeepingFirst(try context.fetch(FetchDescriptor<Routine>()))
         for (index, seed) in seeds.enumerated() {
             // Routines are only added once; after that they belong to the user to edit.
             guard existing[seed.id] == nil else { continue }
@@ -202,3 +208,10 @@ enum SeedImporter {
         }
     }
 }
+
+/// The bundled records the importer matches by slug.
+protocol SlugIdentified { var slug: String { get } }
+extension Food: SlugIdentified {}
+extension Meal: SlugIdentified {}
+extension Exercise: SlugIdentified {}
+extension Routine: SlugIdentified {}

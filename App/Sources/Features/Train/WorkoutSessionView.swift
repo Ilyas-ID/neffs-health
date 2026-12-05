@@ -156,7 +156,9 @@ struct WorkoutSessionView: View {
                 context.renumberTrainingExercises(workout)
                 if isEditing {
                     // Anything left by an earlier edit that never finished is filed first, so Cancel starts clean.
-                    context.saveTrainingEdit(workout)
+                    // Not for today's session: it may be mid-workout after iOS closed the app, and its unticked
+                    // planned sets are the rest of the workout. Save still asks about them.
+                    if !Calendar.current.isDateInToday(workout.day) { context.saveTrainingEdit(workout) }
                     snapshot = TrainingEditSnapshot(workout)
                 }
             }

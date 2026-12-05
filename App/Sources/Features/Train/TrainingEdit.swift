@@ -76,8 +76,11 @@ extension ModelContext {
 
     /// Finished sessions only ever hold ticked sets: finishing and saving drop the rest. Unticked rows in one are
     /// left from an edit that never reached Save or Cancel (the app was closed, or a link replaced the sheet).
-    func pruneAbandonedTrainingEdits() {
-        let finished = ((try? fetch(FetchDescriptor<Workout>())) ?? []).filter { $0.endedAt != nil }
+    /// Today's sessions are left alone: a one-tap check-in is logged set by set while it is already finished, and
+    /// iOS can close the app between sets, so its planned rows must still be there when the user comes back.
+    func pruneAbandonedTrainingEdits(today: Date = .now) {
+        let start = today.dayStart
+        let finished = ((try? fetch(FetchDescriptor<Workout>())) ?? []).filter { $0.endedAt != nil && $0.day < start }
         for workout in finished where workout.exercises.contains(where: { $0.sets.contains { !$0.isDone } }) {
             saveTrainingEdit(workout)
         }

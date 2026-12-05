@@ -180,10 +180,25 @@ import Testing
 
     // MARK: Abandoned edits and routing
 
+    @Test func pruningKeepsTodaysCheckInLoggedSetBySet() {
+        let (_, context) = store()
+        let checkIn = context.checkIn(.gym, day: Date.now.dayStart)
+        let bench = Exercise(name: "Bench \(UUID().uuidString)")
+        context.insert(bench)
+        context.addExercise(bench, to: checkIn, plannedSets: 3)
+        checkIn.sortedExercises[0].sortedSets[0].isDone = true
+        context.saveQuietly()
+
+        context.pruneAbandonedTrainingEdits()
+
+        #expect(checkIn.exercises.count == 1)
+        #expect(checkIn.sortedExercises[0].sets.count == 3, "The planned sets still to do were deleted mid-workout")
+    }
+
     @Test func pruningAbandonedEditsRemovesUntickedRowsOnly() throws {
         let (_, context) = store()
         let (session, _) = try loggedSession(context)
-        let checkIn = context.checkIn(.gym, day: Date.now.dayStart)
+        let checkIn = context.checkIn(.gym, day: Calendar.current.date(byAdding: .day, value: -1, to: .now)!.dayStart)
         let started = session.startedAt, ended = session.endedAt, minutes = session.durationMinutes
         let extra = Exercise(name: "Row \(UUID().uuidString)")
         context.insert(extra)
