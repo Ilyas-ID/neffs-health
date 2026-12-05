@@ -85,7 +85,11 @@ struct Chip: View {
             .foregroundStyle(isSelected ? Color.onBrand : Color.ink)
             .background(isSelected ? Color.brand : Color.surface, in: .capsule)
             .overlay { Capsule().strokeBorder(.hairline, lineWidth: isSelected ? 0 : 1) }
-            .contentShape(.capsule)
+            // The capsule stays 36 pt so chips read light; the clear band above and below brings the
+            // touch area to 44 pt. It is part of the layout, not only contentShape, so it still works
+            // inside the horizontal scroll views that hold most chip rows.
+            .padding(.vertical, Space.xxs)
+            .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
