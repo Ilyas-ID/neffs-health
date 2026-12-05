@@ -36,6 +36,7 @@ struct TodayView: View {
                     if !Task.isCancelled { toasts.dismiss() }
                 }
                 .onChange(of: router.day) { toasts.dismiss() }
+                .onDisappear { toasts.dismiss() }
                 .alert("Delete session?", isPresented: Binding(get: { toasts.workoutToConfirm != nil },
                                                                set: { if !$0 { toasts.workoutToConfirm = nil } }),
                        presenting: toasts.workoutToConfirm) { workout in
@@ -262,7 +263,7 @@ private struct TodayDayContent: View {
                         weekStrip
                         VStack(alignment: .leading, spacing: Space.l) {
                             if !sentenceRepeatsMetrics { sentence.transition(.opacity) }
-                            TimelineMetrics(summary: summary)
+                            TimelineMetrics(summary: summary, plan: isFuture ? plannedTotal : nil)
                             TodayTimelineHeader(week: training)
                         }
                         .animation(.smooth, value: sentenceRepeatsMetrics)

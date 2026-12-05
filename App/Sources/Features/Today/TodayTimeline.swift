@@ -3,6 +3,8 @@ import SwiftUI
 struct TimelineMetrics: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     let summary: DaySummary
+    /// On a later day, what is planned. Nothing can be eaten yet, so it stands in for the eaten figures.
+    var plan: Nutrition? = nil
 
     var body: some View {
         let layout = typeSize.isAccessibilitySize
@@ -14,17 +16,26 @@ struct TimelineMetrics: View {
         let water = Format.water(ml: summary.waterMl, target: summary.waterTargetMl)
         VStack(alignment: .leading, spacing: Space.m) {
         layout {
-            metric(value: summary.energy.amount, label: summary.energy.label,
-                   eaten: summary.eaten.kcal, target: summary.targets.kcal,
-                   color: over ? .over : .brand, valueColor: over ? .over : .ink)
-            metric(value: Format.grams(proteinMet ? summary.eaten.protein : summary.proteinRemaining),
-                   label: proteinMet ? "g protein, target met" : "g protein left",
-                   eaten: summary.eaten.protein, target: summary.targets.protein, color: .protein)
+            if let plan {
+                metric(value: Format.kcal(plan.kcal), label: "kcal planned",
+                       eaten: plan.kcal, target: summary.targets.kcal, color: .brand)
+                metric(value: Format.grams(plan.protein), label: "g protein planned",
+                       eaten: plan.protein, target: summary.targets.protein, color: .protein)
+            } else {
+                metric(value: summary.energy.amount, label: summary.energy.label,
+                       eaten: summary.eaten.kcal, target: summary.targets.kcal,
+                       color: over ? .over : .brand, valueColor: over ? .over : .ink)
+                metric(value: Format.grams(proteinMet ? summary.eaten.protein : summary.proteinRemaining),
+                       label: proteinMet ? "g protein, target met" : "g protein left",
+                       eaten: summary.eaten.protein, target: summary.targets.protein, color: .protein)
+            }
         }
         // Water has no time, so it sits here as the day's total, with an explicit plus to add to it.
         HStack(alignment: .center, spacing: Space.s) {
-            metric(value: water.amount, label: "of \(water.target)",
+            metric(value: water.amount, label: "of \(water.target) water",
                    eaten: Double(summary.waterMl), target: Double(summary.waterTargetMl), color: .water)
+                .accessibilityLabel("Water")
+                .accessibilityValue("\(water.amount) of \(water.target)")
             TodayWaterAddButton(day: summary.day)
         }
         .contextMenu { TodayWaterOptions(day: summary.day) }
@@ -100,7 +111,7 @@ struct TodayTimelineRows: View {
     var body: some View {
         let events = TodayEvent.ordered(summary: summary, plans: planned, now: now)
         if events.isEmpty {
-            Text("Tap + to log a meal or weigh-in for this day.")
+            Text("Tap + at the top to log a meal or weigh-in for this day.")
                 .accessibilityLabel("Use the Add button to log a meal or weigh-in for this day.")
                 .font(.subheadline).foregroundStyle(.inkSecondary)
                 .padding(.vertical, Space.m).screenPadding()

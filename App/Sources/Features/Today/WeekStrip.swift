@@ -76,7 +76,7 @@ struct WeekStrip: View {
     /// selectable because the strip shows one planning week ahead, so this is not capped at today.
     nonisolated static func sameWeekday(as date: Date, inWeekStarting week: Date, calendar: Calendar = .current) -> Date {
         let start = calendar.dateInterval(of: .weekOfYear, for: date)?.start ?? date.dayStart
-        let offset = calendar.dateComponents([.day], from: start, to: date.dayStart).day ?? 0
+        let offset = calendar.dateComponents([.day], from: start, to: calendar.startOfDay(for: date)).day ?? 0
         return calendar.date(byAdding: .day, value: min(max(offset, 0), 6), to: week) ?? week
     }
 

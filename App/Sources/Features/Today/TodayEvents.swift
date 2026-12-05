@@ -108,6 +108,8 @@ struct TodayTrainingWeek {
 
     var sessions: Int { workouts.filter { $0.kind.countsAsTraining }.count }
     var todays: [Workout] { workouts.filter { $0.day == day.dayStart } }
+    /// The session sets should go into: the one being logged, else the day's bare gym check-in.
+    var setsTarget: Workout? { todays.first(where: \.isInProgress) ?? todays.first { $0.kind == .gym && !$0.isDetailed } }
     var preferredSession: Workout? {
         todays.first(where: \.isInProgress) ?? todays.first(where: \.isDetailed) ?? todays.first
     }

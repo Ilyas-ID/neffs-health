@@ -20,6 +20,18 @@ struct W2TodayTests {
         #expect(few.summaryText == "2 of 3 this week")
     }
 
+    @Test func setsGoIntoTheDaysBareGymCheckIn() {
+        let day = Date.now.dayStart
+        let checkIn = Workout(day: day, kind: .gym)
+        checkIn.endedAt = checkIn.startedAt
+        let week = TodayTrainingWeek(day: day, start: day, workouts: [checkIn], target: 3)
+        #expect(week.setsTarget === checkIn)
+        let walk = Workout(day: day, kind: .walk)
+        walk.endedAt = walk.startedAt
+        let walkOnly = TodayTrainingWeek(day: day, start: day, workouts: [walk], target: 3)
+        #expect(walkOnly.setsTarget == nil)
+    }
+
     @Test func waterAmountAndTargetShareOneUnit() {
         let litres = Format.water(ml: 750, target: 2500)
         #expect(litres.amount == "0.75 L")
@@ -120,7 +132,13 @@ struct W2TodayTests {
         let total = context.addWater(250, day: day)
         let toasts = TodayToasts()
         toasts.waterAdded(250, total: total, target: 2500, day: day, in: context)
-        #expect(toasts.toast?.message == "Added 250 ml \u{00B7} 250 ml of 2.5 L")
+        #expect(toasts.toast?.message == "Added 250 ml \u{00B7} 0.25 L of 2.5 L")
+        let more = context.addWater(500, day: day)
+        toasts.waterAdded(500, total: more, target: 2500, day: day, in: context)
+        #expect(toasts.toast?.message == "Added 500 ml \u{00B7} 0.75 L of 2.5 L")
+        toasts.undo()
+        #expect(context.addWater(0, day: day) == 250)
+        toasts.waterAdded(250, total: 250, target: 2500, day: day, in: context)
         toasts.undo()
         #expect(context.addWater(0, day: day) == 0)
     }

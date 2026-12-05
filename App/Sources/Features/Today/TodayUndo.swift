@@ -16,7 +16,8 @@ final class TodayToasts {
 
     /// Water added from the quick menu. Undo takes back exactly that amount on that day.
     func waterAdded(_ amount: Int, total: Int, target: Int, day: Date, in context: ModelContext) {
-        let message = "Added \(Format.water(ml: amount)) \u{00B7} \(Format.water(ml: total)) of \(Format.water(ml: target))"
+        let pair = Format.water(ml: total, target: target)
+        let message = "Added \(Format.water(ml: amount)) \u{00B7} \(pair.amount) of \(pair.target)"
         show(Toast(symbol: "drop.fill", message: message) {
             _ = context.addWater(-amount, day: day)
         })
@@ -48,7 +49,7 @@ final class TodayToasts {
                 context.insert(restored)
                 restored.log = copy
             }
-            for plan in plans { plan.log = copy }
+            for plan in plans where plan.log == nil { plan.log = copy }
             context.saveQuietly()
         }
     }
@@ -77,6 +78,7 @@ final class TodayToasts {
             return
         }
         let copy = Workout(day: workout.day, kind: workout.kind, title: workout.title, startedAt: workout.startedAt)
+        copy.id = workout.id
         copy.endedAt = workout.endedAt
         copy.durationMinutes = workout.durationMinutes
         copy.effort = workout.effort

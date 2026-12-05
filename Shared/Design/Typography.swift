@@ -101,7 +101,7 @@ nonisolated enum Format {
         func text(_ value: Int) -> String {
             litres
                 ? "\((Double(value) / 1000).formatted(.number.precision(.fractionLength(0...2)))) L"
-                : "\(value.formatted()) ml"
+                : "\(value) ml"
         }
         return (text(ml), text(target))
     }

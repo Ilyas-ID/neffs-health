@@ -12,18 +12,20 @@ struct TodayFocus: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Space.m) {
             let energy = summary.energy
+            let future = summary.day.isAfterToday
+            let plan = (summary.logs.map(\.nutrition) + planned.map(\.nutrition)).total()
             VStack(alignment: .leading, spacing: 0) {
-                Text(energy.amount)
+                Text(future ? Format.kcal(plan.kcal) : energy.amount)
                     .font(.metricLarge)
-                    .foregroundStyle(energy.status == .over ? Color.over : Color.ink)
+                    .foregroundStyle(!future && energy.status == .over ? Color.over : Color.ink)
                     .contentTransition(.numericText(value: energy.status == .onTarget ? energy.eaten : energy.remaining))
                     .animation(.smooth, value: energy.amount)
-                Text(energy.status == .over ? "kcal over target" : energy.label)
+                Text(future ? "kcal planned" : energy.status == .over ? "kcal over target" : energy.label)
                     .font(.headline).foregroundStyle(.inkSecondary)
             }
             .accessibilityElement(children: .combine)
             ForEach([Macro.protein, .carbs, .fat]) { macro in
-                MacroProgressRow(macro: macro, value: macro.value(in: summary.eaten), target: macro.value(in: summary.targets))
+                MacroProgressRow(macro: macro, value: macro.value(in: future ? plan : summary.eaten), target: macro.value(in: summary.targets))
             }
         }
         VStack(alignment: .leading, spacing: Space.s) {
@@ -155,7 +157,7 @@ private struct FocusMealCard: View {
                         Text(caption(plan)).font(.label).foregroundStyle(.inkSecondary)
                         Text(name).font(.sectionTitle).foregroundStyle(.ink)
                             .lineLimit(typeSize.isAccessibilitySize ? nil : 3)
-                        Text("\(Format.kcal(kcal)) kcal").font(.metricSmall).foregroundStyle(.ink)
+                        Text("\(Format.kcal(kcal))\u{00A0}kcal").font(.metricSmall).foregroundStyle(.ink)
                             .contentTransition(.numericText(value: kcal))
                     }
                     .multilineTextAlignment(.leading)

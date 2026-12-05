@@ -46,10 +46,7 @@ struct TodayLogSetsButton<Label: View>: View {
 
     var body: some View {
         Button {
-            if let running = week.todays.first(where: \.isInProgress) {
-                router.activeWorkout = running
-                return
-            }
+            if let target = week.setsTarget { router.activeWorkout = target; return }
             let workout = context.startWorkout(day: week.day)
             if !week.day.isToday {
                 workout.startedAt = Calendar.current.date(bySettingHour: 12, minute: 0, second: 0, of: week.day) ?? week.day

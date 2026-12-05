@@ -7,11 +7,6 @@ struct TrainingCard: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     let week: TodayTrainingWeek
 
-    /// The session "Add sets and reps" opens: the one being logged, else the day's gym check-in.
-    private var setsTarget: Workout? {
-        week.todays.first(where: \.isInProgress) ?? week.todays.first { $0.kind == .gym }
-    }
-
     var body: some View {
         VStack(alignment: .leading, spacing: Space.m) {
             let layout = typeSize.isAccessibilitySize
@@ -68,7 +63,7 @@ struct TrainingCard: View {
                     }
                 }
                 if week.todays.allSatisfy({ !$0.isDetailed }) {
-                    if let workout = setsTarget {
+                    if let workout = week.setsTarget {
                         // Opens that session's logger, where sets are added in place (and Cancel puts it back).
                         Button {
                             router.activeWorkout = workout

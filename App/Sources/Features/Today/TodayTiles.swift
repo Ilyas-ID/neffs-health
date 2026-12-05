@@ -17,22 +17,24 @@ struct TodayTiles: View {
 
     var body: some View {
         let eaten = summary.eaten
+        let future = summary.day.isAfterToday
+        let plan = (summary.logs.map(\.nutrition) + planned.map(\.nutrition)).total()
         VStack(spacing: Space.s) {
             row {
                 tile("Calories") {
                     HStack(spacing: Space.xs) {
-                        ProgressRing(progress: summary.energy.ringProgress, lineWidth: 4, overColor: .over)
+                        ProgressRing(progress: future ? plan.kcal / max(summary.targets.kcal, 1) : summary.energy.ringProgress, lineWidth: 4, overColor: .over)
                             .frame(width: Space.xl, height: Space.xl)
                             .accessibilityHidden(true)
-                        metric(summary.energy.amount)
-                            .foregroundStyle(summary.energy.status == .over ? Color.over : Color.ink)
+                        metric(future ? Format.kcal(plan.kcal) : summary.energy.amount)
+                            .foregroundStyle(!future && summary.energy.status == .over ? Color.over : Color.ink)
                     }
-                    subtitle(summary.energy.label)
+                    subtitle(future ? "kcal planned" : summary.energy.label)
                 }
                 tile("Protein") {
-                    metric("\(Format.grams(eaten.protein)) g")
+                    metric("\(Format.grams(future ? plan.protein : eaten.protein)) g")
                     subtitle("of \(Format.grams(summary.targets.protein)) g")
-                    bar(value: eaten.protein, target: summary.targets.protein, color: .protein)
+                    bar(value: future ? plan.protein : eaten.protein, target: summary.targets.protein, color: .protein)
                 }
             }
             .fixedSize(horizontal: false, vertical: true)
