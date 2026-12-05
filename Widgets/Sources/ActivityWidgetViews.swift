@@ -52,12 +52,15 @@ struct GymWeekView: View {
     let entry: GymWeekEntry
 
     var body: some View {
+        // "5 of 3" reads as an error once the target is passed, so a met week shows the count on its own.
+        let met = entry.target > 0 && entry.sessionCount >= entry.target
         VStack(alignment: .leading, spacing: 0) {
-            Text("\(entry.sessionCount) of \(entry.target)")
+            Text(met ? (entry.sessionCount == 1 ? "1 session" : "\(entry.sessionCount) sessions")
+                     : "\(entry.sessionCount) of \(entry.target)")
                 .font(.metric)
                 .foregroundStyle(mode == .fullColor ? Color.ink : .primary)
                 .contentTransition(.numericText())
-            Text("this week")
+            Text(met ? "this week · target met" : "this week")
                 .font(.label)
                 .foregroundStyle(mode == .fullColor ? Color.inkSecondary : .secondary)
             Spacer(minLength: 0)

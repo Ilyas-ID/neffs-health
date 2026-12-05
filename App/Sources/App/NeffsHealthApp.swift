@@ -11,6 +11,8 @@ struct NeffsHealthApp: App {
         SeedImporter.importIfNeeded(into: AppStore.shared.mainContext)
         #if DEBUG
         DemoData.applyLaunchArguments(to: AppStore.shared.mainContext)
+        // Seeding saves before the scene's save observer exists, so tell the widgets directly.
+        WidgetCenter.shared.reloadAllTimelines()
         #endif
     }
 
