@@ -20,7 +20,7 @@ struct GymCheckInButton: View {
                     .modifier(WidgetButtonLabel())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(state.isLogged ? "Undo today's gym check-in" : "Log gym for today")
+            .accessibilityLabel(state.isLogged ? "Undo today’s gym check-in" : "Log gym for today")
         }
     }
 }

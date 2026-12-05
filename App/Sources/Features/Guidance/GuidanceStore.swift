@@ -47,11 +47,26 @@ nonisolated struct GuidanceInsight: Codable, Identifiable, Hashable, Sendable {
     var sourceURL: String
 }
 
+/// The user's own figures that guidance copy may quote.
+nonisolated struct GuidanceTargets: Sendable, Equatable {
+    var waterMl: Int
+    var proteinG: Double
+}
+
+extension Profile {
+    var guidanceTargets: GuidanceTargets { .init(waterMl: waterTargetMl, proteinG: proteinTarget) }
+}
+
 extension GuidanceInsight {
-    /// The note's text, with `{water}` replaced by the user's own water target so it never quotes a
-    /// figure that disagrees with Settings.
-    func text(waterTargetMl: Int) -> String {
-        body.replacingOccurrences(of: "{water}", with: Format.water(ml: waterTargetMl))
+    /// Title and text with `{water}` and `{protein}` filled from the user's own targets, so a note
+    /// never quotes a figure that disagrees with Settings.
+    func heading(_ targets: GuidanceTargets) -> String { Self.fill(title, targets) }
+    func text(_ targets: GuidanceTargets) -> String { Self.fill(body, targets) }
+
+    private static func fill(_ text: String, _ targets: GuidanceTargets) -> String {
+        Format.keepingUnitsTogether(
+            text.replacingOccurrences(of: "{water}", with: Format.water(ml: targets.waterMl))
+                .replacingOccurrences(of: "{protein}", with: "\(Format.grams(targets.proteinG)) g"))
     }
 }
 
@@ -98,13 +113,23 @@ enum GuidanceStore {
         guard let url = bundle.url(forResource: "guidance", withExtension: "json"),
               let data = try? Data(contentsOf: url),
               let file = try? JSONDecoder().decode(GuidanceFile.self, from: data) else { return .empty }
+        return normalised(file)
+    }
+
+    /// Keeps every figure with its unit in the copy, once, so no line breaks between "400" and "mg".
+    static func normalised(_ file: GuidanceFile) -> GuidanceFile {
+        var file = file
+        let keep = Format.keepingUnitsTogether
+        file.insights = file.insights.map { var i = $0; i.title = keep(i.title); i.body = keep(i.body); return i }
+        file.huberman = file.huberman.map { var p = $0; p.title = keep(p.title); p.claim = keep(p.claim); p.why = keep(p.why); return p }
         return file
     }
 
     /// Display names and order for the insight topics.
     static let topicOrder: [(id: String, title: String)] = [
-        ("energy", "Energy"), ("protein", "Protein"), ("training", "Training"), ("weight", "Body weight"),
-        ("fibre", "Fibre"), ("hydration", "Hydration"), ("micronutrients", "Vitamins and minerals"), ("sleep", "Sleep"),
+        ("energy", "Energy"), ("protein", "Protein"), ("fats-and-sugars", "Fats and sugars"), ("training", "Training"),
+        ("weight", "Body weight"), ("fibre", "Fibre"), ("hydration", "Hydration"),
+        ("micronutrients", "Vitamins and minerals"), ("supplements", "Supplements"), ("sleep", "Sleep"),
     ]
 
     static func topicTitle(_ id: String) -> String {

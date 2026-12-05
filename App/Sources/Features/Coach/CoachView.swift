@@ -33,7 +33,7 @@ private struct CoachWeekContent<Content: View>: View {
 }
 
 struct CoachSummaryCard: View {
-    @Environment(\.dynamicTypeSize) private var typeSize
+    private let rules = Coach.Rules.standard
 
     var body: some View {
         CoachWeekContent { week, _, hasSets in
@@ -48,22 +48,29 @@ struct CoachSummaryCard: View {
                         if let note = week.notes.first {
                             VStack(alignment: .leading, spacing: Space.xxs) {
                                 Text(note.title).font(.headline)
+                                // Shown whole: a note cut at one line loses the sentence that matters.
                                 Text(note.detail).font(.subheadline).foregroundStyle(.inkSecondary)
-                                    .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
                             }
                         } else { Text("Nothing needs attention this week.").font(.subheadline).foregroundStyle(.inkSecondary) }
                         Divider()
+                        let muscles = week.input.muscles
+                        let atTarget = muscles.filter { $0.sets >= rules.productiveSets }.count
                         HStack(spacing: Space.s) {
-                            Text("Sets per muscle this week").font(.subheadline)
+                            VStack(alignment: .leading, spacing: Space.xxs) {
+                                Text("Sets per muscle this week").font(.subheadline)
+                                Text("\(atTarget) of \(muscles.count) muscles at \(Int(rules.productiveSets)) or more sets")
+                                    .font(.footnote).foregroundStyle(.inkSecondary)
+                                    .contentTransition(.numericText())
+                            }
                             Spacer(minLength: 0)
-                            let peak = max(week.input.muscles.map(\.sets).max() ?? 0, 1)
+                            let peak = max(muscles.map(\.sets).max() ?? 0, 1)
                             HStack(alignment: .bottom, spacing: Space.xxs) {
-                                ForEach(week.input.muscles) { load in
+                                ForEach(muscles) { load in
                                     Capsule().fill(load.sets > 0 ? Color.brand : Color.sunken)
                                         .frame(width: Space.xxs, height: max(Space.xxs, Space.l * load.sets / peak))
                                 }
                             }
-                            .accessibilityHidden(true)
+                            .accessibilityHidden(true) // the sentence beside it carries the value
                         }
                     } else {
                         Text("Log sets and reps and suggestions will appear here.").font(.subheadline).foregroundStyle(.inkSecondary)
@@ -80,12 +87,23 @@ struct CoachSummaryCard: View {
 }
 
 struct CoachView: View {
+    @Environment(AppRouter.self) private var router
+    @Environment(\.modelContext) private var context
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var showsAllNotes = false
+    /// The note icons follow the body style, so their column grows with it instead of being spilled over.
+    @ScaledMetric(relativeTo: .body) private var iconColumn = 24.0
+    /// The card leads with the most important notes; the rest stay one tap away rather than being dropped.
+    private static let notePreview = 4
+
     var body: some View {
         ScrollView {
-            CoachWeekContent { week, weekStart, _ in
+            CoachWeekContent { week, weekStart, hasSets in
                 VStack(alignment: .leading, spacing: Space.m) {
-                    notes(week.notes)
-                    CoachMuscleCard(muscles: week.input.muscles)
+                    notes(week.notes, hasSets: hasSets)
+                    // Ten rows of zero sets say nothing before the first logged session.
+                    if hasSets { CoachMuscleCard(muscles: week.input.muscles) }
                     CoachLiftsCard(week: week)
                     CoachWeeklyReviewCard(weekStart: weekStart, week: week).id(weekStart)
                     CoachQuestionCard(week: week)
@@ -100,18 +118,35 @@ struct CoachView: View {
         .navigationTitle("Coach")
     }
 
-    private func notes(_ notes: [Coach.Note]) -> some View {
-        VStack(alignment: .leading, spacing: Space.m) {
+    private func notes(_ notes: [Coach.Note], hasSets: Bool) -> some View {
+        let hidden = notes.count - Self.notePreview
+        let shown = showsAllNotes || hidden <= 0 ? notes : Array(notes.prefix(Self.notePreview))
+        return VStack(alignment: .leading, spacing: Space.m) {
             SectionHeader("This week")
             if notes.isEmpty {
-                Text("Nothing needs attention this week.").font(.subheadline).foregroundStyle(.inkSecondary)
+                if hasSets {
+                    Text("Nothing needs attention this week.").font(.subheadline).foregroundStyle(.inkSecondary)
+                } else {
+                    Text("Log sets and reps in a workout and Coach will review your week here.")
+                        .font(.subheadline).foregroundStyle(.inkSecondary)
+                    Button {
+                        router.activeWorkout = context.startWorkout()
+                    } label: {
+                        Label("Start a workout", systemImage: "plus").frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .buttonStyle(.primary)
+                }
             }
-            ForEach(Array(notes.prefix(4).enumerated()), id: \.element.id) { index, note in
+            ForEach(Array(shown.enumerated()), id: \.element.id) { index, note in
                 if index > 0 { Divider() }
-                HStack(alignment: .firstTextBaseline, spacing: Space.s) {
+                let layout = typeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.xs))
+                    : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: Space.s))
+                layout {
                     Image(systemName: symbol(note.kind))
                         .foregroundStyle(note.tone == .positive ? Color.brand : Color.inkSecondary)
-                        .frame(width: 24)
+                        // At accessibility sizes the icon sits above the text and needs no column.
+                        .frame(width: typeSize.isAccessibilitySize ? nil : iconColumn)
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: Space.xxs) {
                         Text(note.title).font(.headline)
@@ -119,6 +154,13 @@ struct CoachView: View {
                     }
                 }
                 .accessibilityElement(children: .combine)
+            }
+            if hidden > 0 {
+                Divider()
+                Button(showsAllNotes ? "Show fewer" : "Show \(hidden) more") {
+                    withAnimation(reduceMotion ? nil : .snappy) { showsAllNotes.toggle() }
+                }
+                .frame(minHeight: 44)
             }
         }
         .card()
@@ -154,7 +196,8 @@ private struct CoachLiftsCard: View {
             }
             let shown = showAll ? groups : groups.collapsed(limit: Self.previewRows)
             group("Worth a look", shown.needsLook)
-            group("Progressing", shown.progressing)
+            // Every lift here is progressing, so a badge on each row would only repeat the title.
+            group("Progressing", shown.progressing, showsTrend: false)
             group("Steady and new", shown.calm)
             if groups.count > groups.collapsed(limit: Self.previewRows).count {
                 Divider()
@@ -183,7 +226,7 @@ private struct CoachLiftsCard: View {
             : "\(groups.needsLook.count) worth a look, \(groups.count) in all"
     }
 
-    @ViewBuilder private func group(_ title: String, _ rows: [Row]) -> some View {
+    @ViewBuilder private func group(_ title: String, _ rows: [Row], showsTrend: Bool = true) -> some View {
         if !rows.isEmpty {
             Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(.inkSecondary).padding(.top, Space.xxs)
                 .accessibilityAddTraits(.isHeader)
@@ -192,9 +235,9 @@ private struct CoachLiftsCard: View {
                 // A value link: the Train stack that hosts the coach registers the exercise destination.
                 NavigationLink(value: exercise) {
                     HStack(spacing: Space.s) {
-                        VStack(alignment: .leading, spacing: Space.xxs) {
+                        VStack(alignment: .leading, spacing: Space.xs) {
                             Text(exercise.name).font(.headline).foregroundStyle(.ink)
-                            Text(outlook.trend.label).font(.footnote).foregroundStyle(.inkSecondary)
+                            if showsTrend { TrendBadge(trend: outlook.trend) }
                             if let target = outlook.target {
                                 Text("Next time · \(target.headline)").font(.metricCaption)
                                     .foregroundStyle(.ink).contentTransition(.numericText())
@@ -215,6 +258,9 @@ private struct CoachMuscleCard: View {
     let muscles: [Coach.MuscleLoad]
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private let rules = Coach.Rules.standard
+    @ScaledMetric(relativeTo: .footnote) private var tickWidth = 2.0
+    /// How far a tick pokes out above and below the bar.
+    private let tickOverhang = Space.xxs
 
     var body: some View {
         let scale = max(rules.highSets, muscles.map(\.sets).max() ?? 0)
@@ -222,7 +268,7 @@ private struct CoachMuscleCard: View {
             SectionHeader("Sets per muscle")
             ForEach(muscles) { load in
                 let value = "\(TrainFormat.number(load.sets)) \(load.sets == 1 ? "set" : "sets")"
-                VStack(alignment: .leading, spacing: Space.xs) {
+                VStack(alignment: .leading, spacing: Space.s) {
                     HStack(alignment: .firstTextBaseline) {
                         VStack(alignment: .leading, spacing: 0) {
                             Text(load.muscle.title).font(.subheadline)
@@ -236,8 +282,8 @@ private struct CoachMuscleCard: View {
                             // Ticks poke out above and below the bar so they read against both the fill and the track.
                             GeometryReader { geometry in
                                 ForEach([rules.lowSets, rules.productiveSets, rules.highSets], id: \.self) { mark in
-                                    Capsule().fill(.inkSecondary).frame(width: 2, height: geometry.size.height + Space.xs)
-                                        .position(x: min(geometry.size.width - 1, geometry.size.width * mark / scale), y: geometry.size.height / 2)
+                                    Capsule().fill(.inkSecondary).frame(width: tickWidth, height: geometry.size.height + tickOverhang * 2)
+                                        .position(x: min(geometry.size.width - tickWidth / 2, geometry.size.width * mark / scale), y: geometry.size.height / 2)
                                 }
                             }
                         }

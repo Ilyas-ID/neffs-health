@@ -141,15 +141,10 @@ struct MealCaptureSheet: View {
     }
 
     private var keySetup: some View {
-        VStack(alignment: .leading, spacing: Space.m) {
-            Label("Estimate a meal", systemImage: "fork.knife").font(.sectionTitle)
-            Text("Get an itemised estimate from a photo or a few words. Add your own \(provider.title) API key to get started.")
-                .foregroundStyle(.inkSecondary)
-            Button("Set up meal estimation") { showingSettings = true }
-                .buttonStyle(.primary)
-            Button("Log manually instead", action: manual).buttonStyle(.secondary)
-        }
-        .card()
+        AIKeySetupCard(title: "Estimate a meal", symbol: "fork.knife",
+                       message: "Get an itemised estimate from a photo or a few words. Add your own \(provider.title) API key to get started.",
+                       setUpTitle: "Set up meal estimation", setUp: { showingSettings = true },
+                       fallbackTitle: "Log manually instead", fallback: manual)
     }
 
     @ViewBuilder private var input: some View {

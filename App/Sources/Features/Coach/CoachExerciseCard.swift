@@ -10,11 +10,7 @@ struct CoachExerciseCard: View {
             VStack(alignment: .leading, spacing: Space.m) {
                 SectionHeader("Coach")
                 VStack(alignment: .leading, spacing: Space.xs) {
-                    Text(outlook.trend.label)
-                        .font(.label)
-                        .foregroundStyle(tint(outlook.trend.state))
-                        .padding(.horizontal, Space.s).padding(.vertical, Space.xxs)
-                        .background(outlook.trend.state == .progressing ? Color.brandWash : Color.sunken, in: .capsule)
+                    TrendBadge(trend: outlook.trend)
                     Text(outlook.trend.detail).font(.subheadline).foregroundStyle(.inkSecondary)
                 }
                 if let target = outlook.target {
@@ -27,14 +23,6 @@ struct CoachExerciseCard: View {
                 }
             }
             .card()
-        }
-    }
-
-    private func tint(_ state: Coach.Trend.State) -> Color {
-        switch state {
-        case .progressing: .brand
-        case .dropped: .over
-        default: .inkSecondary
         }
     }
 }

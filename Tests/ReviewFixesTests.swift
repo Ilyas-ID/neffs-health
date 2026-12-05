@@ -138,8 +138,8 @@ import Testing
         #expect(note.body.contains("{water}"))
         #expect(!note.body.lowercased().contains("men"))
         #expect(!note.body.contains("2 litres"))
-        #expect(note.text(waterTargetMl: 2_500).contains(Format.water(ml: 2_500)))
-        #expect(!note.text(waterTargetMl: 2_000).contains("{water}"))
+        #expect(note.text(GuidanceTargets(waterMl: 2_500, proteinG: 160)).contains(Format.keepingUnitsTogether(Format.water(ml: 2_500))))
+        #expect(!note.text(GuidanceTargets(waterMl: 2_000, proteinG: 160)).contains("{water}"))
     }
 
     @Test func insightCardHandsTheNoteToTheLibraryOnce() {

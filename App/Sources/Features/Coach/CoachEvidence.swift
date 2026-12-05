@@ -116,13 +116,13 @@ nonisolated struct CoachReview: Codable, Sendable {
     }
 }
 
-nonisolated struct CoachQuestion: Decodable, Sendable {
+nonisolated struct CoachQuestion: Codable, Sendable {
     let answer: String
     let fact_ids: [String]
     let caveats: [String]
 
-    static let injuryMessage = "This app can't assess pain or injury. If it is sharp, lasting or worrying, a GP or physiotherapist is the right person to ask."
-    static let unsupported = "I couldn't answer that from your data"
+    static let injuryMessage = "This app can’t assess pain or injury. If it is sharp, lasting or worrying, a GP or physiotherapist is the right person to ask."
+    static let unsupported = "I couldn’t answer that from your data"
 
     static func concernsInjury(_ text: String) -> Bool {
         ["pain", "hurt", "injur", "numb", "dizz", "chest", "swell", "sprain", "strain", "tear"]
@@ -149,4 +149,12 @@ nonisolated struct SavedCoachReview: Codable {
     static func key(weekStarting day: Date) -> String {
         "coach.review." + day.formatted(Date.ISO8601FormatStyle(timeZone: .current).year().month().day())
     }
+}
+
+/// The last question and its reply, kept so an answer (often a paid request) survives leaving the Coach screen.
+nonisolated struct SavedCoachQuestion: Codable {
+    static let key = "coach.question"
+    let asked: Date
+    let question: String
+    let reply: CoachQuestion
 }

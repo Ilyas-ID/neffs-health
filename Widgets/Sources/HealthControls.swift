@@ -23,7 +23,7 @@ struct GymDoneControl: ControlWidget {
             .tint(.brand)
         }
         .displayName("Gym done")
-        .description("Log or undo today's gym check-in.")
+        .description("Log or undo today’s gym check-in.")
     }
 }
 

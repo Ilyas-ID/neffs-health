@@ -223,9 +223,9 @@ struct ProgressTests {
         #expect(r.upperBound == monday.addingDays(-1) && r.lowerBound == monday.addingDays(-7))
     }
 
-    @Test func paceUsesPercentageOfBodyWeightPerMonth() {
+    @Test func paceUsesPercentageOfBodyWeightPerWeek() {
         #expect(ProgressSummary.gainPace(weeklyRate: -0.2, kg: 80).contains("below"))
-        #expect(ProgressSummary.gainPace(weeklyRate: 0.07, kg: 80).contains("within"))
+        #expect(ProgressSummary.gainPace(weeklyRate: 0.14, kg: 80).contains("within"))
         #expect(ProgressSummary.gainPace(weeklyRate: 0.3, kg: 80).contains("above"))
     }
 

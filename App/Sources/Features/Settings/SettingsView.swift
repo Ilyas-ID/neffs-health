@@ -416,6 +416,8 @@ private struct SettingsForm: View {
         TargetPreferences.clear()
         ReminderPlan.clear()
         AppStore.defaults.removeObject(forKey: "insightDismissedOn")
+        // Saved Coach answers and weekly reviews (all "coach." keys) are personal data too.
+        for key in AppStore.defaults.dictionaryRepresentation().keys where key.hasPrefix("coach.") { AppStore.defaults.removeObject(forKey: key) }
         Task { await ReminderScheduler.removeAll() }
         deleted += 1
         dismiss()
