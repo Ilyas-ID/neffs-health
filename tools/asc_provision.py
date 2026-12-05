@@ -10,11 +10,11 @@ login keychain.
   profiles  - IOS_APP_STORE profiles for both (delete-and-recreate), installed locally
   app       - show the app record and its latest builds
 
-The App Group itself (group.health.neffs.app) cannot be created or assigned through this API:
-that is done once in the developer portal (Identifiers > App Groups, then each App ID).
+The App Group itself (group.health.neffs.app) cannot be created or assigned through this API. It was
+registered and assigned on 5 Dec 2026 by an automatic-signing archive in Xcode; the portal can do it too.
 The key file is read only to sign the token; its contents are never printed.
 """
-import base64, hashlib, json, os, pathlib, subprocess, sys, time
+import base64, hashlib, json, os, pathlib, plistlib, subprocess, sys, time
 import jwt, requests
 
 KEY_ID = os.environ["ASC_KEY_ID"]
@@ -102,8 +102,24 @@ def profiles():
         uuid = prof["attributes"].get("uuid") or prof["id"]
         for d in PROFILE_DIRS:
             d.mkdir(parents=True, exist_ok=True)
+            remove_stale(d, pname, keep=uuid)
             (d / f"{uuid}.mobileprovision").write_bytes(content)
         print("installed", pname, uuid)
+
+
+def remove_stale(folder, name, keep):
+    # The profile just replaced was deleted on Apple's side; an old local copy with the same name could still
+    # be picked by xcodebuild, so it goes.
+    for f in folder.glob("*.mobileprovision"):
+        if f.stem == keep:
+            continue
+        try:
+            info = plistlib.loads(subprocess.check_output(["security", "cms", "-D", "-i", str(f)], stderr=subprocess.DEVNULL))
+        except (subprocess.CalledProcessError, plistlib.InvalidFileException):
+            continue
+        if info.get("Name") == name:
+            f.unlink()
+            print("  removed stale local copy", f.name)
 
 
 def app():

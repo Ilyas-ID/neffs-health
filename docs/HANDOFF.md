@@ -45,9 +45,11 @@ python3 tools/asc_provision.py app        # see the build processing
 python3 tools/asc_provision.py profiles   # only if a profile expires or a capability changes
 ```
 
+`asc_provision.py` needs PyJWT, cryptography and requests (`pip install pyjwt cryptography requests`). Recreating profiles also removes old local copies with the same name, so xcodebuild cannot pick a stale one.
+
 `tools/testflight.sh` signs the archive manually with the Apple Distribution certificate through a temporary xcconfig, so release builds do not depend on Xcode's account; simulator builds stay on automatic signing. Use a higher build number for each upload. The team ID lives only in the git-ignored `Config/Local.xcconfig`.
 
-The first upload was rejected (error 90474, portrait-only on iPad): XcodeGen's iOS preset sets `TARGETED_DEVICE_FAMILY` to "1,2" on every target, which overrides the project-level "1". Both the app and the widget extension now set "1" in their own settings, so the app is iPhone-only. The script runs Apple's validation before every upload, so a bundle problem like that one stops it before the upload starts.
+The first attempt to upload build 1 was rejected before it reached App Store Connect (error 90474, portrait-only on iPad): XcodeGen's iOS preset sets `TARGETED_DEVICE_FAMILY` to "1,2" on every target, which overrides the project-level "1". Both the app and the widget extension now set "1" in their own settings, so the app is iPhone-only. The script runs Apple's validation before every upload, so a bundle problem like that one stops it before the upload starts.
 
 Both targets ship a `PrivacyInfo.xcprivacy`: no tracking, no data collected, and UserDefaults declared with reasons CA92.1 (the app's own settings) and 1C8F.1 (the App Group defaults shared with the widgets). Add to it if code starts using another required-reason API (file timestamps, system boot time, disk space or active keyboards).
 
