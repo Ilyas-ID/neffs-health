@@ -147,7 +147,7 @@ struct FoodLogEditor: View {
                     .foregroundStyle(savedAsMeal ? .inkSecondary : .brand)
                     .disabled(savedAsMeal)
                 }
-                Button("Delete entry", systemImage: "trash", role: .destructive) { confirmsDelete = true }
+                Button("Delete entry", systemImage: "trash", role: .destructive) { confirmsDelete = true }.tint(.destructive)
             }
             .listRowBackground(Color.surface)
         }
@@ -312,7 +312,7 @@ private struct ItemRow: View {
         .onChange(of: grams) { _, new in apply(new ?? 0) }
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             if canRemove {
-                Button("Remove", systemImage: "trash", role: .destructive, action: onRemove)
+                Button("Remove", systemImage: "trash", role: .destructive, action: onRemove).tint(.destructive)
             }
         }
     }

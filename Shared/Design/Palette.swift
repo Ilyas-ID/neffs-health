@@ -29,6 +29,10 @@ extension Color {
     static let water = Color { $0.water }
     /// Used when a value has gone past its target.
     static let over = Color { $0.over }
+    /// Delete, remove and discard actions in swipe actions and menus: the same system red that
+    /// `role: .destructive` draws for titles, alerts and dialogs. Those buttons set it explicitly
+    /// because the app-wide brand tint would otherwise colour them like a confirm action.
+    static let destructive = Color(uiColor: .systemRed)
 
     // The dynamic provider is called by the renderer off the main thread, and again whenever the
     // appearance changes, so neither it nor anything it calls may be main-actor isolated.
@@ -68,6 +72,7 @@ extension ShapeStyle where Self == Color {
     static var brand: Color { Color.brand }
     static var onBrand: Color { Color.onBrand }
     static var brandWash: Color { Color.brandWash }
+    static var destructive: Color { Color.destructive }
 }
 
 /// The macros shown throughout the app, with their colour and label.

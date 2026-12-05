@@ -174,7 +174,7 @@ struct WorkoutSessionView: View {
                     name = workout.title
                     renaming = true
                 }
-                Button("Discard workout", systemImage: "trash", role: .destructive) { confirmation = .discard }
+                Button("Discard workout", systemImage: "trash", role: .destructive) { confirmation = .discard }.tint(.destructive)
             }
         }
         ToolbarItem(placement: .confirmationAction) {
@@ -206,7 +206,7 @@ struct WorkoutSessionView: View {
                             else { present(.replace(entry)) }
                         }
                         Button(entry.note.isEmpty ? "Add note" : "Edit note", systemImage: "note.text") { present(.note(entry)) }
-                        Button("Remove", systemImage: "trash", role: .destructive) { confirmation = .remove(entry) }
+                        Button("Remove", systemImage: "trash", role: .destructive) { confirmation = .remove(entry) }.tint(.destructive)
                     } label: {
                         Image(systemName: "ellipsis").frame(width: 44, height: 44)
                     }

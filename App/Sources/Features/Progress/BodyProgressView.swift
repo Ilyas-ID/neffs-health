@@ -109,7 +109,7 @@ private struct WeighInHistoryCard: View {
                         WeighInRow(entry: entry, unit: unit)
                             .contextMenu {
                                 Button("Edit", systemImage: "pencil") { router.present(.weight(day: entry.day)) }
-                                Button("Delete", systemImage: "trash", role: .destructive) { delete(entry) }
+                                Button("Delete", systemImage: "trash", role: .destructive) { delete(entry) }.tint(.destructive)
                             }
                         if entry.id != latest.last?.id || entries.count > Self.preview { Divider() }
                     }
@@ -193,6 +193,7 @@ private struct WeighInListScreen: View {
                                     context.saveQuietly()
                                     Haptics.success()
                                 }
+                                .tint(.destructive)
                                 Button("Edit", systemImage: "pencil") { router.present(.weight(day: entry.day)) }
                                     .tint(.brand)
                             }

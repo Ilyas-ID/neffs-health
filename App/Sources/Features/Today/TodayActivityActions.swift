@@ -36,6 +36,7 @@ struct TodayRemoveWorkoutButton: View {
             context.saveQuietly()
             Haptics.tap()
         }
+        .tint(.destructive)
     }
 }
 

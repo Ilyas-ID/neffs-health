@@ -62,9 +62,9 @@ struct WorkoutSetRow: View {
                 set.isWarmup.toggle()
                 context.saveQuietly()
             }
-            Button("Delete set", systemImage: "trash", role: .destructive, action: remove)
+            Button("Delete set", systemImage: "trash", role: .destructive, action: remove).tint(.destructive)
         }
-        .swipeActions { Button("Delete set", systemImage: "trash", role: .destructive, action: remove) }
+        .swipeActions { Button("Delete set", systemImage: "trash", role: .destructive, action: remove).tint(.destructive) }
     }
 }
 

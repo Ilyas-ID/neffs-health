@@ -45,7 +45,7 @@ private struct WorkoutDraftRow: View {
                 Text(row.spokenName).font(.sectionTitle)
                 Spacer()
                 Menu("Exercise options", systemImage: "ellipsis") {
-                    Button("Remove exercise", systemImage: "trash", role: .destructive, action: remove)
+                    Button("Remove exercise", systemImage: "trash", role: .destructive, action: remove).tint(.destructive)
                 }
                 .frame(minWidth: 44, minHeight: 44)
             }

@@ -144,6 +144,7 @@ struct MealPlanSection: View {
                 Button("Clear plan", systemImage: "trash", role: .destructive) {
                     withAnimation(.smooth) { context.clearPlan(on: day) }
                 }
+                .tint(.destructive)
                 .disabled(plan.open.isEmpty)
             }
         } label: {
@@ -429,6 +430,7 @@ private struct PlanSlotCard: View {
                     withAnimation(.snappy) { context.delete(log) }
                     context.saveQuietly()
                 }
+                .tint(.destructive)
             }
         }
     }
@@ -513,6 +515,7 @@ private struct PlanSlotCard: View {
             withAnimation(.snappy) { context.delete(planned) }
             context.saveQuietly()
         }
+        .tint(.destructive)
     }
 
     private func servingsBinding(_ planned: PlannedMeal) -> Binding<Double> {

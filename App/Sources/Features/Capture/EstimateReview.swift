@@ -83,6 +83,7 @@ struct EstimateReview: View {
                                 let id = item.id
                                 estimate.items.removeAll { $0.id == id }
                             }
+                            .tint(.destructive)
                         }
                 }
                 Button("Add item", systemImage: "plus") { addingItem = true }

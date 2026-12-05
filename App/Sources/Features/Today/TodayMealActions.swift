@@ -97,6 +97,7 @@ struct TodayLogActions: View {
             context.saveQuietly()
             Haptics.tap()
         }
+        .tint(.destructive)
     }
 }
 
@@ -155,6 +156,7 @@ struct TodayRemovePlanButton: View {
             context.saveQuietly()
             Haptics.tap()
         }
+        .tint(.destructive)
     }
 }
 

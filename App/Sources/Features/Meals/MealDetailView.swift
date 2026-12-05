@@ -430,7 +430,7 @@ struct MealDetailView: View {
                 Button("Duplicate", systemImage: "plus.square.on.square", action: duplicate)
                 if shown.isCustom {
                     Section {
-                        Button("Delete", systemImage: "trash", role: .destructive) { isConfirmingDelete = true }
+                        Button("Delete", systemImage: "trash", role: .destructive) { isConfirmingDelete = true }.tint(.destructive)
                     }
                 }
             }

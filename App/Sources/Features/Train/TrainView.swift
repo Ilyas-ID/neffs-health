@@ -214,7 +214,7 @@ struct TrainView: View {
             Button("Duplicate", systemImage: "plus.square.on.square") {
                 context.duplicateTrainingRoutine(routine, order: (routines.last?.order ?? -1) + 1)
             }
-            Button("Delete", systemImage: "trash", role: .destructive) { routineToDelete = routine }
+            Button("Delete", systemImage: "trash", role: .destructive) { routineToDelete = routine }.tint(.destructive)
         }
     }
 
@@ -244,7 +244,7 @@ struct TrainView: View {
     }
 
     private func deleteAction(_ workout: Workout) -> some View {
-        Button("Delete session", systemImage: "trash", role: .destructive) { workoutToDelete = workout }
+        Button("Delete session", systemImage: "trash", role: .destructive) { workoutToDelete = workout }.tint(.destructive)
     }
 
     private func trainingRow(_ name: String, detail: String, symbol: String, accessory: String) -> some View {
