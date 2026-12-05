@@ -1,3 +1,4 @@
+import SwiftData
 import SwiftUI
 
 /// The evidence library as a sheet: a NavigationStack with a Done button.
@@ -25,9 +26,32 @@ struct GuidanceLibraryContent: View {
     }
 
     @State private var section: Part = .essentials
+    /// The note the library was opened for. It is scrolled to and outlined briefly.
+    @State private var highlighted: String?
+    @Query private var profiles: [Profile]
     private let guidance = GuidanceStore.shared
 
+    private var waterTargetMl: Int { profiles.first?.waterTargetMl ?? Profile().waterTargetMl }
+
     var body: some View {
+        ScrollViewReader { proxy in
+            content
+                .task {
+                    guard let id = GuidanceFocus.take(), guidance.insights.contains(where: { $0.id == id }) else { return }
+                    section = .essentials
+                    // Let the essentials list lay out before scrolling to a row inside it.
+                    try? await Task.sleep(for: .milliseconds(350))
+                    withAnimation(.smooth) {
+                        highlighted = id
+                        proxy.scrollTo(id, anchor: .top)
+                    }
+                    try? await Task.sleep(for: .seconds(3))
+                    withAnimation(.smooth) { highlighted = nil }
+                }
+        }
+    }
+
+    private var content: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Space.l) {
                 Picker("Section", selection: $section) {
@@ -94,8 +118,10 @@ struct GuidanceLibraryContent: View {
                     VStack(alignment: .leading, spacing: Space.s) {
                         SectionHeader(GuidanceStore.topicTitle(topic))
                         ForEach(entries) { entry in
-                            EntryCard(title: entry.title, text: entry.body, why: nil, grade: entry.evidence,
-                                      sourceTitle: entry.sourceTitle, sourceURL: entry.sourceURL)
+                            EntryCard(title: entry.title, text: entry.text(waterTargetMl: waterTargetMl), why: nil,
+                                      grade: entry.evidence, sourceTitle: entry.sourceTitle,
+                                      sourceURL: entry.sourceURL, isHighlighted: highlighted == entry.id)
+                                .id(entry.id)
                         }
                     }
                 }
@@ -135,6 +161,7 @@ private struct EntryCard: View {
     var grade: EvidenceGrade
     var sourceTitle: String
     var sourceURL: String
+    var isHighlighted = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.s) {
@@ -161,18 +188,25 @@ private struct EntryCard: View {
             if let url = URL(string: sourceURL) {
                 Rectangle().fill(.hairline).frame(height: 1)
                 Link(destination: url) {
+                    // The arrow always sits at the trailing edge, whatever the title's length.
                     HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
                         Text(sourceTitle)
                             .multilineTextAlignment(.leading)
+                        Spacer(minLength: Space.s)
                         Image(systemName: "arrow.up.right")
                             .imageScale(.small)
                     }
                     .font(.footnote)
-                    .frame(minHeight: 44, alignment: .leading)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 }
                 .accessibilityLabel("Source: \(sourceTitle)")
             }
         }
         .card()
+        .overlay {
+            if isHighlighted {
+                RoundedRectangle(cornerRadius: Radius.card, style: .continuous).strokeBorder(Color.brand, lineWidth: 2)
+            }
+        }
     }
 }

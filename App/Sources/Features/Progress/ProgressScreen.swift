@@ -47,9 +47,9 @@ private struct ProgressContent: View {
         let foods = logs.map { ProgressFood(day: $0.day, nutrition: $0.nutrition, mealKey: $0.progressMealKey) }
         let trend = WeightTrend.points(from: weights.map { ($0.day, $0.kg) })
         let sessions = workouts.map { TrainingSession(id: $0.id, day: $0.day, start: $0.startedAt, kind: $0.kind) }
-        let estimate = context.maintenanceEstimate()
+        let energy = context.maintenanceEstimate().map(EnergyFigures.init)
         let overview = ProgressSummary.overview(foods: foods, sessions: sessions, trend: trend, end: today,
-                                                unit: unit, maintenance: estimate?.maintenanceKcal)
+                                                unit: unit, energy: energy, kcalTarget: profile?.kcalTarget ?? 0)
         List {
             VStack(alignment: .leading, spacing: Space.s) {
                 SectionHeader("Overview")
@@ -67,7 +67,7 @@ private struct ProgressContent: View {
             switch selection {
             case .body:
                 BodyProgressView(today: today, entries: weights, trend: trend, unit: unit,
-                                 goal: profile?.goalWeightKg, estimate: estimate)
+                                 goal: profile?.goalWeightKg, energy: energy)
             case .nutrition:
                 NutritionProgressView(today: today, foods: foods, logs: logs, targets: profile?.targets ?? Profile().targets)
             case .training:
@@ -77,6 +77,8 @@ private struct ProgressContent: View {
         .listStyle(.plain)
         .listRowSpacing(0)
         .scrollContentBackground(.hidden)
+        // Keeps the last card clear of the tab bar.
+        .contentMargins(.bottom, Space.l, for: .scrollContent)
         .screenBackground()
     }
 }

@@ -2,19 +2,40 @@ import Charts
 import SwiftData
 import SwiftUI
 
+/// The text of the maintenance card, built from the shared `EnergyFigures` so Progress and Settings
+/// quote identical numbers.
+nonisolated struct MaintenanceCardFacts: Equatable {
+    var headline: String
+    var averageIntake: String
+    var trendLabel: String
+    var trendChange: String
+    var loggedDays: String
+
+    init(_ figures: EnergyFigures, unit: WeightUnit) {
+        headline = "About \(Format.kcal(figures.maintenanceKcal)) kcal / day"
+        averageIntake = "\(figures.averageIntakeText) / day"
+        trendLabel = "Weight trend over \(figures.spanText)"
+        trendChange = WeightScale(unit: unit).offset(figures.trendChangeKg)
+        loggedDays = figures.loggedDaysText
+    }
+}
+
 struct BodyProgressView: View {
     @Environment(AppRouter.self) private var router
-    @Environment(\.modelContext) private var context
 
     let today: Date
     let entries: [WeightEntry]
     let trend: [WeightTrend.Point]
     let unit: WeightUnit
     let goal: Double?
-    let estimate: EnergyBalance.Estimate?
+    let energy: EnergyFigures?
+
+    @State private var range = WeightRange.month
 
     var body: some View {
-        WeightHistoryChart(today: today, trend: trend, unit: unit, goal: goal)
+        RangeChips(selection: $range, choices: WeightRange.allCases, label: { $0.rawValue }, accessibilityName: { $0.name })
+            .progressRow()
+        WeightHistoryChart(today: today, trend: trend, unit: unit, goal: goal, range: range)
             .progressRow()
         Button("Log weight", systemImage: "scalemass") {
             router.present(.weight(day: Date.now.dayStart))
@@ -24,85 +45,171 @@ struct BodyProgressView: View {
         if let latest = trend.last {
             changeCard(latest).progressRow()
         }
-        if let estimate {
-            maintenanceCard(estimate).progressRow()
+        if let energy {
+            maintenanceCard(energy).progressRow()
         }
-        SectionHeader("Weigh-in history")
+        WeighInHistoryCard(entries: entries, unit: unit)
             .progressRow()
-        if entries.isEmpty {
-            ProgressEmpty(message: "Your saved weights and notes will appear here.")
-                .progressRow()
-        } else {
-            ForEach(entries.reversed()) { entry in
-                Button {
-                    router.present(.weight(day: entry.day))
-                } label: {
-                    VStack(alignment: .leading, spacing: Space.xxs) {
-                        ProgressFact(label: entry.day.formatted(date: .abbreviated, time: .omitted),
-                                     value: WeightScale(unit: unit).formatted(entry.kg))
-                        if !entry.note.isEmpty {
-                            Text(entry.note).font(.footnote).foregroundStyle(.inkSecondary)
-                                .multilineTextAlignment(.leading)
-                        }
-                    }
-                    .padding(.vertical, Space.xs)
-                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                    .contentShape(.rect)
-                }
-                .buttonStyle(.plain)
-                .accessibilityElement(children: .combine)
-                .accessibilityHint("Edit weigh-in")
-                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                    Button("Delete", systemImage: "trash", role: .destructive) {
-                        context.delete(entry)
-                        context.saveQuietly()
-                        Haptics.success()
-                    }
-                    Button("Edit", systemImage: "pencil") { router.present(.weight(day: entry.day)) }
-                        .tint(.brand)
-                }
-                .listRowInsets(EdgeInsets(top: 0, leading: Space.screen, bottom: 0, trailing: Space.screen))
-                .listRowBackground(Color.surface)
-                .listRowSeparatorTint(.hairline)
-            }
-        }
     }
 
     private func changeCard(_ latest: WeightTrend.Point) -> some View {
         let scale = WeightScale(unit: unit)
         let rate = WeightTrend.weeklyRate(trend)
-        return ProgressCard(title: "Weight change", detail: "Based on your trend through \(latest.day.formatted(date: .abbreviated, time: .omitted)).") {
+        return ProgressCard(title: "Weight change", detail: "Based on your trend up to \(latest.day.formatted(date: .abbreviated, time: .omitted)).") {
             ProgressFact(label: "Current trend", value: WeightScale(unit: unit).formatted(latest.trend))
             ForEach([7, 30, 90], id: \.self) { days in
-                ProgressFact(label: "\(days) days", value: ProgressSummary.change(trend, over: days).map(scale.offset) ?? "—")
+                ProgressFact(label: "Change in \(days) days", value: ProgressSummary.change(trend, over: days).map(scale.offset) ?? "—")
             }
             Divider()
-            ProgressFact(label: "Weekly rate", value: rate.map { "\(scale.offset($0)) / week" } ?? "—")
+            ProgressFact(label: "Weekly rate, last 3 weeks", value: rate.map { "\(scale.offset($0)) / week" } ?? "—")
             Text(rate.map { ProgressSummary.gainPace(weeklyRate: $0, kg: latest.trend) }
                  ?? "Four weigh-ins spanning at least a week in a three-week window give a weekly rate.")
                 .font(.footnote).foregroundStyle(.inkSecondary)
         }
     }
 
-    private func maintenanceCard(_ estimate: EnergyBalance.Estimate) -> some View {
-        let confidence = switch estimate.confidence {
+    private func maintenanceCard(_ figures: EnergyFigures) -> some View {
+        let confidence = switch figures.confidence {
         case .low: "An early estimate from a few logged days."
         case .fair: "Moderate confidence from repeated logs."
         case .good: "Higher confidence from consistent logs."
         }
+        let facts = MaintenanceCardFacts(figures, unit: unit)
         return ProgressCard(title: "Estimated maintenance", detail: confidence) {
-            Text("\(Format.kcal(estimate.maintenanceKcal)) kcal / day")
+            Text(facts.headline)
                 .font(.metric).foregroundStyle(.ink).contentTransition(.numericText())
-            ProgressFact(label: "Average intake", value: "\(Format.kcal(estimate.averageIntake)) kcal / day")
-            ProgressFact(label: "Trend change", value: "\(WeightScale(unit: unit).offset(estimate.weeklyRateKg)) / week")
-            ProgressFact(label: "Food logged", value: "\(estimate.loggedDays) days")
-            Text("The estimate adjusts average intake for the change in trend weight. Complete food logs and regular weigh-ins give a clearer picture.")
+            ProgressFact(label: "Average intake", value: facts.averageIntake)
+            ProgressFact(label: facts.trendLabel, value: facts.trendChange)
+            ProgressFact(label: "Well-logged days", value: facts.loggedDays)
+            Text("Maintenance is shown to the nearest 50 kcal because it is an estimate. It adjusts average intake for the change in trend weight over the same days. Complete food logs and regular weigh-ins give a clearer picture.")
                 .font(.footnote).foregroundStyle(.inkSecondary)
         }
     }
 }
 
-private enum WeightRange: String, CaseIterable {
+/// The latest weigh-ins in a card, with the full list one tap away.
+private struct WeighInHistoryCard: View {
+    @Environment(AppRouter.self) private var router
+    @Environment(\.modelContext) private var context
+
+    let entries: [WeightEntry]
+    let unit: WeightUnit
+
+    private static let preview = 8
+
+    var body: some View {
+        let latest = Array(entries.reversed().prefix(Self.preview))
+        ProgressCard(title: "Weigh-in history",
+                     detail: entries.count > Self.preview ? "Latest \(Self.preview) of \(entries.count)" : "") {
+            if latest.isEmpty {
+                ProgressEmpty(message: "Your saved weights and notes will appear here.")
+            } else {
+                VStack(spacing: 0) {
+                    ForEach(latest) { entry in
+                        WeighInRow(entry: entry, unit: unit)
+                            .contextMenu {
+                                Button("Edit", systemImage: "pencil") { router.present(.weight(day: entry.day)) }
+                                Button("Delete", systemImage: "trash", role: .destructive) { delete(entry) }
+                            }
+                        if entry.id != latest.last?.id || entries.count > Self.preview { Divider() }
+                    }
+                    if entries.count > Self.preview {
+                        NavigationLink {
+                            WeighInListScreen(unit: unit)
+                        } label: {
+                            HStack {
+                                Text("Show all \(entries.count) weigh-ins")
+                                    .font(.body.weight(.medium)).foregroundStyle(.brand)
+                                Spacer(minLength: Space.s)
+                                Image(systemName: "chevron.right").font(.caption.weight(.semibold))
+                                    .foregroundStyle(.inkTertiary).accessibilityHidden(true)
+                            }
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                            .contentShape(.rect)
+                        }
+                        .buttonStyle(.plain)
+                        .navigationLinkIndicatorVisibility(.hidden)
+                    }
+                }
+            }
+        }
+    }
+
+    private func delete(_ entry: WeightEntry) {
+        context.delete(entry)
+        context.saveQuietly()
+        Haptics.success()
+    }
+}
+
+private struct WeighInRow: View {
+    @Environment(AppRouter.self) private var router
+    let entry: WeightEntry
+    let unit: WeightUnit
+    /// Inside a list the row already has its own padding.
+    var inList = false
+
+    var body: some View {
+        Button {
+            router.present(.weight(day: entry.day))
+        } label: {
+            VStack(alignment: .leading, spacing: Space.xxs) {
+                ProgressFact(label: entry.day.formatted(date: .abbreviated, time: .omitted),
+                             value: WeightScale(unit: unit).formatted(entry.kg))
+                if !entry.note.isEmpty {
+                    Text(entry.note).font(.footnote).foregroundStyle(.inkSecondary)
+                        .multilineTextAlignment(.leading)
+                }
+            }
+            .padding(.vertical, inList ? 0 : Space.xs)
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityHint("Edit weigh-in")
+    }
+}
+
+/// Every weigh-in, newest first, with swipe to delete.
+private struct WeighInListScreen: View {
+    @Environment(AppRouter.self) private var router
+    @Environment(\.modelContext) private var context
+    @Query(sort: \WeightEntry.day, order: .reverse) private var entries: [WeightEntry]
+    let unit: WeightUnit
+
+    var body: some View {
+        Group {
+            if entries.isEmpty {
+                ContentUnavailableView("No weigh-ins", systemImage: "scalemass",
+                                       description: Text("Your saved weights and notes will appear here."))
+            } else {
+                List {
+                    ForEach(entries) { entry in
+                        WeighInRow(entry: entry, unit: unit, inList: true)
+                            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                                Button("Delete", systemImage: "trash", role: .destructive) {
+                                    context.delete(entry)
+                                    context.saveQuietly()
+                                    Haptics.success()
+                                }
+                                Button("Edit", systemImage: "pencil") { router.present(.weight(day: entry.day)) }
+                                    .tint(.brand)
+                            }
+                            .listRowBackground(Color.surface)
+                            .listRowSeparatorTint(.hairline)
+                    }
+                }
+                .scrollContentBackground(.hidden)
+            }
+        }
+        .screenBackground()
+        .navigationTitle("Weigh-ins")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+enum WeightRange: String, CaseIterable {
     case month = "1M", quarter = "3M", half = "6M", year = "1Y", all = "All"
 
     var months: Int? {
@@ -122,7 +229,7 @@ private struct WeightHistoryChart: View {
     let trend: [WeightTrend.Point]
     let unit: WeightUnit
     let goal: Double?
-    @State private var range = WeightRange.month
+    let range: WeightRange
     @State private var selection: Date?
 
     var body: some View {
@@ -131,7 +238,6 @@ private struct WeightHistoryChart: View {
         let dates = min(start, today.addingDays(-1))...today
         let points = trend.filter { dates.contains($0.day) }
         ProgressCard(title: "Weight trend", detail: "Dots show weigh-ins. The line smooths day-to-day changes.") {
-            RangeChips(selection: $range, choices: WeightRange.allCases, label: { $0.rawValue }, accessibilityName: { $0.name })
             if let latest = points.last {
                 VStack(alignment: .leading, spacing: Space.xxs) {
                     Text(WeightScale(unit: unit).formatted(latest.trend))
@@ -158,8 +264,18 @@ private struct WeightHistoryChart: View {
         let all = (points.flatMap { [$0.weight, $0.trend] } + [goal].compactMap { $0 }).map(scale.value)
         let minimum = all.min() ?? 0, maximum = all.max() ?? 1
         let pad = max(scale.value(kg: 0.3), (maximum - minimum) * 0.12)
-        let low = floor((minimum - pad) * 10) / 10, high = ceil((maximum + pad) * 10) / 10
+        let axis = ProgressAxes.niceScale(minimum: minimum - pad, maximum: maximum + pad)
+        let low = axis.low, high = axis.high
         let selected = selection.flatMap { date in points.min { abs($0.day.timeIntervalSince(date)) < abs($1.day.timeIntervalSince(date)) } }
+        return VStack(alignment: .leading, spacing: Space.s) {
+            weightChart(points, dates: dates, selected: selected, low: low, high: high, axis: axis)
+            if let goal { TargetKey(label: "Goal · \(scale.formatted(goal))") }
+        }
+    }
+
+    private func weightChart(_ points: [WeightTrend.Point], dates: ClosedRange<Date>, selected: WeightTrend.Point?,
+                             low: Double, high: Double, axis: (low: Double, high: Double, levels: [Double])) -> some View {
+        let scale = WeightScale(unit: unit)
         return Chart {
             ForEach(points, id: \.day) { point in
                 AreaMark(x: .value("Date", point.day), yStart: .value("Base", low),
@@ -174,7 +290,7 @@ private struct WeightHistoryChart: View {
                     .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
             }
             if let goal {
-                ProgressTarget(value: scale.value(kg: goal), label: "Goal · \(scale.formatted(goal))")
+                ProgressTarget(value: scale.value(kg: goal))
             }
             if let selected {
                 RuleMark(x: .value("Selected", selected.day))
@@ -196,7 +312,7 @@ private struct WeightHistoryChart: View {
         .chartXScale(domain: dates)
         .chartYScale(domain: low...high)
         .chartXSelection(value: $selection)
-        .modifier(ProgressAxes(dates: ProgressAxes.ticks(in: dates), levels: [low, (low + high) / 2, high], height: 172))
+        .modifier(ProgressAxes(dates: ProgressAxes.ticks(in: dates), levels: axis.levels, height: 172, unit: scale.axisUnit))
         .sensoryFeedback(.selection, trigger: selected?.day) { _, new in new != nil }
         .accessibilityLabel("Weight trend in \(scale.axisUnit)")
         .accessibilityValue("\(points.count) weigh-ins. Latest trend \(scale.formatted(points.last?.trend ?? 0)).")

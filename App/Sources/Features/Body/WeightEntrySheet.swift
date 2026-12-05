@@ -60,13 +60,17 @@ private struct WeightEditor: View {
                         Button {
                             beginTyping()
                         } label: {
-                            HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
-                                Text(scale.entryLabel(kg: draft.kg))
-                                    .font(.metricLarge).contentTransition(.numericText(value: draft.kg))
-                                Image(systemName: "pencil").font(.footnote).foregroundStyle(.inkTertiary)
-                            }
-                            .foregroundStyle(.ink)
-                            .frame(minHeight: 44)
+                            Text(scale.entryLabel(kg: draft.kg))
+                                .font(.metricLarge).contentTransition(.numericText(value: draft.kg))
+                                .lineLimit(1).minimumScaleFactor(0.6)
+                                // Beside the number, not in the row, so the number itself is centred.
+                                .overlay(alignment: .trailing) {
+                                    Image(systemName: "pencil").font(.footnote).foregroundStyle(.inkTertiary)
+                                        .offset(x: 22)
+                                        .accessibilityHidden(true)
+                                }
+                                .foregroundStyle(.ink)
+                                .frame(maxWidth: .infinity, minHeight: 44)
                         }
                         .buttonStyle(.plain)
                         .accessibilityHint("Type a weight")
@@ -99,7 +103,7 @@ private struct WeightEditor: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .screenBackground()
-            .navigationTitle("Log weight")
+            .navigationTitle(existing == nil ? "Log weight" : "Edit weight")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -111,7 +115,8 @@ private struct WeightEditor: View {
                         .accessibilityLabel("Save weight")
                 }
             }
-            .confirmationDialog("Delete this weigh-in?", isPresented: $confirmDelete, titleVisibility: .visible) {
+            // An alert, not a dialog: the dialog opened at the top of the sheet, far from its button.
+            .alert("Delete this weigh-in?", isPresented: $confirmDelete) {
                 Button("Delete weigh-in", role: .destructive) {
                     if let existing {
                         context.delete(existing)
@@ -121,6 +126,8 @@ private struct WeightEditor: View {
                     dismiss()
                 }
                 Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("The weigh-in for \(date.formatted(date: .abbreviated, time: .omitted)) will be removed from your history.")
             }
         }
     }
@@ -136,23 +143,21 @@ private struct WeightEditor: View {
         }
     }
 
+    /// Same size, colour and centring as the ruler's reading, so switching modes does not move the number.
     private var numberFields: some View {
         VStack(spacing: Space.xs) {
             HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
-                TextField("0", text: $amount)
-                    .focused($focused, equals: .amount)
-                    .accessibilityLabel(unit == .stone ? "Stone" : unit.title)
-                Text(unit == .stone ? "st" : scale.axisUnit).font(.headline)
+                entryField($amount, field: .amount, label: unit == .stone ? "Stone" : unit.title,
+                           decimals: unit == .stone ? 0 : 1)
+                Text(unit == .stone ? "st" : scale.axisUnit)
                 if unit == .stone {
-                    TextField("0", text: $pounds)
-                        .focused($focused, equals: .pounds)
-                        .accessibilityLabel("Remaining pounds")
-                    Text("lb").font(.headline)
+                    entryField($pounds, field: .pounds, label: "Remaining pounds", decimals: 1)
+                    Text("lb")
                 }
             }
-            .font(.metric).foregroundStyle(.ink).keyboardType(.decimalPad)
-            .multilineTextAlignment(.trailing)
-            .padding(Space.s).background(.surface, in: .rect(cornerRadius: Radius.small))
+            .font(.metricLarge).foregroundStyle(.ink).keyboardType(.decimalPad)
+            .lineLimit(1).minimumScaleFactor(0.6)
+            .frame(maxWidth: .infinity, minHeight: 44)
             if reading == nil {
                 Text(unit == .stone ? "Enter whole stone and fewer than 14 remaining pounds." : "Enter a positive weight up to \(Format.bodyWeight(kg: WeightScale.maximumKg, unit: unit)).")
                     .font(.footnote).foregroundStyle(.inkSecondary)
@@ -164,6 +169,22 @@ private struct WeightEditor: View {
             }
             .frame(minHeight: 44)
         }
+    }
+
+    /// A text field exactly as wide as what is typed, so the number and its unit stay centred together.
+    private func entryField(_ text: Binding<String>, field: Field, label: String, decimals: Int) -> some View {
+        Text(text.wrappedValue.isEmpty ? "0" : text.wrappedValue)
+            .hidden()
+            .overlay {
+                TextField("0", text: text)
+                    .focused($focused, equals: field)
+                    .multilineTextAlignment(.trailing)
+                    .accessibilityLabel(label)
+                    .onChange(of: text.wrappedValue) {
+                        let result = WeightScale.sanitised(text.wrappedValue, decimals: decimals, locale: locale)
+                        if result != text.wrappedValue { text.wrappedValue = result }
+                    }
+            }
     }
 
     private func beginTyping() {

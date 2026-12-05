@@ -39,9 +39,13 @@ private struct SettingsForm: View {
 
     @State private var activity = TargetPreferences.activity
     @State private var goal = TargetPreferences.goal
-    @State private var estimate: EnergyBalance.Estimate?
+    @State private var figures: EnergyFigures?
     @State private var recalculated = 0
     @State private var targetsSetFromData = 0
+    @State private var recalculation: TargetRecalculation?
+    @State private var targetNotice: String?
+    @State private var noticeCount = 0
+    @FocusState private var focus: SettingsFocus?
 
     @State private var plan = ReminderPlan.load()
     @State private var permission: ReminderScheduler.Permission = .undecided
@@ -69,12 +73,16 @@ private struct SettingsForm: View {
             aboutSection
         }
         .scrollContentBackground(.hidden)
-        .scrollDismissesKeyboard(.interactively)
+        // Dragging the form dismisses the number pad at once; it has no return key of its own.
+        .scrollDismissesKeyboard(.immediately)
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) {
                 Spacer()
-                Button("Done") { UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) }
+                Button("Done") { focus = nil }
             }
+        }
+        .sheet(item: $recalculation) { pending in
+            RecalculationPreview(recalculation: pending) { applyRecalculation(pending) }
         }
         .onChange(of: activity) { TargetPreferences.activity = activity }
         .onChange(of: goal) { TargetPreferences.goal = goal }
@@ -90,8 +98,9 @@ private struct SettingsForm: View {
             permission = await ReminderScheduler.permission()
             exportURL = try? ExportBuilder.writeFile(from: context)
         }
-        .task(id: weights.count) { estimate = context.maintenanceEstimate() }
+        .task(id: weights.count) { figures = context.maintenanceEstimate().map(EnergyFigures.init) }
         .sensoryFeedback(.success, trigger: recalculated)
+        .sensoryFeedback(.warning, trigger: noticeCount)
         .sensoryFeedback(.success, trigger: targetsSetFromData)
         .sensoryFeedback(.warning, trigger: deleted)
     }
@@ -102,15 +111,18 @@ private struct SettingsForm: View {
         Section("You") {
             LabeledContent("Name") {
                 TextField("Optional", text: $profile.name)
+                    .focused($focus, equals: .name)
                     .multilineTextAlignment(.trailing)
                     .textContentType(.givenName)
             }
             LabeledContent("Height") {
                 numberField(value: $profile.heightCm, unit: "cm", fractionDigits: 0...1)
+                    .focused($focus, equals: .height)
             }
             LabeledContent("Birth year") {
                 TextField("Not set", value: $profile.birthYear, format: .number.grouping(.never))
                     .keyboardType(.numberPad)
+                    .focused($focus, equals: .birthYear)
                     .multilineTextAlignment(.trailing)
             }
             Picker("Sex", selection: $profile.sexRaw) {
@@ -137,36 +149,34 @@ private struct SettingsForm: View {
             .listRowBackground(Color.surface)
 
             Section {
-                targetRow("Calories", value: $profile.kcalTarget, unit: "kcal")
-                targetRow("Protein", value: $profile.proteinTarget, unit: "g")
-                targetRow("Carbs", value: $profile.carbsTarget, unit: "g")
-                targetRow("Fat", value: $profile.fatTarget, unit: "g")
-                targetRow("Fibre", value: $profile.fibreTarget, unit: "g")
-                LabeledContent("Water") {
-                    HStack(spacing: Space.xxs) {
-                        TextField("0", value: $profile.waterTargetMl, format: .number.precision(.fractionLength(0)))
-                            .keyboardType(.numberPad)
-                            .multilineTextAlignment(.trailing)
-                        Text("ml").foregroundStyle(.secondary)
-                    }
-                }
+                targetField(.kcal, value: $profile.kcalTarget)
+                targetField(.protein, value: $profile.proteinTarget)
+                targetField(.carbs, value: $profile.carbsTarget)
+                targetField(.fat, value: $profile.fatTarget)
+                targetField(.fibre, value: $profile.fibreTarget)
+                targetField(.water, value: waterTarget, idleText: { Format.water(ml: Int($0.rounded())) })
                 Stepper(value: $profile.weeklyWorkoutTarget, in: 0...7) {
                     LabeledContent("Sessions per week", value: "\(profile.weeklyWorkoutTarget)")
                 }
                 Picker("Everyday activity", selection: $activity) {
-                    ForEach(ActivityLevel.allCases) { Text($0.title).tag($0) }
+                    ForEach(ActivityLevel.allCases) { Text($0.pickerTitle).tag($0) }
                 }
+                .pickerStyle(.menu)
                 Picker("Goal", selection: $goal) {
                     ForEach(TrainingGoal.allCases) { Text($0.title).tag($0) }
                 }
-                Button("Recalculate from my details", systemImage: "arrow.triangle.2.circlepath", action: recalculate)
+                Button("Recalculate from my details", systemImage: "arrow.triangle.2.circlepath", action: previewRecalculation)
                     .disabled(!inputs.canCalculate)
             } header: {
                 Text("Targets")
             } footer: {
-                Text(inputs.canCalculate
-                     ? "Recalculating uses your height, latest weight, activity, sessions and goal. Fibre and water stay as they are."
-                     : "To recalculate, add your height above and record at least one weigh-in.")
+                if let targetNotice {
+                    Text(targetNotice).foregroundStyle(Color.over)
+                } else {
+                    Text(inputs.canCalculate
+                         ? "Recalculating shows what would change first, using your height, latest weight, activity, sessions and goal. Fibre and water stay as they are."
+                         : "To recalculate, add your height above and record at least one weigh-in.")
+                }
             }
             .listRowBackground(Color.surface)
         }
@@ -174,23 +184,28 @@ private struct SettingsForm: View {
 
     @ViewBuilder
     private var maintenanceRow: some View {
-        if let estimate {
-            let maintenance = TargetCalculator.roundKcal(estimate.maintenanceKcal)
-            let newTarget = TargetCalculator.kcal(forMaintenance: estimate.maintenanceKcal, goal: goal)
+        if let figures {
+            let newTarget = MaintenanceCopy.suggestedTarget(figures, goal: goal)
             VStack(alignment: .leading, spacing: Space.xs) {
-                Text("Your data suggests maintenance of about \(Format.kcal(maintenance)) kcal a day")
+                Text(MaintenanceCopy.headline(figures))
                     .font(.headline)
-                Text("Confidence: \(confidenceWord(estimate.confidence)). \(explanation(for: estimate))")
+                Text(MaintenanceCopy.explanation(figures, unit: profile.bodyWeightUnit))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .padding(.vertical, Space.xxs)
             .accessibilityElement(children: .combine)
-            Button("Set target to \(Format.kcal(newTarget)) kcal") {
-                setKcal(newTarget)
+            VStack(alignment: .leading, spacing: Space.xs) {
+                Button("Set target to \(Format.kcal(newTarget)) kcal") {
+                    setKcal(newTarget)
+                }
+                .disabled(abs(profile.kcalTarget - newTarget) < 1)
+                Text(MaintenanceCopy.targetNote(figures, goal: goal))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .disabled(abs(profile.kcalTarget - newTarget) < 1)
         } else {
             VStack(alignment: .leading, spacing: Space.xs) {
                 Text("Not enough data yet")
@@ -205,53 +220,46 @@ private struct SettingsForm: View {
         }
     }
 
-    private func confidenceWord(_ confidence: EnergyBalance.Confidence) -> String {
-        switch confidence {
-        case .low: "low"
-        case .fair: "fair"
-        case .good: "good"
-        }
-    }
-
-    private func explanation(for estimate: EnergyBalance.Estimate) -> String {
-        let rate = estimate.weeklyRateKg
-        let movement: String
-        if abs(rate) < 0.05 {
-            movement = "your weight trend stayed steady"
-        } else {
-            movement = "your weight trend \(rate > 0 ? "rose" : "fell") by about \(abs(rate).formatted(.number.precision(.fractionLength(1)))) kg a week"
-        }
-        return "You averaged \(Format.kcal(estimate.averageIntake)) kcal on \(estimate.loggedDays) well-logged days, and \(movement)."
-    }
-
     private func setKcal(_ kcal: Double) {
-        profile.kcalTarget = kcal
+        profile.kcalTarget = TargetLimits.clamp(kcal, for: .kcal)
         // Keep the macros adding up to the new energy target by letting carbs take the difference.
-        let carbs = (kcal - profile.proteinTarget * 4 - profile.fatTarget * 9) / 4
-        profile.carbsTarget = TargetCalculator.roundGrams(max(0, carbs))
+        let carbs = (profile.kcalTarget - profile.proteinTarget * 4 - profile.fatTarget * 9) / 4
+        profile.carbsTarget = TargetLimits.clamp(TargetCalculator.roundGrams(max(0, carbs)), for: .carbs)
         context.saveQuietly()
         targetsSetFromData += 1
     }
 
-    private func recalculate() {
-        let defaults = GuidanceStore.shared.defaults
-        let suggestion = TargetCalculator.suggest(inputs, defaults: defaults)
-        profile.kcalTarget = suggestion.kcal
-        profile.proteinTarget = suggestion.protein
-        profile.carbsTarget = suggestion.carbs
-        profile.fatTarget = suggestion.fat
+    /// Works out the new targets and shows them against the current ones. Nothing is saved until Apply.
+    private func previewRecalculation() {
+        focus = nil
+        let suggestion = TargetCalculator.suggest(inputs, defaults: GuidanceStore.shared.defaults)
+        recalculation = TargetRecalculation(current: profile.targets, suggestion: suggestion)
+    }
+
+    private func applyRecalculation(_ pending: TargetRecalculation) {
+        if let kcal = pending.value(for: .kcal) { profile.kcalTarget = kcal }
+        if let protein = pending.value(for: .protein) { profile.proteinTarget = protein }
+        if let carbs = pending.value(for: .carbs) { profile.carbsTarget = carbs }
+        if let fat = pending.value(for: .fat) { profile.fatTarget = fat }
         context.saveQuietly()
         recalculated += 1
     }
 
-    private func targetRow(_ title: String, value: Binding<Double>, unit: String) -> some View {
-        LabeledContent(title) {
-            HStack(spacing: Space.xxs) {
-                TextField("0", value: value, format: .number.precision(.fractionLength(0)))
-                    .keyboardType(.numberPad)
-                    .multilineTextAlignment(.trailing)
-                Text(unit).foregroundStyle(.secondary)
-            }
+    private var waterTarget: Binding<Double> {
+        Binding(get: { Double(profile.waterTargetMl) }, set: { profile.waterTargetMl = Int($0.rounded()) })
+    }
+
+    private func targetField(_ field: TargetLimits.Field, value: Binding<Double>,
+                             idleText: ((Double) -> String)? = nil) -> some View {
+        TargetField(field: field, value: value, focus: $focus, idleText: idleText, onNotice: showNotice)
+    }
+
+    private func showNotice(_ text: String) {
+        targetNotice = text
+        noticeCount += 1
+        Task {
+            try? await Task.sleep(for: .seconds(6))
+            if targetNotice == text { targetNotice = nil }
         }
     }
 

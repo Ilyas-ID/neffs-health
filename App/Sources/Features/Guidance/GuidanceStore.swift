@@ -47,6 +47,28 @@ nonisolated struct GuidanceInsight: Codable, Identifiable, Hashable, Sendable {
     var sourceURL: String
 }
 
+extension GuidanceInsight {
+    /// The note's text, with `{water}` replaced by the user's own water target so it never quotes a
+    /// figure that disagrees with Settings.
+    func text(waterTargetMl: Int) -> String {
+        body.replacingOccurrences(of: "{water}", with: Format.water(ml: waterTargetMl))
+    }
+}
+
+/// Carries "open the library at this note" from the Today insight card to the library sheet. The
+/// router's `.guidance` sheet has no payload and belongs to the lead, so the card leaves the note's id
+/// here and the library takes it when it appears.
+enum GuidanceFocus {
+    private static var pending: String?
+
+    static func request(_ id: String) { pending = id }
+
+    static func take() -> String? {
+        defer { pending = nil }
+        return pending
+    }
+}
+
 nonisolated struct GuidanceProtocol: Codable, Identifiable, Hashable, Sendable {
     var id: String
     var title: String
