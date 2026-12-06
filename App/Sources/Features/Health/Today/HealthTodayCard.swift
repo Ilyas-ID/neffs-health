@@ -55,7 +55,8 @@ nonisolated enum ManualSleep {
     /// "7 h 30 min", as everywhere else sleep is shown.
     static func label(_ hours: Double) -> String { Format.sleep(hours: hours) }
 
-    /// The entry shows only for today, and only when Apple Health has no sleep for last night.
+    /// The entry shows only for today, and only when Apple Health has no sleep at all, matching Progress,
+    /// which shows manual sleep only for people whose Apple Health holds none.
     static func isOffered(isToday: Bool, appleHealthHasSleep: Bool) -> Bool { isToday && !appleHealthHasSleep }
 }
 
@@ -199,7 +200,8 @@ struct HealthTodayCard: View {
     private var sleep: Double? { isToday ? appleHealth.lastNight?.asleepHours : nil }
     private var manualSleep: Double? { records.first?.sleepHours }
     private var offersManualSleep: Bool {
-        ManualSleep.isOffered(isToday: isToday, appleHealthHasSleep: appleHealth.lastNight != nil)
+        ManualSleep.isOffered(isToday: isToday,
+                              appleHealthHasSleep: appleHealth.lastNight != nil || !(appleHealth.daily[.sleep] ?? []).isEmpty)
     }
 
     private var hasFacts: Bool {

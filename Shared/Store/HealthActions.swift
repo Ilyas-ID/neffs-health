@@ -105,12 +105,6 @@ extension ModelContext {
         return HealthMetrics.bloodPressureAverage(readings.map { ($0.takenAt, $0.systolic, $0.diastolic) }, endingAt: day)
     }
 
-    /// When food was last logged at or before `time`, to suggest whether a glucose reading is after a meal.
-    func lastFoodLogged(before time: Date) -> Date? {
-        let logs = foodLogs(from: time.addingDays(-1), through: time)
-        return logs.map(\.loggedAt).filter { $0 <= time }.max()
-    }
-
     /// Whether the day has anything for the Health card on Today to show besides the energy prompt.
     func hasHealthEntries(on day: Date) -> Bool {
         if dayRecord(on: day)?.energy != nil { return true }
