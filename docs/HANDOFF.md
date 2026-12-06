@@ -27,7 +27,7 @@ Read this with `AGENTS.md` (how every change is made), `docs/phase2-health.md` (
 - "Save to Apple Health" in Settings > Health turns saving off and on. Turning it back on saves the last 30 days again. "Delete what Neffs Health saved to Apple Health" turns saving off first, so the next sync cannot put records back, even if the delete partly fails.
 - Nothing is saved to Apple Health from a database that ever held demo data (`demoDataApplied` or `demoHealthApplied` in the shared defaults), or while the app runs under tests or with a demo launch argument. The gate order is in `AppleHealthSyncPlan`.
 - Manual sleep is offered on Today only when Apple Health holds no sleep at all, matching Progress.
-- Today moves on to the new date at midnight, or when the app next becomes active after it, if it was showing today. A day the user chose stays, so yesterday can still be back-filled after midnight; a new health entry there opens on the current clock time on that day, as in build 2.
+- Today moves on to the new date at midnight, or when the app next becomes active after it, if it was showing today. A day the user chose stays, so yesterday can still be back-filled after midnight; a new health entry there opens on the current clock time on that day, as in build 2. Today redraws on every date change, so a kept day stops being called "Tomorrow". After a change of time zone a chosen day keeps the old zone's midnight (the app-wide time-zone limit below).
 - The 7-day blood pressure average is computed from readings merged from this app and Apple Health, and the card states the "4 of the last 7 days" rule once.
 
 ## Known limits

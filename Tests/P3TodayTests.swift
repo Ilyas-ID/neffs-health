@@ -19,13 +19,17 @@ import Testing
         #expect(AppRouter.dayToShow(showing: third, lastSeenDay: fifth, now: at(6, 8)) == third)
         // Yesterday chosen after midnight to back-fill stays: the date the app saw is already the 6th.
         #expect(AppRouter.dayToShow(showing: fifth, lastSeenDay: sixth, now: at(6, 1)) == fifth)
-        // The router itself.
+        // The router itself, including the date Today redraws on.
         let router = AppRouter()
+        #expect(router.today == Date.now.dayStart)
         router.dateMayHaveChanged(now: .now.addingDays(1))
-        #expect(router.day == Date.now.addingDays(1).dayStart)
+        #expect(router.day == Date.now.addingDays(1).dayStart && router.today == Date.now.addingDays(1).dayStart)
+        router.day = Date.now.addingDays(2).dayStart          // a day the user chose ("Tomorrow")
+        router.dateMayHaveChanged(now: .now.addingDays(2))
+        #expect(router.day == Date.now.addingDays(2).dayStart && router.today == Date.now.addingDays(2).dayStart)
         router.day = Date.now.dayStart
-        router.dateMayHaveChanged(now: .now.addingDays(1))
-        #expect(router.day == Date.now.dayStart)
+        router.dateMayHaveChanged(now: .now.addingDays(3))
+        #expect(router.day == Date.now.dayStart && router.today == Date.now.addingDays(3).dayStart)
     }
 
     @Test func manualSleepOffersHalfHourStepsFromFourToEleven() {

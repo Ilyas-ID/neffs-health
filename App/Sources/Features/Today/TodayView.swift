@@ -22,6 +22,8 @@ struct TodayView: View {
     var body: some View {
         NavigationStack {
             TodayDayContent(day: router.day, layout: layout)
+                // Rebuilt when the date changes, so a page kept on the same day stops calling it "Tomorrow".
+                .id(router.today)
                 .environment(toasts)
                 .screenBackground()
                 .overlay(alignment: .bottom) {
@@ -56,7 +58,7 @@ struct TodayView: View {
                             }
                         }
                     }
-                    ToolbarItem(placement: .topBarTrailing) { TodayAddMenu(day: router.day, toasts: toasts) }
+                    ToolbarItem(placement: .topBarTrailing) { TodayAddMenu(day: router.day, toasts: toasts).id(router.today) }
                     // Gives Add its own glass capsule, apart from the profile button.
                     ToolbarSpacer(.fixed, placement: .topBarTrailing)
                     ToolbarItem(placement: .topBarTrailing) {
