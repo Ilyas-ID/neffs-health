@@ -26,6 +26,22 @@ extension OpenMealCaptureIntent {
     }
 }
 
+// The glucose control opens the entry sheet through the same URL handler. With the log switched off the
+// link opens the Health view instead, so the control never shows a section the user has not enabled.
+extension OpenGlucoseLogIntent {
+    @MainActor
+    func perform() async throws -> some IntentResult {
+        guard await UIApplication.shared.open(URL(string: "neffs://glucose")!) else {
+            throw GlucoseUnavailable()
+        }
+        return .result()
+    }
+
+    private struct GlucoseUnavailable: LocalizedError {
+        var errorDescription: String? { "The blood glucose log could not be opened." }
+    }
+}
+
 struct HealthShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(
@@ -51,6 +67,12 @@ struct HealthShortcuts: AppShortcutsProvider {
             phrases: ["Snap a meal with \(.applicationName)", "Take a meal photo in \(.applicationName)"],
             shortTitle: "Snap a meal",
             systemImageName: "camera"
+        )
+        AppShortcut(
+            intent: LogBloodGlucoseIntent(),
+            phrases: ["Log blood glucose in \(.applicationName)", "Log my glucose in \(.applicationName)"],
+            shortTitle: "Log blood glucose",
+            systemImageName: "drop.fill"
         )
     }
 }

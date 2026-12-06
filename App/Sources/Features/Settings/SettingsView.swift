@@ -34,6 +34,7 @@ private struct SettingsForm: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var scenePhase
     @Environment(AppRouter.self) private var router
+    @Environment(AppleHealthModel.self) private var appleHealth
 
     @Bindable var profile: Profile
     @Query(sort: \WeightEntry.day, order: .reverse) private var weights: [WeightEntry]
@@ -54,6 +55,7 @@ private struct SettingsForm: View {
     @State private var confirmingDelete = false
     @State private var confirmingDeleteAgain = false
     @State private var deleted = 0
+    @State private var appleHealthDeleteFailed = false
 
     private var latestKg: Double? { weights.first?.kg }
 
@@ -67,6 +69,7 @@ private struct SettingsForm: View {
         Form {
             youSection
             targetsSection
+            healthSection
             appearanceSection
             estimationSection
             remindersSection
@@ -94,7 +97,11 @@ private struct SettingsForm: View {
         .onChange(of: scenePhase) {
             if scenePhase == .active { Task { permission = await ReminderScheduler.permission() } }
         }
-        .onDisappear { context.saveQuietly() }
+        .onDisappear {
+            context.saveQuietly()
+            // The export is a full plain-text copy of the user's records, so it does not outlive this screen.
+            ExportBuilder.removeExportFiles()
+        }
         .task {
             // Older builds let every training day be unticked, which silently stopped that reminder.
             if plan.trainingWeekdays.isEmpty {
@@ -313,6 +320,17 @@ private struct SettingsForm: View {
         TargetField(field: field, value: value, focus: $focus, idleParts: idleParts)
     }
 
+    // MARK: - Health
+
+    private var healthSection: some View {
+        Section {
+            NavigationLink("Health") { HealthSettingsView() }
+        } footer: {
+            Text("Apple Health, blood pressure and the optional blood glucose log.")
+        }
+        .listRowBackground(Color.surface)
+    }
+
     // MARK: - Appearance
 
     private var appearanceSection: some View {
@@ -441,7 +459,7 @@ private struct SettingsForm: View {
                 Button("Continue", role: .destructive) { confirmingDeleteAgain = true }
                 Button("Cancel", role: .cancel) {}
             } message: {
-                Text("This removes your meals, weight, workouts, targets and saved AI keys from this iPhone. The foods, meals and exercises that come with the app are kept.")
+                Text(deleteMessage)
             }
             #if DEBUG
             Button("Load demo data", systemImage: "wand.and.stars") {
@@ -453,7 +471,7 @@ private struct SettingsForm: View {
         } header: {
             Text("Your data")
         } footer: {
-            Text("The export is one JSON file with your profile, weigh-ins, meals, workouts and custom foods. Everything is stored on this iPhone.")
+            Text("The export is one JSON file with your profile, weigh-ins, meals, workouts, custom foods and the health readings you logged here. Data from Apple Health is not copied: the Health app has its own export. Everything is stored on this iPhone.")
         }
         .listRowBackground(Color.surface)
         .alert("Your AI key could not be removed", isPresented: $keyRemovalFailed) {
@@ -461,21 +479,57 @@ private struct SettingsForm: View {
         } message: {
             Text("Your other data is deleted. Remove the key in AI features.")
         }
+        .alert("Couldn\u{2019}t delete from Apple Health", isPresented: $appleHealthDeleteFailed) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Nothing was deleted from Neffs Health either. You can try again, choose \u{201C}Delete from Neffs Health only\u{201D}, or remove the data in the Health app: Browse, pick a category, then Show All Data and Edit.")
+        }
         .alert("This cannot be undone", isPresented: $confirmingDeleteAgain) {
-            Button("Delete everything", role: .destructive, action: deleteEverything)
+            Button(appleHealth.hasRequestedAccess ? "Delete from Neffs Health only" : "Delete everything",
+                   role: .destructive) { deleteEverything(alsoFromAppleHealth: false) }
+            if appleHealth.hasRequestedAccess {
+                Button("Also delete what Neffs Health saved to Apple Health", role: .destructive) {
+                    deleteEverything(alsoFromAppleHealth: true)
+                }
+            }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Export a copy first if you might want it. You will go back to the welcome screen.")
+            Text(appleHealth.hasRequestedAccess
+                 ? "Export a copy first if you might want it. What Neffs Health saved to Apple Health stays there unless you choose to delete it too. You will go back to the welcome screen."
+                 : "Export a copy first if you might want it. You will go back to the welcome screen.")
         }
     }
 
-    private func deleteEverything() {
+    private var deleteMessage: String {
+        "This removes your meals, weight, workouts, health readings, targets and saved AI keys from this iPhone. The foods, meals and exercises that come with the app are kept."
+    }
+
+    /// Anything Neffs Health saved to Apple Health goes first, so that if it fails nothing has been
+    /// deleted and the user can try again; the local wipe never runs after a failure.
+    private func deleteEverything(alsoFromAppleHealth: Bool) {
+        Task {
+            if alsoFromAppleHealth {
+                do { try await appleHealth.deleteEverythingSaved() } catch {
+                    appleHealthDeleteFailed = true
+                    return
+                }
+            }
+            wipeLocalData()
+        }
+    }
+
+    private func wipeLocalData() {
         UserDataWiper.wipe(context)
         TargetPreferences.clear()
         ReminderPlan.clear()
         AppStore.defaults.removeObject(forKey: "insightDismissedOn")
+        HealthPreferences.removeAll()
+        ExportBuilder.removeExportFiles()
+        exportURL = nil
         let keysRemoved = AIDataCleaner.removeAll()
         Task { await ReminderScheduler.removeAll() }
+        appleHealth.reset()
+        appleHealth.forgetSavedRecords()
         deleted += 1
         if keysRemoved { dismiss() } else { keyRemovalFailed = true }
     }

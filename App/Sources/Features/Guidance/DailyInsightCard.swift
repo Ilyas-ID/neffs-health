@@ -11,6 +11,8 @@ struct DailyInsightCard: View {
 
     @AppStorage("insightDismissedOn", store: AppStore.defaults) private var dismissedOn: Double = 0
 
+    @AppStorage(HealthPreferences.Key.glucoseEnabled, store: AppStore.defaults) private var glucoseOn = false
+
     @Query private var recentLogs: [FoodLog]
     @Query private var recentWeights: [WeightEntry]
     @Query private var weekWorkouts: [Workout]
@@ -49,7 +51,7 @@ struct DailyInsightCard: View {
     private var targets: GuidanceTargets { (profiles.first ?? Profile()).guidanceTargets }
 
     private var insight: GuidanceInsight? {
-        InsightSelector.select(from: GuidanceStore.shared.insights, day: day, signals: signals)
+        InsightSelector.select(from: GuidanceStore.shared.insights, day: day, signals: signals, glucoseEnabled: glucoseOn)
     }
 
     private var isDismissed: Bool { dismissedOn == day.dayStart.timeIntervalSinceReferenceDate }

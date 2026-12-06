@@ -10,6 +10,7 @@ struct NeffsHealthWidgets: WidgetBundle {
         WaterWidget()
         GymDoneControl()
         MealCaptureControl()
+        GlucoseLogControl()
     }
 }
 
