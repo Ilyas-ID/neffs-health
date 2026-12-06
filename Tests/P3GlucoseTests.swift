@@ -25,9 +25,9 @@ struct P3GlucoseTests {
         #expect(GlucoseDraft.lastFoodTime(before: date(3, 7), among: logs) == nil)
     }
 
-    @Test("A snack logged after midnight from the evening's page counts at its real time")
+    @Test("A snack logged after midnight for the evening before counts at its real time")
     func lateSnackKeepsItsRealTime() {
-        // Logged at 00:20 on the 6th while Today still showed the 5th; a reading at 01:30 that night.
+        // Logged at 00:20 on the 6th for the 5th; a reading at 01:30 that night.
         let logs = [(day: date(5, 0), loggedAt: date(6, 0, 20))]
         #expect(GlucoseDraft.lastFoodTime(before: date(6, 1, 30), among: logs) == date(6, 0, 20))
         #expect(GlucoseDraft.suggestedContext(at: date(6, 1, 30), among: logs) == .afterMeal)
@@ -37,8 +37,8 @@ struct P3GlucoseTests {
 
     @Test("A snack after midnight never lands before an earlier reading on the day it was filed under")
     func nextNightsSnackStaysAfterAnEarlyReading() {
-        // Dinner on the 4th at 19:30, breakfast on the 5th at 08:00, and a snack at 00:40 on the 6th from a
-        // page still on the 5th. The 07:00 fasting reading from the 5th is typed in at 01:00 on the 6th.
+        // Dinner on the 4th at 19:30, breakfast on the 5th at 08:00, and a snack at 00:40 on the 6th logged for
+        // the 5th. The 07:00 fasting reading from the 5th is typed in at 01:00 on the 6th.
         let logs = [(day: date(4, 0), loggedAt: date(4, 19, 30)), (day: date(5, 0), loggedAt: date(5, 8)),
                     (day: date(5, 0), loggedAt: date(6, 0, 40))]
         #expect(GlucoseDraft.lastFoodTime(before: date(5, 7), among: logs) == date(4, 19, 30))
@@ -47,9 +47,9 @@ struct P3GlucoseTests {
         #expect(GlucoseDraft.suggestedContext(at: date(5, 3), among: logs) == .bedtime)
     }
 
-    @Test("Food typed in either side of midnight from the evening's page counts the same way")
+    @Test("Food logged for the evening either side of midnight counts the same way")
     func dinnerEitherSideOfMidnight() {
-        // A reading at 00:30 on the 6th: the 5th's page opens on now in the small hours.
+        // A reading at 00:30 on the 6th.
         let justBefore = [(day: date(5, 0), loggedAt: date(5, 23, 50))]
         let justAfter = [(day: date(5, 0), loggedAt: date(6, 0, 5))]
         #expect(GlucoseDraft.suggestedContext(at: date(6, 0, 30), among: justBefore) == .afterMeal)

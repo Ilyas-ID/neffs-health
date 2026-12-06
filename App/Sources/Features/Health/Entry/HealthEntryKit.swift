@@ -69,20 +69,10 @@ nonisolated enum HealthInput {
         String(text.filter { $0.isASCII && $0.isNumber }.prefix(max))
     }
 
-    /// How long after midnight a page left on the evening before still counts as the night going on.
-    static let smallHours: TimeInterval = 6 * 3_600
-
-    /// The time a new entry opens on: now for today, the current clock time on a past day. Never in the
-    /// future. In the small hours, the day before opens on now too: an entry typed in then from a page
-    /// left on the evening before was most likely just taken, so it is filed at its real moment, under
-    /// today. A back-fill for that evening only needs its time changed.
+    /// The time a new entry opens on: now for today, the current clock time on a past day. Never in the future.
     static func defaultTime(for day: Date, now: Date = .now, calendar: Calendar = .current) -> Date {
         let dayStart = calendar.startOfDay(for: day)
-        let today = calendar.startOfDay(for: now)
-        guard dayStart < today else { return now }
-        if calendar.date(byAdding: .day, value: 1, to: dayStart) == today, now < today.addingTimeInterval(smallHours) {
-            return now
-        }
+        guard dayStart < calendar.startOfDay(for: now) else { return now }
         let clock = calendar.dateComponents([.hour, .minute], from: now)
         let combined = calendar.date(bySettingHour: clock.hour ?? 0, minute: clock.minute ?? 0, second: 0, of: dayStart)
         return min(combined ?? dayStart, now)

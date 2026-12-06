@@ -42,19 +42,12 @@ import Testing
         #expect(HealthInput.defaultTime(for: now.addingDays(2), now: now) == now)
     }
 
-    @Test func theSmallHoursOnTheDayBeforeOpenOnNow() {
-        // From a page left on the 5th, at 00:30 on the 6th: the reading was most likely just taken.
+    @Test func yesterdayInTheSmallHoursIsABackfillOnThatDay() {
+        // At 00:30 on the 6th, yesterday's page is one the user went back to: the entry opens on the 5th, and
+        // changing only the time (to 23:00, say) keeps it there.
         let now = calendar.date(from: DateComponents(year: 2026, month: 12, day: 6, hour: 0, minute: 30, second: 15))!
-        let yesterday = now.dayStart.addingDays(-1)
-        #expect(HealthInput.defaultTime(for: yesterday, now: now) == now)
-        #expect(HealthInput.defaultTime(for: yesterday, now: now).dayStart == now.dayStart)
-        // Later in the morning the day before is a back-fill at the current clock time.
-        let morning = calendar.date(from: DateComponents(year: 2026, month: 12, day: 6, hour: 9, minute: 10))!
-        let backfill = calendar.dateComponents([.day, .hour, .minute], from: HealthInput.defaultTime(for: yesterday, now: morning))
-        #expect((backfill.day, backfill.hour, backfill.minute) == (5, 9, 10))
-        // Two days back is always a back-fill.
-        let older = calendar.dateComponents([.day, .hour, .minute], from: HealthInput.defaultTime(for: now.dayStart.addingDays(-2), now: now))
-        #expect((older.day, older.hour, older.minute) == (4, 0, 30))
+        let opened = calendar.dateComponents([.day, .hour, .minute], from: HealthInput.defaultTime(for: now.dayStart.addingDays(-1), now: now))
+        #expect((opened.day, opened.hour, opened.minute) == (5, 0, 30))
     }
 
     // MARK: Glucose

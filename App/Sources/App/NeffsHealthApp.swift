@@ -35,7 +35,11 @@ struct NeffsHealthApp: App {
                 .tint(.brand)
                 .onOpenURL { router.open($0) }
                 .onChange(of: scenePhase) { _, phase in
-                    if phase == .active { router.appBecameActive() }
+                    if phase == .active { router.dateMayHaveChanged() }
+                }
+                // Posted at midnight (and on waking after it) and when the clock or time zone changes.
+                .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
+                    router.dateMayHaveChanged()
                 }
                 .onReceive(NotificationCenter.default.publisher(for: ModelContext.didSave)) { _ in
                     // Keep widgets and Control Centre controls in step with every saved change.

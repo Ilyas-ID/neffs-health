@@ -77,8 +77,8 @@ final class AppRouter {
     var tab: AppTab = .today
     /// The day the Today tab is showing.
     var day: Date = Date.now.dayStart
-    /// The date the app was last active on, so Today moves on when the app opens on a new date.
-    private var activeDay = Date.now.dayStart
+    /// The date the app last saw, so Today can move on when the date changes.
+    private var seenDay = Date.now.dayStart
     var sheet: AppSheet?
     /// A workout session shown full screen while it is being logged.
     var activeWorkout: Workout?
@@ -114,15 +114,17 @@ final class AppRouter {
         #endif
     }
 
-    /// Called each time the app becomes active. On a new date Today shows today, so the morning after
-    /// the app was left open does not show yesterday. Nothing moves while the app stays open past midnight.
-    func appBecameActive(now: Date = .now) {
-        day = Self.dayToShow(showing: day, lastActiveDay: activeDay, now: now)
-        activeDay = now.dayStart
+    /// Called when the app becomes active and when the date changes while it is open. On a new date, a
+    /// Today tab still showing the old date moves on to today, so the morning after the app was left open
+    /// does not show yesterday; a day the user chose stays.
+    func dateMayHaveChanged(now: Date = .now) {
+        day = Self.dayToShow(showing: day, lastSeenDay: seenDay, now: now)
+        seenDay = now.dayStart
     }
 
-    static func dayToShow(showing day: Date, lastActiveDay: Date, now: Date) -> Date {
-        now.dayStart == lastActiveDay ? day : now.dayStart
+    static func dayToShow(showing day: Date, lastSeenDay: Date, now: Date) -> Date {
+        let today = now.dayStart
+        return today != lastSeenDay && day == lastSeenDay ? today : day
     }
 
     func present(_ sheet: AppSheet) {

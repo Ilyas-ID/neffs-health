@@ -72,11 +72,14 @@ nonisolated struct GlucoseDraft: Equatable {
         Date(timeIntervalSinceReferenceDate: (date.timeIntervalSinceReferenceDate / 60).rounded(.down) * 60)
     }
 
-    /// When a meal counts as eaten, to the minute. A meal logged during its day, or within the small hours
-    /// after it (a snack after midnight from a page left on the evening before), keeps its real moment; one
-    /// typed in later for an earlier day counts at its clock time on that day. Depends on the log alone.
+    /// How long after its day ends a meal logged for that day still counts as eaten when it was logged.
+    static let lateSnackWindow: TimeInterval = 6 * 3_600
+
+    /// When a meal counts as eaten, to the minute. A meal logged during its day, or within six hours after
+    /// it (a snack after midnight logged for the evening before), keeps its real moment; one typed in later
+    /// for an earlier day counts at its clock time on that day. Depends on the log alone.
     @MainActor static func mealMoment(day: Date, loggedAt: Date) -> Date {
-        let lateEnd = day.addingDays(1).addingTimeInterval(HealthInput.smallHours)
+        let lateEnd = day.addingDays(1).addingTimeInterval(lateSnackWindow)
         return minute(loggedAt >= day && loggedAt < lateEnd ? loggedAt : TodayEvent.clockTime(loggedAt, on: day))
     }
 
