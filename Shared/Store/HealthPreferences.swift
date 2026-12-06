@@ -16,6 +16,7 @@ enum HealthPreferences {
         static let appleHealthGlucoseRequestedAt = "health.appleHealth.glucoseRequestedAt"
         /// Stored the inverted way round so a missing value, and "Delete all my data", mean saving is on.
         static let appleHealthSavingOff = "health.appleHealth.savingOff"
+        static let appleHealthHomeTimeZone = "health.appleHealth.homeTimeZone"
     }
 
     private static var defaults: UserDefaults { AppStore.defaults }
@@ -73,6 +74,17 @@ enum HealthPreferences {
     static var savesToAppleHealth: Bool {
         get { !defaults.bool(forKey: Key.appleHealthSavingOff) }
         set { defaults.set(!newValue, forKey: Key.appleHealthSavingOff) }
+    }
+
+    /// The zone whose clock decides how long a saved day is and when a weigh-in is dated in Apple Health.
+    /// Fixed to the phone's zone the first time it is asked for and kept after that, so a trip abroad never
+    /// changes what was already saved. "Delete all my data" clears it, and the next sync fixes it again.
+    static func appleHealthHomeTimeZone(current: TimeZone = .current,
+                                        in defaults: UserDefaults = AppStore.defaults) -> TimeZone {
+        if let identifier = defaults.string(forKey: Key.appleHealthHomeTimeZone),
+           let zone = TimeZone(identifier: identifier) { return zone }
+        defaults.set(current.identifier, forKey: Key.appleHealthHomeTimeZone)
+        return current
     }
 
     /// Removes every Health setting, for "Delete all my data".

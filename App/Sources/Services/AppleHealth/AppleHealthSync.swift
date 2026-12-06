@@ -114,6 +114,10 @@ final class AppleHealthSync {
 
         let now = Date.now
         let calendar = Calendar.current
+        // Day lengths and weigh-in times come from the home zone, fixed the first time this runs, so syncing
+        // abroad and then at home builds the same records and rewrites nothing. The window is the phone's.
+        var home = Calendar.current
+        home.timeZone = HealthPreferences.appleHealthHomeTimeZone()
         let windowStart = AppleHealthSyncPlan.windowStart(now: now, calendar: calendar)
         // Entries logged in a zone east of this one carry a midnight a few hours before the local one, so
         // the fetch reaches back far enough to find every entry whose date is inside the window. The plan
@@ -148,27 +152,27 @@ final class AppleHealthSync {
         }
         gather([.weight]) {
             let entries = try context.fetch(FetchDescriptor<WeightEntry>(predicate: #Predicate { $0.day >= fetchStart }))
-            return AppleHealthRecords.weights(entries.map { .init(day: $0.day, kg: $0.kg, loggedAt: $0.loggedAt) }, calendar: calendar)
+            return AppleHealthRecords.weights(entries.map { .init(day: $0.day, kg: $0.kg, loggedAt: $0.loggedAt) }, calendar: home)
         }
         gather([.water]) {
             let records = try context.fetch(FetchDescriptor<DayRecord>(predicate: #Predicate { $0.day >= fetchStart }))
-            return AppleHealthRecords.water(records.map { .init(day: $0.day, millilitres: $0.waterMl) }, now: now, calendar: calendar)
+            return AppleHealthRecords.water(records.map { .init(day: $0.day, millilitres: $0.waterMl) }, now: now, calendar: home)
         }
         gather(AppleHealthRecordKind.diet) {
             let logs = try context.fetch(FetchDescriptor<FoodLog>(predicate: #Predicate { $0.day >= fetchStart }))
-            return AppleHealthRecords.diet(logs.map { .init(day: $0.day, nutrition: $0.nutrition) }, now: now, calendar: calendar)
+            return AppleHealthRecords.diet(logs.map { .init(day: $0.day, nutrition: $0.nutrition) }, now: now, calendar: home)
         }
         gather([.glucose]) {
             let readings = try context.fetch(FetchDescriptor<GlucoseReading>(predicate: #Predicate { $0.day >= fetchStart }))
             return AppleHealthRecords.glucose(readings.map {
                 .init(id: $0.id, day: $0.day, takenAt: $0.takenAt, mmolPerL: $0.mmolPerL, context: $0.context)
-            }, calendar: calendar)
+            }, calendar: home)
         }
         gather([.insulin]) {
             let doses = try context.fetch(FetchDescriptor<InsulinDose>(predicate: #Predicate { $0.day >= fetchStart }))
             return AppleHealthRecords.insulin(doses.map {
                 .init(id: $0.id, day: $0.day, takenAt: $0.takenAt, units: $0.units, kind: $0.kind)
-            }, calendar: calendar)
+            }, calendar: home)
         }
         gather([.waist]) {
             let waist = BodyMeasurementKind.waist.rawValue
@@ -176,13 +180,13 @@ final class AppleHealthSync {
                 predicate: #Predicate { $0.day >= fetchStart && $0.kindRaw == waist }))
             return AppleHealthRecords.waist(measurements.map {
                 .init(id: $0.id, day: $0.day, takenAt: $0.takenAt, centimetres: $0.value)
-            }, calendar: calendar)
+            }, calendar: home)
         }
         gather([.bloodPressure]) {
             let readings = try context.fetch(FetchDescriptor<BloodPressureReading>(predicate: #Predicate { $0.day >= fetchStart }))
             return AppleHealthRecords.bloodPressure(readings.map {
                 .init(id: $0.id, day: $0.day, takenAt: $0.takenAt, systolic: $0.systolic, diastolic: $0.diastolic)
-            }, calendar: calendar)
+            }, calendar: home)
         }
 
         let plan = AppleHealthSyncPlan(desired: desired, ledger: ledger.ledger, kinds: kinds, windowStart: windowStart)

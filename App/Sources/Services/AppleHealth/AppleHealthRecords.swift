@@ -185,26 +185,32 @@ nonisolated enum AppleHealthRecords {
     static func systolicIdentifier(_ correlation: String) -> String { "\(correlation).sys" }
     static func diastolicIdentifier(_ correlation: String) -> String { "\(correlation).dia" }
 
+    /// Where a stored day ends. `home` is the home calendar (`HealthPreferences.appleHealthHomeTimeZone`),
+    /// never the phone's current one, so a trip abroad doesn't change what was already saved. A day logged
+    /// at home ends at the next home midnight (23 or 25 hours on a clock-change day); a day logged in
+    /// another zone gets 24 hours, as the stored midnight doesn't say which zone's clock changes applied.
+    static func dayEnd(of day: Date, home: Calendar) -> Date {
+        if home.startOfDay(for: day) == day, let next = home.date(byAdding: .day, value: 1, to: day) { return next }
+        return day.addingTimeInterval(86_400)
+    }
+
     /// A daily total covers the whole day for past days. Today's runs to the moment of syncing (at least
     /// a second after midnight, as Apple Health needs the end after the start), and a later sync replaces it.
+    /// `calendar` is the home calendar (see `dayEnd`).
     static func dailySpan(of day: Date, now: Date, calendar: Calendar) -> (start: Date, end: Date, isOpen: Bool) {
         let start = day
-        let next = calendar.date(byAdding: .day, value: 1, to: start) ?? start.addingTimeInterval(86_400)
+        let next = dayEnd(of: day, home: calendar)
         if now >= next { return (start, next, false) }
         return (start, max(now, start.addingTimeInterval(1)), true)
     }
 
     /// When a weight is dated in Apple Health: the moment it was logged when that was on its day,
-    /// otherwise noon of the day, for a weight logged later for an earlier day.
+    /// otherwise noon of the day, for a weight logged later for an earlier day. `calendar` is the home
+    /// calendar (see `dayEnd`): noon is home noon for a day logged at home, and 12 hours in otherwise.
     static func weightDate(day: Date, loggedAt: Date, calendar: Calendar) -> Date {
-        if calendar.startOfDay(for: day) == day {
-            // Logged in this zone: the plain calendar rules.
-            if calendar.isDate(loggedAt, inSameDayAs: day) { return loggedAt }
-            return calendar.date(bySettingHour: 12, minute: 0, second: 0, of: day) ?? day
-        }
-        // Logged in another zone: judge by the stored day's own 24 hours, and use its own noon.
-        let next = calendar.date(byAdding: .day, value: 1, to: day) ?? day.addingTimeInterval(86_400)
-        if loggedAt >= day && loggedAt < next { return loggedAt }
+        if loggedAt >= day && loggedAt < dayEnd(of: day, home: calendar) { return loggedAt }
+        if calendar.startOfDay(for: day) == day,
+           let noon = calendar.date(bySettingHour: 12, minute: 0, second: 0, of: day) { return noon }
         return day.addingTimeInterval(middayOffset)
     }
 
