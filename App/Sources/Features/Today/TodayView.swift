@@ -117,9 +117,9 @@ private struct TodayAddMenu: View {
                     Button(weighIn.isEmpty ? "Log weight" : "Edit weight", systemImage: "scalemass") {
                         router.present(.weight(day: day))
                     }
-                    Button("Add 250 ml water", systemImage: "drop") { addWater() }
+                    Button("Add 250\u{00A0}ml water", systemImage: "drop") { addWater() }
                 }
-                Section("Health") { HealthAddItems(day: day) }
+                Section("Health") { HealthAddItems(day: day, includesBodyAndLabs: false) }
             }
         } label: {
             Label("Add", systemImage: "plus")
@@ -297,6 +297,12 @@ private struct TodayDayContent: View {
 
                         TodayTimelineRows(summary: summary, planned: pending, unit: unit, now: tick.date, health: healthItems)
                         if showsHealth { HealthTodayCard(day: day).screenPadding().padding(.top, Space.l) }
+                        if HealthTodayRules.showsTimelineSignpost(cardShown: showsHealth, hasGlucoseRows: healthItems.contains(where: \.isGlucose)) {
+                            Text(HealthSummary.glucoseSignpost)
+                                .font(.footnote).foregroundStyle(.inkSecondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .screenPadding().padding(.top, Space.s)
+                        }
                         if day.isToday { DailyInsightCard(day: day).screenPadding().padding(.vertical, Space.l) }
                     }
                     .listRowInsets(EdgeInsets())

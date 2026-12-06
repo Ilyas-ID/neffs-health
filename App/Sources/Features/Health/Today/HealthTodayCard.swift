@@ -35,12 +35,28 @@ nonisolated enum HealthTodayRules {
         return day.dayStart < now.dayStart && hasEntries
     }
 
+    /// One sign-post under the timeline when the Health card is hidden but glucose rows are showing. When the
+    /// card is shown it carries the sign-post itself, so there is never a second.
+    static func showsTimelineSignpost(cardShown: Bool, hasGlucoseRows: Bool) -> Bool { !cardShown && hasGlucoseRows }
+
     /// "3 readings · latest 5.4 mmol/L at 12:40". Nil when there are none.
     static func glucoseLine(count: Int, latest: Double?, at time: Date?) -> String? {
         guard count > 0, let latest, let time else { return nil }
         let readings = count == 1 ? "1 reading" : "\(count) readings"
         return "\(readings) \u{00B7} latest \(Format.glucose(latest)) at \(time.formatted(date: .omitted, time: .shortened))"
     }
+}
+
+/// Where the day's sleep comes from, and what the manual entry offers.
+nonisolated enum ManualSleep {
+    /// 4 to 11 hours in half-hour steps.
+    static let options: [Double] = stride(from: 4.0, through: 11.0, by: 0.5).map { $0 }
+
+    /// "7 h 30 min", as everywhere else sleep is shown.
+    static func label(_ hours: Double) -> String { Format.sleep(hours: hours) }
+
+    /// The entry shows only for today, and only when Apple Health has no sleep for last night.
+    static func isOffered(isToday: Bool, appleHealthHasSleep: Bool) -> Bool { isToday && !appleHealthHasSleep }
 }
 
 /// One compact card for the day's health: the energy check-in, the readings typed in on that day, and
@@ -50,6 +66,7 @@ struct HealthTodayCard: View {
     @Environment(\.modelContext) private var context
     @Environment(AppleHealthModel.self) private var appleHealth
     @Environment(\.dynamicTypeSize) private var typeSize
+    @ScaledMetric(relativeTo: .body) private var iconColumn = 24.0
 
     @AppStorage(HealthPreferences.Key.glucoseEnabled, store: AppStore.defaults) private var glucoseOn = false
 
@@ -180,30 +197,80 @@ struct HealthTodayCard: View {
 
     private var steps: Double? { isToday ? appleHealth.stepsToday : nil }
     private var sleep: Double? { isToday ? appleHealth.lastNight?.asleepHours : nil }
+    private var manualSleep: Double? { records.first?.sleepHours }
+    private var offersManualSleep: Bool {
+        ManualSleep.isOffered(isToday: isToday, appleHealthHasSleep: appleHealth.lastNight != nil)
+    }
 
-    private var hasFacts: Bool { glucoseLine != nil || pressureLine != nil || steps != nil || sleep != nil }
+    private var hasFacts: Bool {
+        glucoseLine != nil || pressureLine != nil || steps != nil || sleep != nil || offersManualSleep
+    }
 
     private var facts: some View {
         VStack(alignment: .leading, spacing: Space.s) {
-            if let glucoseLine { fact("drop.circle", "Glucose", glucoseLine) }
+            if let glucoseLine {
+                fact("chart.dots.scatter", "Glucose", glucoseLine)
+                Text(HealthSummary.glucoseSignpost)
+                    .font(.footnote).foregroundStyle(.inkSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             if let pressureLine { fact("heart.text.square", "Blood pressure", pressureLine) }
-            if steps != nil || sleep != nil {
+            if steps != nil || sleep != nil || offersManualSleep {
                 let layout = typeSize.isAccessibilitySize
                     ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.s))
                     : AnyLayout(HStackLayout(alignment: .top, spacing: Space.m))
                 layout {
                     if let steps { fact("figure.walk", "Steps so far", Format.steps(steps)).frame(maxWidth: .infinity, alignment: .leading) }
                     if let sleep { fact("bed.double", "Last night\u{2019}s sleep", Format.sleep(hours: sleep)).frame(maxWidth: .infinity, alignment: .leading) }
+                    else if offersManualSleep { sleepEntry.frame(maxWidth: .infinity, alignment: .leading) }
                 }
             }
         }
+    }
+
+    /// Last night's sleep typed in by hand, for when Apple Health has none. A menu of half-hour steps.
+    private var sleepEntry: some View {
+        Menu {
+            Picker("Hours slept", selection: Binding(get: { manualSleep ?? 0 }, set: { setSleep($0) })) {
+                ForEach(ManualSleep.options, id: \.self) { Text(ManualSleep.label($0)).tag($0) }
+            }
+            if manualSleep != nil {
+                Section { Button("Clear", systemImage: "xmark.circle", role: .destructive) { setSleep(nil) } }
+            }
+        } label: {
+            HStack(alignment: .top, spacing: Space.s) {
+                Image(systemName: "bed.double")
+                    .font(.body).foregroundStyle(.inkSecondary)
+                    .frame(width: iconColumn)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: Space.xxs) {
+                    Text("Last night\u{2019}s sleep").font(.footnote).foregroundStyle(.inkSecondary)
+                    if let manualSleep {
+                        Text(ManualSleep.label(manualSleep)).font(.metricCaption).foregroundStyle(.ink)
+                    } else {
+                        Text("Add hours").font(.subheadline.weight(.medium)).foregroundStyle(.brand)
+                    }
+                }
+                .multilineTextAlignment(.leading)
+            }
+            .frame(minHeight: 44, alignment: .topLeading)
+            .contentShape(.rect)
+        }
+        .accessibilityLabel("Sleep last night")
+        .accessibilityValue(manualSleep.map(ManualSleep.label) ?? "Not set")
+        .accessibilityHint("Choose the hours you slept")
+    }
+
+    private func setSleep(_ hours: Double?) {
+        context.setSleepHours(hours, on: day)
+        Haptics.tap()
     }
 
     private func fact(_ symbol: String, _ title: String, _ value: String) -> some View {
         HStack(alignment: .top, spacing: Space.s) {
             Image(systemName: symbol)
                 .font(.body).foregroundStyle(.inkSecondary)
-                .frame(width: 24)
+                .frame(width: iconColumn)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: Space.xxs) {
                 Text(title).font(.footnote).foregroundStyle(.inkSecondary)

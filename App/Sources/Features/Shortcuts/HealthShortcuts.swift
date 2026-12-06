@@ -72,7 +72,7 @@ struct HealthShortcuts: AppShortcutsProvider {
             intent: LogBloodGlucoseIntent(),
             phrases: ["Log blood glucose in \(.applicationName)", "Log my glucose in \(.applicationName)"],
             shortTitle: "Log blood glucose",
-            systemImageName: "drop.fill"
+            systemImageName: "chart.dots.scatter"
         )
     }
 }

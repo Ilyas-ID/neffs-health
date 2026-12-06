@@ -52,8 +52,8 @@ nonisolated struct InsulinDraft: Equatable {
         switch check(locale: locale) {
         case .empty, .valid: nil
         case .notANumber: "Enter the number of units you took."
-        case .outOfRange: "Enter between 0.5 and 100 units."
-        case .notAHalfStep: "Doses go up in steps of 0.5 units, for example 6 or 6.5."
+        case .outOfRange: "Enter between 0.5 and 100\(Format.unitSpace)units."
+        case .notAHalfStep: "Doses go up in steps of 0.5\(Format.unitSpace)units, for example 6 or 6.5."
         }
     }
 
@@ -124,7 +124,8 @@ private struct InsulinEditor: View {
             title: dose == nil ? "Log insulin" : "Edit insulin",
             canSave: draft.isValid(locale: locale),
             saveLabel: "Save insulin dose",
-            deletion: dose.map { existing in
+            // A deleted dose is gone from the store; nothing here may read its properties.
+            deletion: dose.flatMap { ($0.isDeleted || $0.modelContext == nil) ? nil : $0 }.map { existing in
                 .init(title: "Delete dose", question: "Delete this dose?",
                       message: "The \(Format.insulin(existing.units)) dose from \(existing.takenAt.formatted(date: .abbreviated, time: .shortened)) will be removed from your history.",
                       action: {
@@ -181,7 +182,25 @@ private struct InsulinEditor: View {
         }
         // Two long names do not fit a segmented control at accessibility sizes.
         if typeSize.isAccessibilitySize {
-            picker.pickerStyle(.menu)
+            // A small label over a leading-aligned menu, so it lines up with the name field and says what it is.
+            VStack(alignment: .leading, spacing: Space.xxs) {
+                Text("Type").font(.footnote).foregroundStyle(.inkSecondary)
+                Menu {
+                    picker.pickerStyle(.inline).labelsHidden()
+                } label: {
+                    HStack(spacing: Space.xs) {
+                        Text(draft.kind.title).foregroundStyle(.brand)
+                        Image(systemName: "chevron.up.chevron.down").font(.footnote).foregroundStyle(.brand)
+                            .accessibilityHidden(true)
+                        Spacer(minLength: 0)
+                    }
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .contentShape(.rect)
+                }
+                .accessibilityLabel("Type of insulin")
+                .accessibilityValue(draft.kind.title)
+            }
         } else {
             picker.pickerStyle(.segmented)
         }

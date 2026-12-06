@@ -30,6 +30,16 @@ enum TodayHealthItem: Identifiable {
         }
     }
 
+    /// A phrase with its spaces made non-breaking, so it wraps as one unit.
+    static func unbreakable(_ phrase: String) -> String {
+        phrase.replacingOccurrences(of: " ", with: "\u{00A0}")
+    }
+
+    var isGlucose: Bool {
+        if case .glucose = self { return true }
+        return false
+    }
+
     var title: String {
         switch self {
         case .glucose: "Glucose"
@@ -41,7 +51,7 @@ enum TodayHealthItem: Identifiable {
     /// The same symbols as the Add menu, so a row reads as the thing that was logged.
     var symbol: String {
         switch self {
-        case .glucose: "drop.circle"
+        case .glucose: "chart.dots.scatter"
         case .insulin: "syringe"
         case .bloodPressure: "heart.text.square"
         }

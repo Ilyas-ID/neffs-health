@@ -233,7 +233,8 @@ struct TodayTimelineRows: View {
             if let flag, let symbol = flag.symbol {
                 let lead = Text("\(detail) \u{00B7} ").foregroundStyle(Color.inkSecondary)
                 let arrow = Text(Image(systemName: symbol)).foregroundStyle(Color.over)
-                let words = Text(" \(flag.phrase.lowercased())").foregroundStyle(Color.over)
+                // Non-breaking spaces keep "above your range" together when the line wraps.
+                let words = Text(" \(TodayHealthItem.unbreakable(flag.phrase.lowercased()))").foregroundStyle(Color.over)
                 Text("\(lead)\(arrow)\(words)")
             } else {
                 Text(detail).foregroundStyle(.inkSecondary)
