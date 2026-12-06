@@ -14,6 +14,8 @@ enum HealthPreferences {
         static let todayCard = "health.todayCard"
         static let appleHealthRequestedAt = "health.appleHealth.requestedAt"
         static let appleHealthGlucoseRequestedAt = "health.appleHealth.glucoseRequestedAt"
+        /// Stored the inverted way round so a missing value, and "Delete all my data", mean saving is on.
+        static let appleHealthSavingOff = "health.appleHealth.savingOff"
     }
 
     private static var defaults: UserDefaults { AppStore.defaults }
@@ -64,6 +66,13 @@ enum HealthPreferences {
     static var appleHealthGlucoseRequestedAt: Date? {
         get { (defaults.object(forKey: Key.appleHealthGlucoseRequestedAt) as? Double).map(Date.init(timeIntervalSince1970:)) }
         set { defaults.set(newValue?.timeIntervalSince1970, forKey: Key.appleHealthGlucoseRequestedAt) }
+    }
+
+    /// Whether what the user logs is saved to Apple Health. Deleting what was saved switches it off, so
+    /// the next sync doesn't put the last 30 days straight back.
+    static var savesToAppleHealth: Bool {
+        get { !defaults.bool(forKey: Key.appleHealthSavingOff) }
+        set { defaults.set(!newValue, forKey: Key.appleHealthSavingOff) }
     }
 
     /// Removes every Health setting, for "Delete all my data".

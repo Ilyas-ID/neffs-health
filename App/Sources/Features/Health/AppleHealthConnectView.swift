@@ -11,6 +11,7 @@ struct AppleHealthConnectView: View {
     @AppStorage(HealthPreferences.Key.insulinEnabled, store: AppStore.defaults) private var insulinSwitch = false
     /// Read here rather than through the model so the screen follows the stored date as it changes.
     @AppStorage(HealthPreferences.Key.appleHealthRequestedAt, store: AppStore.defaults) private var requestedAtSeconds: Double?
+    @AppStorage(HealthPreferences.Key.appleHealthSavingOff, store: AppStore.defaults) private var savingOff = false
     @ScaledMetric(relativeTo: .body) private var iconColumn = 26.0
     @ScaledMetric(relativeTo: .largeTitle) private var badgeSize = 64.0
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -101,6 +102,12 @@ struct AppleHealthConnectView: View {
                 .font(.footnote)
                 .foregroundStyle(.inkSecondary)
                 .fixedSize(horizontal: false, vertical: true)
+            if savingOff {
+                Text("Saving is switched off. Turn on Save to Apple Health in Settings > Health to start again.")
+                    .font(.footnote.weight(.medium))
+                    .foregroundStyle(.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .card()
     }
@@ -262,6 +269,14 @@ private struct AppleHealthRoundTripSection: View {
                                 .foregroundStyle(.ink)
                                 .contentTransition(.numericText())
                                 .gridColumnAlignment(.trailing)
+                        }
+                        if let latest = count.latest, count.failure == nil {
+                            GridRow {
+                                Text("Newest: \(latest)")
+                                    .font(.caption)
+                                    .foregroundStyle(.inkSecondary)
+                                    .gridCellColumns(2)
+                            }
                         }
                         if let failure = count.failure {
                             GridRow {

@@ -282,6 +282,10 @@ private func glucose(_ value: Double, at takenAt: Date, id: UUID = UUID(), conte
         #expect(AppleHealthSyncGate.block(conditions) == .neverRequested)
 
         conditions = open
+        conditions.savingOn = false
+        #expect(AppleHealthSyncGate.block(conditions) == .savingOff)
+
+        conditions = open
         conditions.demoDataApplied = true
         #expect(AppleHealthSyncGate.block(conditions) == .demoStore)
 

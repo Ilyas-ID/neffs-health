@@ -55,12 +55,7 @@ struct GlucoseDetailRows: View {
                     .healthCardRow(.of(index, in: group.items.count))
             }
         }
-        Text(HealthSummary.glucoseSignpost)
-            .font(.footnote).foregroundStyle(.inkSecondary)
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(.horizontal, Space.xxs)
-            .padding(.top, Space.s)
-            .progressRow()
+        // The footer already says who to talk to, so the card's own sign-post line isn't repeated here.
         HealthFooter().progressRow()
     }
 

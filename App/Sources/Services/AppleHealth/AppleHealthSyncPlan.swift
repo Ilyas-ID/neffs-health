@@ -51,12 +51,13 @@ nonisolated struct AppleHealthSyncPlan: Equatable, Sendable {
 /// written while unit tests run, and nothing is written before the user asked to connect.
 nonisolated enum AppleHealthSyncGate {
     enum Block: Equatable, Sendable {
-        case unavailable, neverRequested, demoStore, launchArgument(String), underTests
+        case unavailable, neverRequested, savingOff, demoStore, launchArgument(String), underTests
 
         var explanation: String {
             switch self {
             case .unavailable: "Apple Health isn't available on this device."
             case .neverRequested: "Apple Health access hasn't been requested."
+            case .savingOff: "Saving to Apple Health is switched off."
             case .demoStore: "This database holds demo data."
             case .launchArgument(let name): "Launched with -\(name)."
             case .underTests: "Unit tests are running."
@@ -73,6 +74,8 @@ nonisolated enum AppleHealthSyncGate {
         /// The names of the `-demoData`, `-demoHealth` or `-uiTesting` launch arguments that are on.
         var launchArguments: [String]
         var underTests: Bool
+        /// The "Save to Apple Health" switch in Settings > Health.
+        var savingOn = true
     }
 
     static let blockingLaunchArguments = ["demoData", "demoHealth", "uiTesting"]
@@ -85,6 +88,7 @@ nonisolated enum AppleHealthSyncGate {
         if let argument = conditions.launchArguments.first { return .launchArgument(argument) }
         if conditions.demoDataApplied { return .demoStore }
         if !conditions.accessRequested { return .neverRequested }
+        if !conditions.savingOn { return .savingOff }
         return nil
     }
 
@@ -98,6 +102,7 @@ nonisolated enum AppleHealthSyncGate {
             accessRequested: HealthPreferences.appleHealthRequestedAt != nil,
             demoDataApplied: AppStore.defaults.bool(forKey: "demoDataApplied"),
             launchArguments: blockingLaunchArguments.filter { UserDefaults.standard.bool(forKey: $0) },
-            underTests: isUnderTests)
+            underTests: isUnderTests,
+            savingOn: HealthPreferences.savesToAppleHealth)
     }
 }

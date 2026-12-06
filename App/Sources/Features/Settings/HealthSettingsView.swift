@@ -8,6 +8,7 @@ struct HealthSettingsView: View {
     @AppStorage(HealthPreferences.Key.glucoseEnabled, store: AppStore.defaults) private var glucoseOn = false
     @AppStorage(HealthPreferences.Key.insulinEnabled, store: AppStore.defaults) private var insulinOn = false
     @AppStorage(HealthPreferences.Key.todayCard, store: AppStore.defaults) private var todayCard = true
+    @AppStorage(HealthPreferences.Key.appleHealthSavingOff, store: AppStore.defaults) private var savingOff = false
 
     @State private var lowText = ""
     @State private var highText = ""
@@ -29,8 +30,8 @@ struct HealthSettingsView: View {
 
         var message: String {
             switch self {
-            case .deleted: "What Neffs Health saved to Apple Health has been removed. Your data in Neffs Health is unchanged."
-            case .failed: "Some or all of it may still be there. You can remove it in the Health app: choose Browse, pick a category, then Show All Data and Edit."
+            case .deleted: "What Neffs Health saved to Apple Health has been removed and saving is off, so it won\u{2019}t be put back. Your data in Neffs Health is unchanged."
+            case .failed: "Some or all of it may still be there. You can remove it in the Health app: choose Browse, pick a category, then Show All Data and Edit. Saving to Apple Health is off."
             }
         }
     }
@@ -79,6 +80,11 @@ struct HealthSettingsView: View {
                 LabeledContent("Apple Health", value: appleHealthStatus)
             }
             if appleHealth.hasRequestedAccess {
+                Toggle("Save to Apple Health", isOn: Binding(get: { !savingOff }, set: { savingOff = !$0 }))
+                    .tint(.brand)
+                    .onChange(of: savingOff) { _, isOff in
+                        if !isOff { appleHealth.syncSoon() }
+                    }
                 Button(role: .destructive) {
                     confirmingAppleHealthDelete = true
                 } label: {
@@ -89,6 +95,8 @@ struct HealthSettingsView: View {
                 .confirmationDialog("Delete what Neffs Health saved to Apple Health?",
                                     isPresented: $confirmingAppleHealthDelete, titleVisibility: .visible) {
                     Button("Delete from Apple Health", role: .destructive) {
+                        // Off before deleting, so no sync can start between the delete and the switch.
+                        savingOff = true
                         Task {
                             do {
                                 try await appleHealth.deleteEverythingSaved()
@@ -100,13 +108,13 @@ struct HealthSettingsView: View {
                     }
                     Button("Cancel", role: .cancel) {}
                 } message: {
-                    Text("This removes only what Neffs Health saved. Anything from your watch, other apps or the Health app stays, and your data in Neffs Health is not changed.")
+                    Text("This removes only what Neffs Health saved, and turns saving off so it isn\u{2019}t put back. Anything from your watch, other apps or the Health app stays, and your data in Neffs Health is not changed.")
                 }
             }
         } header: {
             Text("Apple Health")
         } footer: {
-            Text("Read steps, sleep and heart measures, and save what you log here. Apple does not tell apps what you allowed, so Neffs Health only shows when it asked.")
+            Text("Read steps, sleep and heart measures, and save what you log here. Turning saving back on saves the last 30 days again. Apple does not tell apps what you allowed, so Neffs Health only shows when it asked.")
         }
         .listRowBackground(Color.surface)
     }

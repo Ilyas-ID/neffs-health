@@ -77,6 +77,7 @@ enum AppStore {
         return folder.appending(path: "NeffsHealth.store")
     }
 
-    /// Preferences shared between the app and its widgets.
-    static var defaults: UserDefaults { UserDefaults(suiteName: appGroupID) ?? .standard }
+    /// Preferences shared between the app and its widgets. One instance for the whole process, so
+    /// `@AppStorage(…, store: AppStore.defaults)` views see writes made through `HealthPreferences`.
+    static let defaults: UserDefaults = UserDefaults(suiteName: appGroupID) ?? .standard
 }

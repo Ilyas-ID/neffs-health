@@ -132,6 +132,8 @@ nonisolated struct AppleHealthWrite: Sendable {
 nonisolated struct AppleHealthSavedCount: Sendable, Identifiable {
     var title: String
     var count: Int?
+    /// The newest saved value as Apple Health reports it, so a round trip can see that an edit landed.
+    var latest: String?
     var failure: String?
     var id: String { title }
 }
@@ -155,10 +157,15 @@ nonisolated final class AppleHealthService: Sendable {
     }
 
     /// True when asking now would show Apple's sheet, because some type has never been answered.
+    ///
+    /// Blood pressure is left out of the check. It is part of every first request, so it can never be
+    /// "new", and iOS 26.5 drops it from Apple's sheet while still reporting it as never answered, which
+    /// would keep "Review access" lit for ever with no sheet behind it.
     func hasTypesToAsk(glucose: Bool, insulin: Bool) async throws -> Bool {
-        let status = try await store.statusForAuthorizationRequest(
-            toShare: AppleHealthTypes.share(glucose: glucose, insulin: insulin),
-            read: AppleHealthTypes.read(glucose: glucose, insulin: insulin))
+        let bloodPressure: Set<HKObjectType> = [AppleHealthTypes.systolic, AppleHealthTypes.diastolic]
+        let share = AppleHealthTypes.share(glucose: glucose, insulin: insulin).filter { !bloodPressure.contains($0) }
+        let read = AppleHealthTypes.read(glucose: glucose, insulin: insulin).subtracting(bloodPressure)
+        let status = try await store.statusForAuthorizationRequest(toShare: share, read: read)
         return status == .shouldRequest
     }
 
@@ -400,10 +407,13 @@ nonisolated final class AppleHealthService: Sendable {
 
     // MARK: Counts (debug round trips)
 
-    /// How many samples of this type this app saved. An app can always read its own samples.
-    func countOwn(_ type: HKQuantityType) async throws -> Int {
-        let descriptor = HKSampleQueryDescriptor(predicates: [.quantitySample(type: type, predicate: Self.fromThisApp)], sortDescriptors: [])
-        return try await descriptor.result(for: store).count
+    /// How many samples of this type this app saved, and the newest one's value. An app can always read
+    /// its own samples.
+    func countOwn(_ type: HKQuantityType) async throws -> (count: Int, latest: String?) {
+        let descriptor = HKSampleQueryDescriptor(predicates: [.quantitySample(type: type, predicate: Self.fromThisApp)],
+                                                 sortDescriptors: [SortDescriptor(\.endDate, order: .reverse)])
+        let samples = try await descriptor.result(for: store)
+        return (samples.count, samples.first.map { "\($0.quantity)" })
     }
 
     func countOwnBloodPressure() async throws -> Int {

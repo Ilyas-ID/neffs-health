@@ -265,7 +265,7 @@ final class AppleHealthModel {
                 try await service.deleteAllOwn(type)
             } catch where AppleHealthService.isAuthorisationError(error) {
                 // Saving was switched off, so deleting isn't allowed. It only matters if something is there.
-                let remaining = try? await service.countOwn(type)
+                let remaining = (try? await service.countOwn(type))?.count
                 if remaining != 0, !failed.contains(kind) { failed.append(kind) }
             } catch {
                 if !failed.contains(kind) { failed.append(kind) }
@@ -325,7 +325,8 @@ final class AppleHealthModel {
         var counts: [AppleHealthSavedCount] = []
         for (title, _, type) in AppleHealthTypes.everySaved {
             do {
-                counts.append(AppleHealthSavedCount(title: title, count: try await service.countOwn(type)))
+                let own = try await service.countOwn(type)
+                counts.append(AppleHealthSavedCount(title: title, count: own.count, latest: own.latest))
             } catch {
                 counts.append(AppleHealthSavedCount(title: title, failure: error.localizedDescription))
             }
