@@ -14,12 +14,12 @@ enum CaptureMode: String, Hashable {
 /// Sheets that can be opened from anywhere in the app. Features present these through the router
 /// instead of presenting each other's views directly.
 enum AppSheet: Identifiable {
-    /// Search and log food for a day and meal slot.
-    case logFood(day: Date, slot: MealSlot)
+    /// Search and log food for a day and meal slot, optionally starting from a search or one food.
+    case logFood(day: Date, slot: MealSlot, query: String = "", food: Food? = nil)
     /// View and edit something already logged.
     case editLog(FoodLog)
-    /// Estimate a meal from a photo or a description.
-    case capture(day: Date, slot: MealSlot, mode: CaptureMode)
+    /// Estimate a meal from a photo or a description. `text` starts a description already typed elsewhere.
+    case capture(day: Date, slot: MealSlot, mode: CaptureMode, text: String = "")
     /// Record body weight.
     case weight(day: Date)
     /// A meal's full detail, with log and plan actions.
@@ -50,9 +50,11 @@ enum AppSheet: Identifiable {
 
     var id: String {
         switch self {
-        case .logFood(let day, let slot): "log-\(day.timeIntervalSinceReferenceDate)-\(slot.rawValue)"
+        case .logFood(let day, let slot, let query, let food):
+            "log-\(day.timeIntervalSinceReferenceDate)-\(slot.rawValue)-\(query)-\(food?.slug ?? "")"
         case .editLog(let log): "edit-\(log.id)"
-        case .capture(let day, let slot, let mode): "capture-\(day.timeIntervalSinceReferenceDate)-\(slot.rawValue)-\(mode.rawValue)"
+        case .capture(let day, let slot, let mode, let text):
+            "capture-\(day.timeIntervalSinceReferenceDate)-\(slot.rawValue)-\(mode.rawValue)-\(text)"
         case .weight(let day): "weight-\(day.timeIntervalSinceReferenceDate)"
         case .meal(let meal, _, _): "meal-\(meal.slug)"
         case .planMeal(let day, let slot): "plan-\(day.timeIntervalSinceReferenceDate)-\(slot.rawValue)"

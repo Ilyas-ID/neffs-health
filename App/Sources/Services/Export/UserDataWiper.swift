@@ -36,7 +36,7 @@ enum UserDataWiper {
                 context.delete(food)
             } else {
                 food.isFavourite = false
-                food.isArchived = false
+                // A bundled food is hidden only when a newer bundled food replaces it, so it stays hidden.
                 food.lastUsedAt = nil
             }
         }

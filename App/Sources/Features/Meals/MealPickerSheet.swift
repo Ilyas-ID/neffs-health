@@ -81,12 +81,12 @@ struct MealPickerSheet: View {
                     let found = MealLibrary.meals(from: candidates, query: query)
                     let fitting = found.filter { $0.slots.contains(slot) }
                     let others = found.filter { !$0.slots.contains(slot) }
-                    if found.isEmpty {
-                        ContentUnavailableView.search(text: query)
-                            .listRowBackground(Color.clear)
-                    }
                     section(slot.title, fitting)
                     section("Other meals", others)
+                    // What people type here is often a food ("kfc wings"); it can be planned as a meal.
+                    PlannerFoodMatches(query: query, showsEmptyState: found.isEmpty) { food in
+                        choose(context.singleFoodMeal(for: food, slot: slot), servings: nil)
+                    }
                 } else {
                     let suggested = suggested
                     let shown = Set(suggested.map(\.persistentModelID))

@@ -57,12 +57,12 @@ struct RootView: View {
     @ViewBuilder
     private func sheetContent(_ sheet: AppSheet) -> some View {
         switch sheet {
-        case .logFood(let day, let slot):
-            LogFoodSheet(day: day, slot: slot)
+        case .logFood(let day, let slot, let query, let food):
+            LogFoodSheet(day: day, slot: slot, query: query, food: food)
         case .editLog(let log):
             FoodLogEditor(log: log)
-        case .capture(let day, let slot, let mode):
-            MealCaptureSheet(day: day, slot: slot, mode: mode)
+        case .capture(let day, let slot, let mode, let text):
+            MealCaptureSheet(day: day, slot: slot, mode: mode, text: text)
         case .weight(let day):
             WeightEntrySheet(day: day)
         case .meal(let meal, let day, let slot):

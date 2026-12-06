@@ -40,9 +40,13 @@ struct LogFoodSheet: View {
         case idle, searching, results([FoodProduct]), failed(String)
     }
 
-    init(day: Date, slot: MealSlot) {
+    /// `query` opens the sheet already searching, and `food` opens straight on that food's amount, for a
+    /// search started on a screen that only lists meals.
+    init(day: Date, slot: MealSlot, query: String = "", food: Food? = nil) {
         self.day = day
         _slot = State(initialValue: slot)
+        _query = State(initialValue: query)
+        _path = State(initialValue: food.map { [LogRoute.food($0, source: .food, grams: nil)] } ?? [])
         let start = day.dayStart
         _planned = Query(filter: #Predicate<PlannedMeal> { $0.day == start }, sort: \.order)
         _dayLogs = Query(filter: #Predicate<FoodLog> { $0.day == start })
@@ -155,7 +159,8 @@ struct LogFoodSheet: View {
             .union(dueToday.compactMap { $0.meal?.slug })
         let suggestions = meals
             .filter { $0.slotsRaw.contains(slot.rawValue) && !$0.isFavourite && !alreadyShown.contains($0.slug) }
-            .sorted { ($0.timesLogged, $1.name) > ($1.timesLogged, $0.name) }
+            // Most logged first; among equals the photographed library comes before the home recipes.
+            .sorted { ($0.timesLogged, $1.isHomeRecipe ? 1 : 0, $1.name) > ($1.timesLogged, $0.isHomeRecipe ? 1 : 0, $0.name) }
             .prefix(5)
         if !suggestions.isEmpty {
             section("Suggested for \(slot.title.lowercased())") {
@@ -229,6 +234,9 @@ struct LogFoodSheet: View {
     private var searchSections: some View {
         let results = searchResults
         if !results.isEmpty {
+            // Built once per search, not once per row: the food list holds several thousand entries.
+            let mealsByID = mealsByID
+            let foodsByID = foodsByID
             VStack(alignment: .leading, spacing: Space.s) {
                 VStack(alignment: .leading, spacing: Space.s) {
                     ForEach(results, id: \.id) { candidate in
@@ -257,6 +265,22 @@ struct LogFoodSheet: View {
         } else if results.count < 5, trimmedQuery.count >= 2 {
             onlineSection(hasLocalResults: true)
         }
+        if !results.isEmpty, trimmedQuery.count >= 2 {
+            // A dish made a particular way ("homemade chicken and rice with Nando's sauce") rarely matches
+            // one food, so describing it is always one tap away.
+            estimateRow.card(padding: Space.m)
+        }
+    }
+
+    /// Hands what was typed to the meal estimate, which itemises it. The estimate starts at once, because
+    /// tapping this is the request.
+    private var estimateRow: some View {
+        actionRow("Estimate \u{2018}\(trimmedQuery)\u{2019}", symbol: "text.bubble") {
+            let text = trimmedQuery
+            dismiss()
+            router.present(.capture(day: day, slot: slot, mode: .describe, text: text))
+        }
+        .accessibilityHint("Describes it for an itemised estimate")
     }
 
     private var mealsByID: [String: Meal] {
@@ -270,7 +294,8 @@ struct LogFoodSheet: View {
     private var searchResults: [SearchCandidate] {
         let mealCandidates = meals.map {
             SearchCandidate(id: "meal:" + $0.slug, kind: .meal, name: $0.name, secondary: $0.subtitle + " " + $0.cuisine,
-                            isFavourite: $0.isFavourite, lastUsed: $0.lastLoggedAt, useCount: $0.timesLogged)
+                            isFavourite: $0.isFavourite, lastUsed: $0.lastLoggedAt, useCount: $0.timesLogged,
+                            library: FoodLibrary(slug: $0.slug))
         }
         let foodCandidates = foods.map { $0.searchCandidate(id: "food:" + $0.slug) }
         return Array(FoodSearch.rank(query: trimmedQuery, in: mealCandidates + foodCandidates).prefix(40))
@@ -279,6 +304,10 @@ struct LogFoodSheet: View {
     /// Both ways to add something the phone does not know yet, grouped in one card.
     private var addYourOwnCard: some View {
         VStack(alignment: .leading, spacing: Space.xs) {
+            if trimmedQuery.count >= 2 {
+                estimateRow
+                Divider()
+            }
             actionRow("Create \u{2018}\(trimmedQuery)\u{2019} as a food", symbol: "plus.circle") {
                 path.append(.newFood(FoodDraft(name: suggestedName)))
             }

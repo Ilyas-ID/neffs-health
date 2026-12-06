@@ -93,14 +93,22 @@ private struct MealsContent: View {
                             .screenPadding()
                     }
                     filters
-                    if results.isEmpty {
+                    let searching = !query.trimmingCharacters(in: .whitespaces).isEmpty
+                    if results.isEmpty, !searching {
                         emptyState
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, Space.xl)
-                    } else {
+                    } else if !results.isEmpty {
                         grid(results)
                             .screenPadding()
                             .padding(.top, Space.xxs)
+                    }
+                    // A search can be for a food rather than a meal ("kfc wings", "banana"); the best foods
+                    // follow the meals, and only when neither matches does the search come up empty.
+                    if searching {
+                        LibraryFoodMatches(query: query, showsEmptyState: results.isEmpty)
+                            .screenPadding()
+                            .padding(.top, results.isEmpty ? 0 : Space.l)
                     }
                 }
             }
@@ -221,25 +229,21 @@ private struct MealsContent: View {
 
     @ViewBuilder
     private var emptyState: some View {
-        if !query.trimmingCharacters(in: .whitespaces).isEmpty {
-            ContentUnavailableView.search(text: query)
-        } else {
-            switch filter {
-            case .favourites:
-                ContentUnavailableView("No favourites yet", systemImage: "heart",
-                                       description: Text("Open a meal and tap the heart, or touch and hold its card, to keep it here."))
-            case .mine:
-                ContentUnavailableView {
-                    Label("No meals of your own yet", systemImage: "square.and.pencil")
-                } description: {
-                    Text("Build one from ingredients, or customise any meal in the library.")
-                } actions: {
-                    Button("New meal", action: onCreate)
-                }
-            default:
-                ContentUnavailableView("No meals here", systemImage: "fork.knife",
-                                       description: Text("Nothing in the library fits this filter."))
+        switch filter {
+        case .favourites:
+            ContentUnavailableView("No favourites yet", systemImage: "heart",
+                                   description: Text("Open a meal and tap the heart, or touch and hold its card, to keep it here."))
+        case .mine:
+            ContentUnavailableView {
+                Label("No meals of your own yet", systemImage: "square.and.pencil")
+            } description: {
+                Text("Build one from ingredients, or customise any meal in the library.")
+            } actions: {
+                Button("New meal", action: onCreate)
             }
+        default:
+            ContentUnavailableView("No meals here", systemImage: "fork.knife",
+                                   description: Text("Nothing in the library fits this filter."))
         }
     }
 }

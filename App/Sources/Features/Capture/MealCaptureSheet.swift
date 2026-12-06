@@ -9,10 +9,12 @@ struct MealCaptureSheet: View {
     let day: Date
     let slot: MealSlot
     let mode: CaptureMode
+    /// A description typed elsewhere, such as a search for something the food list does not have.
+    var text = ""
     @Query private var profiles: [Profile]
 
     var body: some View {
-        MealCaptureFlow(day: day, slot: slot, mode: mode, provider: profiles.first?.aiProvider ?? .openAI)
+        MealCaptureFlow(day: day, slot: slot, mode: mode, text: text, provider: profiles.first?.aiProvider ?? .openAI)
     }
 }
 
@@ -48,11 +50,17 @@ private struct MealCaptureFlow: View {
     @State private var operation: Task<Void, Never>?
     @FocusState private var descriptionFocused: Bool
 
-    init(day: Date, slot: MealSlot, mode: CaptureMode, provider: AIProvider) {
+    /// True when the sheet opened with a description the user already typed and asked to estimate.
+    private let startsWithText: Bool
+
+    init(day: Date, slot: MealSlot, mode: CaptureMode, text: String, provider: AIProvider) {
         self.day = day
         self.mode = mode
         self.provider = provider
         _slot = State(initialValue: slot)
+        let typed = mode == .describe ? text.trimmingCharacters(in: .whitespacesAndNewlines) : ""
+        _description = State(initialValue: typed)
+        startsWithText = !typed.isEmpty
         // With no key the only thing to show is the set-up card, so the sheet opens half height. If the
         // Keychain cannot be read, the flow stays on .checking and fails at full height as before.
         let hasKey = try? KeychainStore.contains(provider)
@@ -278,7 +286,9 @@ private struct MealCaptureFlow: View {
             issue = nil
             phase = estimate == nil ? .input : .review
             if opening, estimate == nil {
-                if mode == .describe { descriptionFocused = true }
+                // Opened from "Estimate" on a search: the user already asked, so the estimate starts at once.
+                if startsWithText, !description.isEmpty { startEstimate() }
+                else if mode == .describe { descriptionFocused = true }
                 else if photo == nil { openPhotoSource() }
             }
         } catch {

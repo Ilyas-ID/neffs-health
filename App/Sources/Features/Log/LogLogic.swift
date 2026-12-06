@@ -16,10 +16,57 @@ nonisolated struct SearchCandidate: Hashable, Sendable {
     var lastUsed: Date? = nil
     var useCount = 0
     var isArchived = false
-    /// Hand-picked foods, the user's own foods and meals, as opposed to the bulk UK composition tables.
-    var isCurated = true
+    /// Where the item comes from, which orders equal matches: hand-picked foods and the user's own come
+    /// first, then the typical dishes, then the UK composition tables, then restaurant chains' menus.
+    var library: FoodLibrary = .everyday
     /// The food's qualifier ("raw, meat only"). Fewer words means a plainer food.
     var qualifier: String = ""
+    /// The restaurant chain, for a chain's menu item.
+    var brand: String = ""
+
+    /// Hand-picked foods, the user's own foods and meals, as opposed to the bulk tables.
+    var isCurated: Bool { library == .everyday }
+
+    init(id: String, kind: Kind, name: String, secondary: String = "", isFavourite: Bool = false,
+         lastUsed: Date? = nil, useCount: Int = 0, isArchived: Bool = false, library: FoodLibrary = .everyday,
+         qualifier: String = "", brand: String = "") {
+        self.id = id; self.kind = kind; self.name = name; self.secondary = secondary
+        self.isFavourite = isFavourite; self.lastUsed = lastUsed; self.useCount = useCount
+        self.isArchived = isArchived; self.library = library; self.qualifier = qualifier; self.brand = brand
+    }
+
+    /// The older form, kept for callers that only know curated or not.
+    init(id: String, kind: Kind, name: String, secondary: String = "", isFavourite: Bool = false,
+         lastUsed: Date? = nil, useCount: Int = 0, isArchived: Bool = false, isCurated: Bool, qualifier: String = "") {
+        self.init(id: id, kind: kind, name: name, secondary: secondary, isFavourite: isFavourite, lastUsed: lastUsed,
+                  useCount: useCount, isArchived: isArchived, library: isCurated ? .everyday : .composition,
+                  qualifier: qualifier)
+    }
+}
+
+/// The bundled food collections, told apart by slug prefix. Order matters: earlier wins a tie.
+nonisolated enum FoodLibrary: Int, Comparable, Sendable {
+    /// The hand-checked everyday foods and anything the user made or saved.
+    case everyday
+    /// Typical takeaway and homemade dishes ("dish-").
+    case dishes
+    /// McCance and Widdowson's composition tables ("uk-").
+    case composition
+    /// Home recipes for the typical dishes ("recipe-" meals). They come after the dish they explain and the
+    /// plain foods, so "pad thai" logs the dish first and "chips" the chips.
+    case recipes
+    /// Restaurant chains' published menus ("rest-").
+    case restaurants
+
+    static func < (lhs: FoodLibrary, rhs: FoodLibrary) -> Bool { lhs.rawValue < rhs.rawValue }
+
+    init(slug: String) {
+        if slug.hasPrefix("uk-") { self = .composition }
+        else if slug.hasPrefix("dish-") { self = .dishes }
+        else if slug.hasPrefix("rest-") { self = .restaurants }
+        else if slug.hasPrefix("recipe-") { self = .recipes }
+        else { self = .everyday }
+    }
 }
 
 nonisolated enum FoodSearch {
@@ -65,6 +112,8 @@ nonisolated enum FoodSearch {
     static let aliases: [String: String] = [
         "yoghurt": "yogurt", "yoghurts": "yogurts",
         "chickpea": "chana", "chickpeas": "chana",
+        // Caffè Nero is written "cafe nero" as often as not.
+        "caffe": "cafe",
     ]
     /// A "drink" after one of these is a plant milk, so "Oat drink" also reads "oat milk" (UK labels must
     /// call them drinks). Coconut is left out because "Coconut milk" is its own food.
@@ -83,8 +132,19 @@ nonisolated enum FoodSearch {
         return spoken == words ? [words] : [words, spoken]
     }
 
+    /// Nicknames people type for a chain, as the words of the chain's name on its menu items.
+    static let chainNicknames: [String: [String]] = [
+        "maccies": ["mcdonald"], "maccys": ["mcdonald"], "maccas": ["mcdonald"], "mcds": ["mcdonald"],
+        "bk": ["burger", "king"], "gdk": ["german", "doner", "kebab"], "wagas": ["wagamama"],
+        "timmies": ["tim", "hortons"],
+    ]
+
+    static func expandingNicknames(_ words: [String]) -> [String] {
+        words.flatMap { chainNicknames[$0] ?? [$0] }
+    }
+
     static func tier(query: String, name: String, secondary: String = "") -> Tier? {
-        let q = words(query)
+        let q = expandingNicknames(words(query))
         guard !q.isEmpty else { return nil }
         let n = words(name)
         let all = n + words(secondary)
@@ -134,6 +194,24 @@ nonisolated enum FoodSearch {
     }
 
     /// Matches only, best first. Archived items are left out.
+    /// True when some run of the query's words spells the chain's name, ignoring spaces and apostrophes:
+    /// "nandos", "nando's", "Nando" and "five guys" all name their chains; "pretzel" does not name Pret.
+    static func names(_ query: String, brand: String) -> Bool {
+        let spellings = forms(of: words(brand)).map { $0.joined() }.filter { !$0.isEmpty }
+        let q = expandingNicknames(words(query))
+        for b in spellings {
+            for start in q.indices {
+                var run = ""
+                for word in q[start...] {
+                    run += word
+                    if run == b || run + "s" == b || (run.count >= 4 && b.hasPrefix(run)) { return true }
+                    if run.count >= b.count { break }
+                }
+            }
+        }
+        return false
+    }
+
     static func rank(query: String, in candidates: [SearchCandidate], now: Date = .now) -> [SearchCandidate] {
         struct Scored { var candidate: SearchCandidate; var tier: Tier; var boost: Double; var plainness: Int }
         let scored: [Scored] = candidates.compactMap { candidate in
@@ -143,6 +221,13 @@ nonisolated enum FoodSearch {
             // is an exact match for "chicken"). The hand-checked foods and the user's own come first whenever
             // the words match, so a UK entry never outranks them on the name match alone.
             if !candidate.isCurated { tier = min(tier, .wordPrefix) }
+            // A chain's menu is for when the chain is named ("kfc wings", "nandos"): otherwise its items come
+            // after everything else, so "banana" never leads with a restaurant's banana dessert. Something
+            // the user has logged or starred keeps its place.
+            if candidate.library == .restaurants, !candidate.brand.isEmpty, !names(query, brand: candidate.brand),
+               !candidate.isFavourite, candidate.lastUsed == nil, candidate.useCount == 0 {
+                tier = .secondaryContains
+            }
             // Only matches pay for this, which keeps the work off the thousands of rows that don't match.
             return Scored(candidate: candidate, tier: tier, boost: boost(for: candidate, now: now),
                           plainness: words(candidate.qualifier).count)
@@ -153,8 +238,9 @@ nonisolated enum FoodSearch {
             if a.tier != b.tier { return a.tier > b.tier }
             if generic, a.candidate.kind != b.candidate.kind { return a.candidate.kind == .food }
             if a.boost != b.boost { return a.boost > b.boost }
-            // Among equal matches the curated everyday foods come before the bulk composition tables...
-            if a.candidate.isCurated != b.candidate.isCurated { return a.candidate.isCurated }
+            // Among equal matches the curated everyday foods come before the bulk tables, and a chain's menu
+            // item only leads when nothing plainer matches as well...
+            if a.candidate.library != b.candidate.library { return a.candidate.library < b.candidate.library }
             // A plain food before a prepared meal: "Chicken breast" before "Chicken & rice bowl".
             if a.candidate.kind != b.candidate.kind { return a.candidate.kind == .food }
             if a.candidate.name.count != b.candidate.name.count { return a.candidate.name.count < b.candidate.name.count }
@@ -176,7 +262,23 @@ extension Food {
     func searchCandidate(id: String) -> SearchCandidate {
         SearchCandidate(id: id, kind: .food, name: name, secondary: detail + " " + brand,
                         isFavourite: isFavourite, lastUsed: lastUsedAt,
-                        isCurated: !slug.hasPrefix("uk-"), qualifier: detail)
+                        library: isCustom ? .everyday : FoodLibrary(slug: slug), qualifier: detail, brand: brand)
+    }
+
+    /// The hand-checked foods and the user's own, which browsing lists; the bulk tables, dishes and
+    /// chain menus are reached by searching.
+    var isEveryday: Bool { isCustom || FoodLibrary(slug: slug) == .everyday }
+}
+
+extension FoodSearch {
+    /// The best food matches for a query, for screens that search meals but should still reach foods.
+    @MainActor static func foods(matching query: String, in foods: [Food], limit: Int) -> [Food] {
+        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return [] }
+        let bySlug = Dictionary(foods.map { ($0.slug, $0) }, uniquingKeysWith: { first, _ in first })
+        return rank(query: trimmed, in: foods.map { $0.searchCandidate(id: $0.slug) })
+            .prefix(limit)
+            .compactMap { bySlug[$0.id] }
     }
 }
 

@@ -144,6 +144,19 @@ final class RoutineItem {
     }
 }
 
+extension RoutineItem {
+    /// A timed exercise's target hold. A routine item has no field for it, so an imported split keeps it in
+    /// `repRange` as "45 s", which the routine editor leaves alone for timed exercises and the coach never
+    /// reads (it coaches rep-based lifts only).
+    nonisolated static func holdSeconds(in text: String?) -> Int? {
+        guard let text = text?.trimmingCharacters(in: .whitespaces), text.hasSuffix("s"),
+              let seconds = Int(text.dropLast().trimmingCharacters(in: .whitespaces)), (1...3600).contains(seconds) else { return nil }
+        return seconds
+    }
+
+    nonisolated static func holdText(_ seconds: Int) -> String { "\(seconds) s" }
+}
+
 /// A training session. A bare session with no exercises is the one-tap "I went to the gym" record;
 /// exercises and sets are optional detail.
 @Model

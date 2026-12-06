@@ -7,7 +7,7 @@ import SwiftData
 /// slug and refreshed in place; anything the user created, favourited or logged is left alone.
 enum SeedImporter {
     /// Raise this when the bundled JSON changes so existing installs pick up the new data.
-    static let seedVersion = 3
+    static let seedVersion = 5
     private static let versionKey = "seedVersion"
 
     static func importIfNeeded(into context: ModelContext, bundle: Bundle = .main, force: Bool = false) {
@@ -31,10 +31,15 @@ enum SeedImporter {
         var id: String
         var name: String
         var detail: String?
+        /// The restaurant chain, for menu items.
+        var brand: String?
         var category: String?
         var per100g: SeedNutrition
         var portions: [FoodPortion]?
         var halal: String?
+        /// Bundled foods this one takes the place of, such as a composition-table dish that a typical
+        /// dish with portions now covers. They are hidden, never deleted, so past logs keep their food.
+        var replaces: [String]?
     }
 
     private struct SeedNutrition: Decodable {
@@ -107,10 +112,13 @@ enum SeedImporter {
 
     private static func importFoods(into context: ModelContext, bundle: Bundle) throws -> [String: Food] {
         // The hand-checked everyday foods first, then the wider UK composition tables
-        // (McCance and Widdowson's CoFID 2021); see docs/food-data.md.
+        // (McCance and Widdowson's CoFID 2021), the typical takeaway and homemade dishes, and the
+        // restaurant chains' published menus; see docs/food-data.md. A missing file loads as empty.
         let curated: [SeedFood] = try load("foods", bundle: bundle)
         let composition: [SeedFood] = try load("foods-uk", bundle: bundle)
-        let seeds = curated + composition
+        let dishes: [SeedFood] = try load("foods-dishes", bundle: bundle)
+        let restaurants: [SeedFood] = try load("foods-restaurants", bundle: bundle)
+        let seeds = curated + composition + dishes + restaurants
         var bySlug = bySlugKeepingFirst(try context.fetch(FetchDescriptor<Food>()))
         for seed in seeds {
             let category = FoodCategory(rawValue: seed.category ?? "") ?? .other
@@ -118,23 +126,32 @@ enum SeedImporter {
                 guard !food.isCustom else { continue }
                 food.name = seed.name
                 food.detail = seed.detail ?? ""
+                food.brand = seed.brand ?? ""
                 food.category = category
                 food.per100g = seed.per100g.nutrition
                 food.portions = seed.portions ?? []
                 food.needsHalalCertified = seed.halal == "needsCertified"
             } else {
-                let food = Food(slug: seed.id, name: seed.name, detail: seed.detail ?? "", category: category,
-                                per100g: seed.per100g.nutrition, portions: seed.portions ?? [],
+                let food = Food(slug: seed.id, name: seed.name, detail: seed.detail ?? "", brand: seed.brand ?? "",
+                                category: category, per100g: seed.per100g.nutrition, portions: seed.portions ?? [],
                                 needsHalalCertified: seed.halal == "needsCertified", isCustom: false)
                 context.insert(food)
                 bySlug[seed.id] = food
+            }
+        }
+        // Hidden only once the food that covers it is in place; a favourite stays where the user put it.
+        for seed in seeds where bySlug[seed.id] != nil {
+            for slug in seed.replaces ?? [] {
+                guard let old = bySlug[slug], !old.isCustom, !old.isFavourite else { continue }
+                old.isArchived = true
             }
         }
         return bySlug
     }
 
     private static func importMeals(into context: ModelContext, bundle: Bundle, foods: [String: Food]) throws {
-        let seeds: [SeedMeal] = try load("meals", bundle: bundle)
+        // meals-recipes.json: home recipes for typical dishes (tools/build_recipe_meals.py), one serving each.
+        let seeds: [SeedMeal] = try load("meals", bundle: bundle) + load("meals-recipes", bundle: bundle)
         let existing = bySlugKeepingFirst(try context.fetch(FetchDescriptor<Meal>()))
         for seed in seeds {
             let meal: Meal

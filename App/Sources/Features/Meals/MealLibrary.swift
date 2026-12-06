@@ -3,7 +3,7 @@ import SwiftData
 
 /// The filters offered above the meal library.
 nonisolated enum MealFilter: String, CaseIterable, Identifiable, Sendable {
-    case all, breakfast, lunch, dinner, snacks, highProtein, quick, vegetarian, fish, mealPrep, favourites, mine
+    case all, breakfast, lunch, dinner, snacks, classics, highProtein, quick, vegetarian, fish, mealPrep, favourites, mine
 
     var id: String { rawValue }
 
@@ -14,6 +14,7 @@ nonisolated enum MealFilter: String, CaseIterable, Identifiable, Sendable {
         case .lunch: "Lunch"
         case .dinner: "Dinner"
         case .snacks: "Snacks"
+        case .classics: "Classics"
         case .highProtein: "High protein"
         case .quick: "Quick"
         case .vegetarian: "Vegetarian"
@@ -51,6 +52,8 @@ nonisolated enum MealFilter: String, CaseIterable, Identifiable, Sendable {
         case .vegetarian: return meal.tags.contains("vegetarian") || meal.tags.contains("vegan")
         case .fish: return meal.tags.contains("fish")
         case .mealPrep: return meal.tags.contains("mealPrep")
+        // Takeaway and family favourites made at home: curries, kebabs, pizza, puddings.
+        case .classics: return meal.tags.contains("classic")
         case .favourites: return meal.isFavourite
         case .mine: return meal.isCustom
         default: return true
@@ -107,6 +110,8 @@ enum MealLibrary {
     private static func order(_ lhs: Meal, _ rhs: Meal, leads: (Meal) -> Bool) -> Bool {
         let l = leads(lhs), r = leads(rhs)
         if l != r { return l }
+        // The home recipes have no photographs yet, so the photographed library leads and they follow.
+        if lhs.isHomeRecipe != rhs.isHomeRecipe { return !lhs.isHomeRecipe }
         let left = slotOrder(lhs.primarySlot), right = slotOrder(rhs.primarySlot)
         if left != right { return left < right }
         return lhs.name.localizedStandardCompare(rhs.name) == .orderedAscending
@@ -178,6 +183,7 @@ nonisolated enum MealTag {
         case "onTheGo": return "On the go"
         case "lowEffort": return "Low effort"
         case "postWorkout": return "Post-workout"
+        case "classic": return "Classic"
         default:
             // "batchCook" reads as "Batch cook" for tags added after this list was written.
             var words = ""
@@ -248,4 +254,9 @@ nonisolated enum MealFormat {
     static func number(_ value: Double) -> String {
         value.formatted(.number.precision(.fractionLength(0...1)))
     }
+}
+
+extension Meal {
+    /// One of the bundled home recipes behind the typical dishes (`meals-recipes.json`).
+    var isHomeRecipe: Bool { slug.hasPrefix("recipe-") }
 }

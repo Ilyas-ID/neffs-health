@@ -8,3 +8,7 @@ Config/Local.xcconfig
 *.xcresult
 .swiftpm/
 __pycache__/
+
+# Research notes with source values and links, and the chain data (UK database right: kept out of the public repo)
+tools/research/
+App/Resources/Data/foods-restaurants.json

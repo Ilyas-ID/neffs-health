@@ -163,7 +163,10 @@ import Testing
     @Test func oneTapPortionsAreBelievable() throws {
         let foods = try importedFoods()
         for food in foods {
-            #expect(food.per100g.kcal * food.defaultGrams / 100 <= 800, "\(food.fullName) logs \(food.defaultGrams) g with one tap")
+            // A chain item logs what the chain sells (a sharing platter, a large pizza); a takeaway dish
+            // logs a whole kebab or curry. Everything else stays under 800 kcal a tap.
+            let limit: Double = food.slug.hasPrefix("rest-") ? 3000 : food.slug.hasPrefix("dish-") ? 1000 : 800
+            #expect(food.per100g.kcal * food.defaultGrams / 100 <= limit, "\(food.fullName) logs \(food.defaultGrams) g with one tap")
         }
         for food in foods where food.name == "Porridge" {
             #expect(food.defaultGrams >= 200, "\(food.fullName)")

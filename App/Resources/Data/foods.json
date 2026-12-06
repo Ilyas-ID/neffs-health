@@ -4428,5 +4428,34 @@
   "halal": "ok",
   "source": "USDA",
   "checked": false
+ },
+ {
+  "id": "table-salt",
+  "name": "Salt",
+  "detail": "table salt",
+  "category": "other",
+  "per100g": {
+   "kcal": 0,
+   "protein": 0,
+   "carbs": 0,
+   "fat": 0,
+   "fibre": 0,
+   "sugars": 0,
+   "satFat": 0,
+   "salt": 98.3
+  },
+  "portions": [
+   {
+    "label": "1 pinch",
+    "grams": 0.5
+   },
+   {
+    "label": "1 tsp",
+    "grams": 6
+   }
+  ],
+  "halal": "ok",
+  "source": "CoFID 2021 (salt, table: sodium 39,300 mg per 100 g)",
+  "checked": true
  }
 ]

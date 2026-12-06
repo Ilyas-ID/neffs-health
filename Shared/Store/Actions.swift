@@ -185,7 +185,8 @@ extension ModelContext {
         for index in 0..<count {
             let reference = index < previous.count ? previous[index] : previous.last
             let set = WorkoutSet(order: index, weightKg: reference?.weightKg ?? 0, reps: reference?.reps ?? 0)
-            set.seconds = reference?.seconds
+            // Last time's hold wins; a first go starts from the routine's target, if it has one.
+            set.seconds = reference?.seconds ?? (exercise.kind == .timed ? RoutineItem.holdSeconds(in: repRange) : nil)
             set.distanceMetres = reference?.distanceMetres
             insert(set)
             set.workoutExercise = entry
