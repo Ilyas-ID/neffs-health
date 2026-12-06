@@ -80,4 +80,36 @@ final class NavigationRegressionTests: XCTestCase {
         app.navigationBars.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(app.navigationBars["Progress"].waitForExistence(timeout: 5), "Back did not return to Progress")
     }
+
+    /// The Health card's header on Today opens Progress on Health, even when the full weigh-in list was
+    /// left open on Progress.
+    @MainActor
+    func testHealthLinkPopsTheWeighInList() {
+        let app = launch(["-startTab", "progress"])
+        app.segmentedControls.buttons["Body"].tap()
+        let showAll = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Show all'")).firstMatch
+        for _ in 0..<8 where !showAll.isHittable { app.swipeUp() }
+        XCTAssertTrue(showAll.isHittable, "No full weigh-in list to open")
+        showAll.tap()
+        XCTAssertTrue(app.navigationBars["Weigh-ins"].waitForExistence(timeout: 5), "The weigh-in list did not open")
+
+        // Scrolling down shrinks the tab bar to the current tab; scrolling back up brings the others back.
+        let today = app.tabBars.buttons["Today"]
+        for _ in 0..<4 where !today.exists { app.swipeDown() }
+        XCTAssertTrue(today.waitForExistence(timeout: 3), "The tab bar did not expand")
+        today.tap()
+        let header = app.buttons.matching(NSPredicate(format: "label == 'Health'"))
+        var target: XCUIElement?
+        for _ in 0..<10 {
+            target = header.allElementsBoundByIndex.first { $0.isHittable }
+            if target != nil { break }
+            app.swipeUp()
+        }
+        XCTAssertNotNil(target, "The Health card's header was not found on Today")
+        target?.tap()
+
+        XCTAssertTrue(app.navigationBars["Progress"].waitForExistence(timeout: 5), "Progress did not come back to its root")
+        XCTAssertFalse(app.navigationBars["Weigh-ins"].exists, "The weigh-in list was still open")
+        XCTAssertTrue(app.segmentedControls.buttons["Health"].isSelected, "Progress did not open on Health")
+    }
 }

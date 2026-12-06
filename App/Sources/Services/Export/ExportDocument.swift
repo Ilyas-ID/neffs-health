@@ -4,7 +4,8 @@ import Foundation
 /// the SwiftData models so the file format is explicit and testable.
 nonisolated struct ExportDocument: Codable, Equatable, Sendable {
     var format = "neffs-health-export"
-    var version = 1
+    /// Version 2 adds the health readings. A version 1 file has none of those arrays and still loads.
+    var version = 2
     var exportedAt: Date
     var appVersion: String
     var profile: ProfileRecord
@@ -15,6 +16,13 @@ nonisolated struct ExportDocument: Codable, Equatable, Sendable {
     var customMeals: [MealRecord]
     var workouts: [WorkoutRecord]
     var dayRecords: [DayRecordRecord]
+    /// Readings the user typed in, each with its unit. Apple Health data is never copied here: the
+    /// Health app has its own export.
+    var glucoseReadings: [GlucoseRecord] = []
+    var insulinDoses: [InsulinRecord] = []
+    var bloodPressureReadings: [BloodPressureRecord] = []
+    var bodyMeasurements: [BodyMeasurementRecord] = []
+    var labResults: [LabResultRecord] = []
 
     struct ProfileRecord: Codable, Equatable, Sendable {
         var name: String
@@ -149,6 +157,90 @@ nonisolated struct ExportDocument: Codable, Equatable, Sendable {
         var energy: Int?
         var sleepHours: Double?
         var note: String
+    }
+
+    struct GlucoseRecord: Codable, Equatable, Sendable {
+        var id: UUID
+        var takenAt: Date
+        var loggedAt: Date
+        var mmolPerL: Double
+        var unit = "mmol/L"
+        var context: String
+        var note: String
+    }
+
+    struct InsulinRecord: Codable, Equatable, Sendable {
+        var id: UUID
+        var takenAt: Date
+        var loggedAt: Date
+        var units: Double
+        /// "rapid" or "long".
+        var kind: String
+        var name: String
+        var note: String
+    }
+
+    struct BloodPressureRecord: Codable, Equatable, Sendable {
+        var id: UUID
+        var takenAt: Date
+        var loggedAt: Date
+        var systolic: Int
+        var diastolic: Int
+        var unit = "mmHg"
+        var pulse: Int?
+        var note: String
+    }
+
+    struct BodyMeasurementRecord: Codable, Equatable, Sendable {
+        var id: UUID
+        var takenAt: Date
+        var loggedAt: Date
+        var kind: String
+        var value: Double
+        var unit: String
+        var note: String
+    }
+
+    struct LabResultRecord: Codable, Equatable, Sendable {
+        var id: UUID
+        /// The date of the test.
+        var takenAt: Date
+        var loggedAt: Date
+        var kind: String
+        var value: Double
+        var unit: String
+        var note: String
+    }
+}
+
+nonisolated extension ExportDocument {
+    private enum CodingKeys: String, CodingKey {
+        case format, version, exportedAt, appVersion, profile, weights, foodLogs, plannedMeals, customFoods
+        case customMeals, workouts, dayRecords, glucoseReadings, insulinDoses, bloodPressureReadings
+        case bodyMeasurements, labResults
+    }
+
+    /// Synthesised decoding ignores default values, so every array added after version 1 is read with
+    /// `decodeIfPresent`. A file from build 1 or 2 then loads with the health arrays empty.
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        format = try values.decode(String.self, forKey: .format)
+        version = try values.decode(Int.self, forKey: .version)
+        exportedAt = try values.decode(Date.self, forKey: .exportedAt)
+        appVersion = try values.decode(String.self, forKey: .appVersion)
+        profile = try values.decode(ProfileRecord.self, forKey: .profile)
+        weights = try values.decode([WeightRecord].self, forKey: .weights)
+        foodLogs = try values.decode([FoodLogRecord].self, forKey: .foodLogs)
+        plannedMeals = try values.decode([PlannedMealRecord].self, forKey: .plannedMeals)
+        customFoods = try values.decode([FoodRecord].self, forKey: .customFoods)
+        customMeals = try values.decode([MealRecord].self, forKey: .customMeals)
+        workouts = try values.decode([WorkoutRecord].self, forKey: .workouts)
+        dayRecords = try values.decode([DayRecordRecord].self, forKey: .dayRecords)
+        glucoseReadings = try values.decodeIfPresent([GlucoseRecord].self, forKey: .glucoseReadings) ?? []
+        insulinDoses = try values.decodeIfPresent([InsulinRecord].self, forKey: .insulinDoses) ?? []
+        bloodPressureReadings = try values.decodeIfPresent([BloodPressureRecord].self, forKey: .bloodPressureReadings) ?? []
+        bodyMeasurements = try values.decodeIfPresent([BodyMeasurementRecord].self, forKey: .bodyMeasurements) ?? []
+        labResults = try values.decodeIfPresent([LabResultRecord].self, forKey: .labResults) ?? []
     }
 }
 

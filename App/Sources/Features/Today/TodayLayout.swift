@@ -11,7 +11,7 @@ nonisolated enum TodayLayout: String, CaseIterable, Identifiable {
         switch self {
         case .classic: "Daily totals and meals in a stack of cards."
         case .tiles: "Six compact tiles above expandable meal slots."
-        case .timeline: "Meals, training and weigh-ins in time order."
+        case .timeline: "Meals, training, weigh-ins and health readings in time order."
         case .focus: "Calories and macros first, followed by meal photos."
         }
     }

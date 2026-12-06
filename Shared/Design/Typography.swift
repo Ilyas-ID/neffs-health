@@ -123,4 +123,52 @@ nonisolated enum Format {
         }
         return (text(ml), text(target))
     }
+
+    // MARK: Health
+
+    /// "5.4" — glucose in mmol/L, always one decimal, as meters show it.
+    static func glucoseValue(_ mmolPerL: Double) -> String {
+        mmolPerL.formatted(.number.precision(.fractionLength(1)))
+    }
+
+    /// "5.4 mmol/L".
+    static func glucose(_ mmolPerL: Double) -> String { "\(glucoseValue(mmolPerL))\(unitSpace)mmol/L" }
+
+    /// "124/79 mmHg".
+    static func bloodPressure(systolic: Int, diastolic: Int) -> String { "\(systolic)/\(diastolic)\(unitSpace)mmHg" }
+
+    /// "62 bpm".
+    static func heartRate(_ bpm: Double) -> String { "\(Int(bpm.rounded()))\(unitSpace)bpm" }
+
+    /// "48 mmol/mol".
+    static func hba1c(_ mmolPerMol: Double) -> String { "\(Int(mmolPerMol.rounded()))\(unitSpace)mmol/mol" }
+
+    /// "6.5%" — HbA1c in the older percentage units, one decimal.
+    static func hba1cPercent(_ mmolPerMol: Double) -> String {
+        "\(HealthReference.hba1cPercent(fromMmolPerMol: mmolPerMol).formatted(.number.precision(.fractionLength(1))))%"
+    }
+
+    /// "6 units", "6.5 units", "1 unit".
+    static func insulin(_ units: Double) -> String {
+        let number = units.formatted(.number.precision(.fractionLength(0...1)))
+        return "\(number)\(unitSpace)\(units == 1 ? "unit" : "units")"
+    }
+
+    /// "88 cm" or "88.5 cm".
+    static func centimetres(_ value: Double) -> String {
+        "\(value.formatted(.number.precision(.fractionLength(0...1))))\(unitSpace)cm"
+    }
+
+    /// "0.49" — a waist-to-height ratio, two decimals as NICE quotes it.
+    static func ratio(_ value: Double) -> String { value.formatted(.number.precision(.fractionLength(2))) }
+
+    /// "7 h 10 min" or "6 h".
+    static func sleep(hours: Double) -> String {
+        let minutes = Int((hours * 60).rounded())
+        let h = minutes / 60, m = minutes % 60
+        return m == 0 ? "\(h)\(unitSpace)h" : "\(h)\(unitSpace)h \(m)\(unitSpace)min"
+    }
+
+    /// "8,412" steps.
+    static func steps(_ value: Double) -> String { value.rounded().formatted(.number.precision(.fractionLength(0))) }
 }

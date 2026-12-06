@@ -22,6 +22,8 @@ struct TodayView: View {
     var body: some View {
         NavigationStack {
             TodayDayContent(day: router.day, layout: layout)
+                // Rebuilt when the date changes, so a page kept on the same day stops calling it "Tomorrow".
+                .id(router.today)
                 .environment(toasts)
                 .screenBackground()
                 .overlay(alignment: .bottom) {
@@ -56,7 +58,7 @@ struct TodayView: View {
                             }
                         }
                     }
-                    ToolbarItem(placement: .topBarTrailing) { TodayAddMenu(day: router.day, toasts: toasts) }
+                    ToolbarItem(placement: .topBarTrailing) { TodayAddMenu(day: router.day, toasts: toasts).id(router.today) }
                     // Gives Add its own glass capsule, apart from the profile button.
                     ToolbarSpacer(.fixed, placement: .topBarTrailing)
                     ToolbarItem(placement: .topBarTrailing) {
@@ -117,8 +119,9 @@ private struct TodayAddMenu: View {
                     Button(weighIn.isEmpty ? "Log weight" : "Edit weight", systemImage: "scalemass") {
                         router.present(.weight(day: day))
                     }
-                    Button("Add 250 ml water", systemImage: "drop") { addWater() }
+                    Button("Add 250\u{00A0}ml water", systemImage: "drop") { addWater() }
                 }
+                Section("Health") { HealthAddItems(day: day, includesBodyAndLabs: false) }
             }
         } label: {
             Label("Add", systemImage: "plus")
@@ -147,7 +150,16 @@ private struct TodayDayContent: View {
 
     @Query private var workouts: [Workout]
     @Query private var weights: [WeightEntry]
+    @Query private var glucoseReadings: [GlucoseReading]
+    @Query private var insulinDoses: [InsulinDose]
+    @Query private var pressureReadings: [BloodPressureReading]
     private let weekStart: Date
+
+    // The logs the user has switched on. A switched-off log keeps its records but hides them.
+    @AppStorage(HealthPreferences.Key.glucoseEnabled, store: AppStore.defaults) private var glucoseOn = false
+    @AppStorage(HealthPreferences.Key.insulinEnabled, store: AppStore.defaults) private var insulinSwitch = false
+    @AppStorage(HealthPreferences.Key.todayCard, store: AppStore.defaults) private var showsHealthCard = true
+    @Environment(AppleHealthModel.self) private var appleHealth
 
     init(day: Date, layout: TodayLayout) {
         self.layout = layout
@@ -164,6 +176,22 @@ private struct TodayDayContent: View {
         _logs = Query(filter: #Predicate<FoodLog> { $0.day == start }, sort: \.loggedAt)
         _planned = Query(filter: #Predicate<PlannedMeal> { $0.day == start }, sort: \.order)
         _records = Query(filter: #Predicate<DayRecord> { $0.day == start })
+        _glucoseReadings = Query(filter: #Predicate<GlucoseReading> { $0.day == start }, sort: \.takenAt)
+        _insulinDoses = Query(filter: #Predicate<InsulinDose> { $0.day == start }, sort: \.takenAt)
+        _pressureReadings = Query(filter: #Predicate<BloodPressureReading> { $0.day == start }, sort: \.takenAt)
+    }
+
+    private var healthItems: [TodayHealthItem] {
+        TodayHealthItem.visible(glucose: glucoseReadings, insulin: insulinDoses, bloodPressure: pressureReadings,
+                                glucoseOn: glucoseOn, insulinOn: glucoseOn && insulinSwitch)
+    }
+
+    /// The Health card shows on today for the energy check-in, and on a past day only when it has something.
+    private var showsHealth: Bool {
+        // Manual sleep counts while Apple Health has none, so a past value stays reachable to change or clear.
+        let manualSleep = records.first?.sleepHours != nil && !appleHealth.hasAnySleep
+        let hasEntries = records.first?.energy != nil || !healthItems.isEmpty || manualSleep
+        return HealthTodayRules.isVisible(day: day, showsCard: showsHealthCard, hasEntries: hasEntries)
     }
 
     private var targets: Nutrition { profiles.first?.targets ?? Profile().targets }
@@ -272,7 +300,14 @@ private struct TodayDayContent: View {
                         .screenPadding()
                         .padding(.top, Space.l)
 
-                        TodayTimelineRows(summary: summary, planned: pending, unit: unit, now: tick.date)
+                        TodayTimelineRows(summary: summary, planned: pending, unit: unit, now: tick.date, health: healthItems)
+                        if showsHealth { HealthTodayCard(day: day).screenPadding().padding(.top, Space.l) }
+                        if HealthTodayRules.showsTimelineSignpost(cardShown: showsHealth, hasGlucoseRows: healthItems.contains(where: \.isGlucose)) {
+                            Text(HealthSummary.glucoseSignpost)
+                                .font(.footnote).foregroundStyle(.inkSecondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .screenPadding().padding(.top, Space.s)
+                        }
                         if day.isToday { DailyInsightCard(day: day).screenPadding().padding(.vertical, Space.l) }
                     }
                     .listRowInsets(EdgeInsets())
@@ -299,6 +334,7 @@ private struct TodayDayContent: View {
                             TodayFocus(summary: summary, planned: pending, training: training, trend: trend, unit: unit)
                         case .timeline: EmptyView()
                         }
+                        if showsHealth { HealthTodayCard(day: day) }
                         DailyInsightCard(day: day)
                     }
                     .animation(.smooth, value: sentenceRepeatsMetrics)

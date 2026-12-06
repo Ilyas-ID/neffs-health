@@ -4,12 +4,19 @@ import SwiftData
 /// Removes everything the user created while keeping the bundled foods, meals, exercises and
 /// routines, so the app can start again from onboarding.
 enum UserDataWiper {
+    /// The health readings, each removed whole. A test checks this list against the schema, so a model
+    /// added later cannot be forgotten.
+    static let healthModels: [any PersistentModel.Type] = [
+        GlucoseReading.self, InsulinDose.self, BloodPressureReading.self, BodyMeasurement.self, LabResult.self,
+    ]
+
     static func wipe(_ context: ModelContext) {
         deleteAll(FoodLog.self, in: context)          // cascades to items
         deleteAll(PlannedMeal.self, in: context)
         deleteAll(WeightEntry.self, in: context)
         deleteAll(DayRecord.self, in: context)
         deleteAll(Workout.self, in: context)          // cascades to exercises and sets
+        for type in healthModels { deleteAll(type, in: context) }
 
         for routine in (try? context.fetch(FetchDescriptor<Routine>(predicate: #Predicate { $0.isCustom }))) ?? [] {
             context.delete(routine)
@@ -67,9 +74,13 @@ enum UserDataWiper {
         profile.onboardedAt = nil
     }
 
-    private static func deleteAll<T: PersistentModel>(_ type: T.Type, in context: ModelContext) {
-        for item in (try? context.fetch(FetchDescriptor<T>())) ?? [] { context.delete(item) }
+    private static func deleteAll(_ type: any PersistentModel.Type, in context: ModelContext) {
+        func run<T: PersistentModel>(_: T.Type) {
+            for item in (try? context.fetch(FetchDescriptor<T>())) ?? [] { context.delete(item) }
+        }
+        run(type)
     }
+
 }
 
 /// Removes what the AI features keep outside SwiftData: the saved API keys, the model choices and the

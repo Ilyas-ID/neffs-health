@@ -103,7 +103,7 @@ final class TodayToasts {
         workoutToConfirm = nil
     }
 
-    private func offerUndo(_ title: String, restore: @escaping () -> Void) {
+    func offerUndo(_ title: String, restore: @escaping () -> Void) {
         Haptics.tap()
         let message = "Removed \(title)"
         show(Toast(symbol: "trash", message: message, undo: restore))

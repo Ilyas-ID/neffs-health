@@ -50,7 +50,7 @@ enum TodayMealItem: Identifiable {
 }
 
 enum TodayEvent: Identifiable {
-    case meal(TodayMealItem), workout(Workout), weight(WeightEntry), empty(MealSlot, Date)
+    case meal(TodayMealItem), workout(Workout), weight(WeightEntry), health(TodayHealthItem), empty(MealSlot, Date)
 
     enum ID: Hashable {
         case record(PersistentIdentifier), slot(MealSlot)
@@ -61,6 +61,7 @@ enum TodayEvent: Identifiable {
         case .meal(let meal): .record(meal.id)
         case .workout(let workout): .record(workout.persistentModelID)
         case .weight(let weight): .record(weight.persistentModelID)
+        case .health(let item): .record(item.id)
         case .empty(let slot, _): .slot(slot)
         }
     }
@@ -70,6 +71,7 @@ enum TodayEvent: Identifiable {
         case .meal(let meal): meal.time
         case .workout(let workout): Self.clockTime(workout.startedAt, on: workout.day)
         case .weight(let reading): Self.clockTime(reading.loggedAt, on: reading.day)
+        case .health(let item): Self.clockTime(item.takenAt, on: item.day)
         case .empty(_, let time): time
         }
     }
@@ -82,11 +84,13 @@ enum TodayEvent: Identifiable {
                              second: clock.second ?? 0, of: day) ?? day
     }
 
-    static func ordered(summary: DaySummary, plans: [PlannedMeal], now: Date) -> [Self] {
+    /// `health` holds the readings already filtered to what the user has switched on.
+    static func ordered(summary: DaySummary, plans: [PlannedMeal], now: Date, health: [TodayHealthItem] = []) -> [Self] {
         let includesPlans = summary.day >= now.dayStart
         let meals = TodayMealItem.ordered(logs: summary.logs, plans: includesPlans ? plans : [])
         var events = meals.map(Self.meal) + summary.workouts.map(Self.workout)
         if let weight = summary.weight { events.append(.weight(weight)) }
+        events += health.map(Self.health)
         if includesPlans {
             let occupied = Set(meals.map(\.slot))
             for slot in MealSlot.allCases where !occupied.contains(slot) {

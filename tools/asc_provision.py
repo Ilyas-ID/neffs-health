@@ -6,7 +6,7 @@ Needs PyJWT, cryptography and requests, an App Store Connect team key (Admin or 
 ~/.appstoreconnect/private_keys/AuthKey_<ASC_KEY_ID>.p8, and the Apple Distribution certificate in the
 login keychain.
 
-  register  - bundle IDs for the app and the widget, with the App Groups capability
+  register  - bundle IDs for the app and the widget, with App Groups on both and HealthKit on the app
   profiles  - IOS_APP_STORE profiles for both (delete-and-recreate), installed locally
   app       - show the app record and its latest builds
 
@@ -23,6 +23,8 @@ KEY = (pathlib.Path.home() / ".appstoreconnect/private_keys" / f"AuthKey_{KEY_ID
 API = "https://api.appstoreconnect.apple.com/v1"
 TARGETS = [("health.neffs.app", "Neffs Health", "Neffs Health AppStore"),
            ("health.neffs.app.widgets", "Neffs Health Widgets", "Neffs Health Widgets AppStore")]
+# Capabilities each bundle ID needs. The widget never touches Apple Health, so it has no HealthKit.
+CAPABILITIES = {"health.neffs.app": ["APP_GROUPS", "HEALTHKIT"], "health.neffs.app.widgets": ["APP_GROUPS"]}
 PROFILE_DIRS = [pathlib.Path.home() / "Library/Developer/Xcode/UserData/Provisioning Profiles",
                 pathlib.Path.home() / "Library/MobileDevice/Provisioning Profiles"]
 
@@ -66,13 +68,15 @@ def register():
             print("exists", ident, b["id"])
         caps = get(f"/bundleIds/{b['id']}/bundleIdCapabilities").get("data", [])
         types = {c["attributes"]["capabilityType"] for c in caps}
-        if "APP_GROUPS" not in types:
+        for capability in CAPABILITIES[ident]:
+            if capability in types:
+                print(f"  {capability} already on")
+                continue
             post("/bundleIdCapabilities", {"data": {"type": "bundleIdCapabilities",
-                 "attributes": {"capabilityType": "APP_GROUPS"},
+                 "attributes": {"capabilityType": capability},
                  "relationships": {"bundleId": {"data": {"type": "bundleIds", "id": b["id"]}}}}})
-            print("  enabled APP_GROUPS")
-        else:
-            print("  APP_GROUPS already on;", sorted(types))
+            print(f"  enabled {capability}")
+        # Profiles made before a capability was enabled lack it: run `profiles` after any change here.
 
 
 def profiles():

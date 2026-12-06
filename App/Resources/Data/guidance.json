@@ -323,6 +323,195 @@
       "evidence": "well-supported",
       "sourceTitle": "World Health Organization, Physical activity fact sheet",
       "sourceURL": "https://www.who.int/news-room/fact-sheets/detail/physical-activity"
+    },
+    {
+      "id": "home-bp-line",
+      "topic": "blood-pressure",
+      "title": "What the NHS uses for home readings",
+      "body": "The NHS counts a home reading of 135/85 mmHg or more as high, and either number is enough. One reading says little: a GP looks at the average of several days, and only a GP can say what a reading means for you.",
+      "evidence": "well-supported",
+      "sourceTitle": "NHS, Blood pressure test",
+      "sourceURL": "https://www.nhs.uk/tests-and-treatments/blood-pressure-test/"
+    },
+    {
+      "id": "home-bp-method",
+      "topic": "blood-pressure",
+      "title": "Take home readings the same way each time",
+      "body": "NICE suggests sitting relaxed with your arm supported and the right cuff size, taking two readings at least a minute apart, morning and evening, for at least four days and ideally seven. A steady routine makes your average more useful.",
+      "evidence": "well-supported",
+      "sourceTitle": "NICE NG136, Hypertension in adults",
+      "sourceURL": "https://www.nice.org.uk/guidance/ng136/chapter/Recommendations"
+    },
+    {
+      "id": "low-bp-line",
+      "topic": "blood-pressure",
+      "title": "The NHS line for low blood pressure",
+      "body": "The NHS describes a reading below 90/60 mmHg as low. Plenty of people run low and feel fine. If you are worried about your readings, or you feel faint or unwell, talk to your GP.",
+      "evidence": "well-supported",
+      "sourceTitle": "NHS, Low blood pressure (hypotension)",
+      "sourceURL": "https://www.nhs.uk/conditions/low-blood-pressure-hypotension/"
+    },
+    {
+      "id": "bp-when-to-get-help",
+      "topic": "blood-pressure",
+      "title": "When to get help, whatever the reading says",
+      "body": "The NHS advises calling 111 about frequent headaches, blurred vision or chest pain that comes and goes. It advises 999 for chest pain that does not go away or spreads, or comes with sweating, sickness, light-headedness or breathlessness.",
+      "evidence": "well-supported",
+      "sourceTitle": "NHS, High blood pressure (hypertension)",
+      "sourceURL": "https://www.nhs.uk/conditions/high-blood-pressure-hypertension/"
+    },
+    {
+      "id": "waist-half-height",
+      "topic": "waist",
+      "title": "Keep your waist under half your height",
+      "body": "NICE gives one simple message: keep your waist to less than half your height, a waist-to-height ratio under 0.5. It describes 0.5 to 0.59 as increased central fat and 0.6 or more as high. The bands are for a BMI under 35.",
+      "evidence": "well-supported",
+      "sourceTitle": "NICE NG246, Overweight and obesity management",
+      "sourceURL": "https://www.nice.org.uk/guidance/ng246/chapter/Identifying-and-assessing-overweight-obesity-and-central-adiposity"
+    },
+    {
+      "id": "waist-how-to-measure",
+      "topic": "waist",
+      "title": "How to measure your waist",
+      "body": "Find the bottom of your ribs and the top of your hips and measure halfway between them, just above the belly button. Breathe out naturally first, then use the same units for your waist and your height.",
+      "evidence": "well-supported",
+      "sourceTitle": "NICE NG246, Overweight and obesity management",
+      "sourceURL": "https://www.nice.org.uk/guidance/ng246/chapter/Identifying-and-assessing-overweight-obesity-and-central-adiposity"
+    },
+    {
+      "id": "waist-and-muscle",
+      "topic": "waist",
+      "title": "BMI can mislead if you carry a lot of muscle",
+      "body": "NICE says to read BMI with caution in adults with high muscle mass. Waist-to-height ratio is not thrown off by muscle in the same way, which makes it a useful second figure for someone who lifts.",
+      "evidence": "well-supported",
+      "sourceTitle": "NICE NG246, Overweight and obesity management",
+      "sourceURL": "https://www.nice.org.uk/guidance/ng246/chapter/Identifying-and-assessing-overweight-obesity-and-central-adiposity"
+    },
+    {
+      "id": "cmo-150-and-two",
+      "topic": "activity",
+      "title": "150 minutes and two strength days",
+      "body": "UK guidelines for adults are at least 150 minutes of moderate activity a week, or 75 minutes of vigorous activity, plus muscle-strengthening on at least two days. Bouts of any length count towards the total. Separately, the guidelines advise breaking up long spells of sitting with at least light activity.",
+      "evidence": "well-supported",
+      "sourceTitle": "UK Chief Medical Officers, Physical activity guidelines",
+      "sourceURL": "https://www.gov.uk/government/publications/physical-activity-guidelines-uk-chief-medical-officers-report/uk-chief-medical-officers-physical-activity-guidelines"
+    },
+    {
+      "id": "steps-level-off",
+      "topic": "activity",
+      "title": "More steps help, up to a point",
+      "body": "In a pooled study of 47,000 adults, the link with living longer levelled off around 8,000 to 10,000 steps a day under 60, and 6,000 to 8,000 from 60. It is observational, so it shows a pattern, not proof that steps cause it.",
+      "evidence": "well-supported",
+      "sourceTitle": "Paluch et al. 2022, Daily steps and all-cause mortality (meta-analysis)",
+      "sourceURL": "https://pubmed.ncbi.nlm.nih.gov/35247352/"
+    },
+    {
+      "id": "fewer-steps-still-count",
+      "topic": "activity",
+      "title": "Fewer than 10,000 steps still counts",
+      "body": "A 2025 review found most of the benefit for early death and heart disease came by about 5,000 to 7,000 steps a day. Walking 7,000 steps rather than 2,000 was linked with 14% fewer cases of type 2 diabetes, and more steps kept helping with that.",
+      "evidence": "well-supported",
+      "sourceTitle": "Ding et al. 2025, Daily steps and health outcomes (meta-analysis)",
+      "sourceURL": "https://pubmed.ncbi.nlm.nih.gov/40713949/"
+    },
+    {
+      "id": "sleep-seven-to-nine",
+      "topic": "sleep",
+      "title": "Most adults need 7 to 9 hours",
+      "body": "The NHS says most adults need about 7 to 9 hours of sleep a night, though the right amount varies from person to person. Your sleep from Apple Health is an estimate from your watch or phone, so look at the pattern over weeks.",
+      "evidence": "well-supported",
+      "sourceTitle": "NHS Every Mind Matters, Sleep",
+      "sourceURL": "https://www.nhs.uk/every-mind-matters/mental-health-issues/sleep/"
+    },
+    {
+      "id": "fibre-most-adults-short",
+      "topic": "fibre-and-sugar",
+      "title": "Most adults eat about 20 g of fibre",
+      "body": "The NHS says the typical adult gets about 20 g of fibre a day against a goal of 30 g. Small swaps close the gap: wholegrain bread and cereals, oats, beans and lentils, and fruit and vegetables with the skin on.",
+      "evidence": "well-supported",
+      "sourceTitle": "NHS, How to get more fibre into your diet",
+      "sourceURL": "https://www.nhs.uk/live-well/eat-well/digestive-health/how-to-get-more-fibre-into-your-diet/"
+    },
+    {
+      "id": "free-sugars-five-percent",
+      "topic": "fibre-and-sugar",
+      "title": "Free sugars: about 5% of your energy",
+      "body": "UK advisers say free sugars should make up no more than 5% of your energy, and sugary drinks should be kept low. For adults the NHS turns that into one number: no more than 30 g a day.",
+      "evidence": "well-supported",
+      "sourceTitle": "SACN, Carbohydrates and health",
+      "sourceURL": "https://www.gov.uk/government/publications/sacn-carbohydrates-and-health-report"
+    },
+    {
+      "id": "walk-after-meals",
+      "topic": "evidence",
+      "title": "Short walks after eating",
+      "body": "In trials, breaking up sitting with light walking lowered blood glucose and insulin after a meal compared with sitting. The trials were short and mostly in adults with overweight, so long-term benefit is less certain. It costs nothing to try.",
+      "evidence": "well-supported",
+      "sourceTitle": "Buffey et al. 2022, Light walking breaks and postprandial glucose (meta-analysis)",
+      "sourceURL": "https://pubmed.ncbi.nlm.nih.gov/35147898/"
+    },
+    {
+      "id": "vinegar-before-meals",
+      "topic": "evidence",
+      "title": "Vinegar before meals",
+      "body": "Pooled small trials found vinegar lowered the glucose rise after a meal. The studies were small and short, and there is little evidence it changes long-term health, so treat it as a curiosity rather than a habit to build around.",
+      "evidence": "mixed",
+      "sourceTitle": "Shishehbor et al. 2017, Vinegar and postprandial glycaemia (meta-analysis)",
+      "sourceURL": "https://pubmed.ncbi.nlm.nih.gov/28292654/"
+    },
+    {
+      "id": "food-order",
+      "topic": "evidence",
+      "title": "Eating vegetables and protein first",
+      "body": "In small studies of people with type 2 diabetes or prediabetes, eating vegetables and protein before carbohydrate gave a much smaller rise after the meal. A 16-week trial found no difference in HbA1c, and people without diabetes have not been studied.",
+      "evidence": "mixed",
+      "sourceTitle": "Shukla et al. 2015, Food order and postprandial glucose in type 2 diabetes",
+      "sourceURL": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4876745/"
+    },
+    {
+      "id": "flat-glucose-curves",
+      "topic": "evidence",
+      "title": "Chasing a flat glucose curve",
+      "body": "Blood glucose rises after meals in everyone, and it varies a lot from person to person and day to day. Diabetes UK says there is very little evidence that people without diabetes benefit from wearing a sensor to flatten their curve.",
+      "evidence": "weak",
+      "sourceTitle": "Diabetes UK, Prediabetes treatments",
+      "sourceURL": "https://www.diabetes.org.uk/about-diabetes/type-2-diabetes/prediabetes/treatments"
+    },
+    {
+      "id": "delay-caffeine",
+      "topic": "evidence",
+      "title": "Waiting before your first coffee",
+      "body": "Some people wait 90 to 120 minutes after waking before caffeine. There is no UK guidance on it, and the NHS sleep advice is about the other end of the day: no caffeine for at least six hours before bed. It is a preference, so do what suits you.",
+      "evidence": "preference",
+      "sourceTitle": "NHS Every Mind Matters, Sleep",
+      "sourceURL": "https://www.nhs.uk/every-mind-matters/mental-health-issues/sleep/"
+    },
+    {
+      "id": "glucose-agree-targets",
+      "topic": "blood-glucose",
+      "title": "Agree your own glucose targets",
+      "body": "NICE suggests targets for adults with type 1 diabetes of 5 to 7 mmol/L on waking and 4 to 7 before meals, and 5 to 9 at least 90 minutes after eating. It sets none for type 2. Your diabetes team’s targets come first.",
+      "evidence": "well-supported",
+      "sourceTitle": "NICE NG17, Type 1 diabetes in adults",
+      "sourceURL": "https://www.nice.org.uk/guidance/ng17/chapter/Recommendations"
+    },
+    {
+      "id": "glucose-low-line",
+      "topic": "blood-glucose",
+      "title": "What the NHS says about low blood sugar",
+      "body": "For people with diabetes, the NHS describes a hypo as blood sugar usually below 4 mmol/L. Its page explains the signs and what to do. If you are worried about your readings, talk to your GP or diabetes team.",
+      "evidence": "well-supported",
+      "sourceTitle": "NHS, Low blood sugar (hypoglycaemia)",
+      "sourceURL": "https://www.nhs.uk/conditions/low-blood-sugar-hypoglycaemia/"
+    },
+    {
+      "id": "glucose-readings-dont-diagnose",
+      "topic": "blood-glucose",
+      "title": "A meter reading cannot diagnose diabetes",
+      "body": "Diabetes UK says only a blood test arranged by a GP can diagnose diabetes or prediabetes. A single finger-prick or sensor reading, or a short rise after a meal, is not a diagnosis.",
+      "evidence": "well-supported",
+      "sourceTitle": "Diabetes UK, Testing",
+      "sourceURL": "https://www.diabetes.org.uk/about-diabetes/symptoms/testing"
     }
   ],
   "huberman": [

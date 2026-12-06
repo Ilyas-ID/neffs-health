@@ -41,6 +41,8 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         NSCameraUsageDescription: Take a photo of a meal to estimate its calories and macros, or scan a barcode.
         NSPhotoLibraryUsageDescription: Choose a photo of a meal to estimate its calories and macros.
+        NSHealthShareUsageDescription: Neffs Health reads steps, sleep, heart measures and blood pressure from Apple Health to show them next to your food and training. If you switch on the glucose log, it also reads blood glucose. None of it is sent to AI services.
+        NSHealthUpdateUsageDescription: Neffs Health saves the weight, water, food totals and health readings you log to Apple Health, so your other health apps can use them.
         CFBundleURLTypes:
           - CFBundleURLName: health.neffs.app
             CFBundleURLSchemes: [neffs]
@@ -48,6 +50,8 @@ targets:
       path: App/NeffsHealth.entitlements
       properties:
         com.apple.security.application-groups: [group.health.neffs.app]
+        # Apple Health, on the app only. The widget extension never links HealthKit.
+        com.apple.developer.healthkit: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID)

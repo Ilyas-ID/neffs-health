@@ -19,8 +19,11 @@ nonisolated struct InsightSignals: Equatable, Sendable {
 /// Picks one evidence note for a day. Pure and deterministic: the same day and data always give the
 /// same note, so it does not change while the user is looking at it.
 nonisolated enum InsightSelector {
-    static func select(from insights: [GuidanceInsight], day: Date, signals: InsightSignals,
-                       calendar: Calendar = .current) -> GuidanceInsight? {
+    static func select(from allInsights: [GuidanceInsight], day: Date, signals: InsightSignals,
+                       calendar: Calendar = .current,
+                       glucoseEnabled: Bool = false) -> GuidanceInsight? {
+        // Blood glucose notes never rotate onto Today unless the user switched the log on.
+        let insights = GuidanceStore.visible(allInsights, glucoseEnabled: glucoseEnabled)
         guard !insights.isEmpty else { return nil }
         let ordinal = dayOrdinal(day, calendar: calendar)
 

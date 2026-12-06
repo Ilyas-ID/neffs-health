@@ -103,16 +103,19 @@ struct TodayTimelineHeader: View {
 
 struct TodayTimelineRows: View {
     @Environment(AppRouter.self) private var router
+    @Environment(\.dynamicTypeSize) private var typeSize
     let summary: DaySummary
     let planned: [PlannedMeal]
     let unit: WeightUnit
     let now: Date
+    /// Typed-in readings for this day, already limited to the logs the user has switched on.
+    var health: [TodayHealthItem] = []
 
     var body: some View {
-        let events = TodayEvent.ordered(summary: summary, plans: planned, now: now)
+        let events = TodayEvent.ordered(summary: summary, plans: planned, now: now, health: health)
         if events.isEmpty {
-            Text("Tap + at the top to log a meal or weigh-in for this day.")
-                .accessibilityLabel("Use the Add button to log a meal or weigh-in for this day.")
+            Text("Tap + at the top to log a meal, weigh-in or health reading for this day.")
+                .accessibilityLabel("Use the Add button to log a meal, weigh-in or health reading for this day.")
                 .font(.subheadline).foregroundStyle(.inkSecondary)
                 .padding(.vertical, Space.m).screenPadding()
         }
@@ -179,6 +182,14 @@ struct TodayTimelineRows: View {
                 activity("scalemass", title: "Weigh-in", caption: time(event), detail: Format.bodyWeight(kg: weight.kg, unit: unit))
             }
             .buttonStyle(.plain)
+        case .health(let item):
+            let range = HealthPreferences.glucoseRange
+            Button { TodayHealthActions.edit(item, router: router) } label: {
+                activity(item.symbol, title: item.title, caption: time(event), detail: item.detail,
+                         flag: item.position(in: range))
+                    .accessibilityLabel(item.spokenSummary(range: range))
+            }
+            .buttonStyle(.plain)
         case .empty(let slot, _):
             let future = summary.day.isAfterToday
             Button {
@@ -197,7 +208,8 @@ struct TodayTimelineRows: View {
         event.time?.formatted(date: .omitted, time: .shortened) ?? ""
     }
 
-    private func activity(_ symbol: String, title: String, caption: String, detail: String) -> some View {
+    private func activity(_ symbol: String, title: String, caption: String, detail: String,
+                          flag: RangePosition? = nil) -> some View {
         HStack(spacing: Space.s) {
             Image(systemName: symbol)
                 .font(.title3).foregroundStyle(.inkSecondary)
@@ -206,13 +218,35 @@ struct TodayTimelineRows: View {
             VStack(alignment: .leading, spacing: Space.xxs) {
                 Text(caption).font(.caption).foregroundStyle(.inkSecondary)
                 Text(title).font(.headline).foregroundStyle(.ink)
-                Text(detail).font(.metricCaption).foregroundStyle(.inkSecondary).contentTransition(.numericText())
+                detailText(detail, flag: flag)
             }
             Spacer(minLength: 0)
         }
         .multilineTextAlignment(.leading)
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
+    }
+
+    /// A departure from the user's own range is said in words and an arrow, with `.over` only as an accent,
+    /// so the colour is never the only cue.
+    private func detailText(_ detail: String, flag: RangePosition?) -> some View {
+        Group {
+            if let flag, let symbol = flag.symbol {
+                let lead = Text("\(detail) \u{00B7} ").foregroundStyle(Color.inkSecondary)
+                let arrow = Text(Image(systemName: symbol)).foregroundStyle(Color.over)
+                // Non-breaking spaces keep "above your range" together when the line wraps. At accessibility
+                // sizes the joined phrase is wider than the column and would break mid-word, so it wraps
+                // between words there.
+                let phrase = flag.phrase.lowercased()
+                let words = Text(" \(typeSize.isAccessibilitySize ? phrase : TodayHealthItem.unbreakable(phrase))")
+                    .foregroundStyle(Color.over)
+                Text("\(lead)\(arrow)\(words)")
+            } else {
+                Text(detail).foregroundStyle(.inkSecondary)
+            }
+        }
+        .font(.metricCaption)
+        .contentTransition(.numericText())
     }
 
     @ViewBuilder private func actions(_ event: TodayEvent, swipe: Bool) -> some View {
@@ -227,6 +261,8 @@ struct TodayTimelineRows: View {
             TodayRemoveWorkoutButton(workout: workout)
         case .weight:
             Button("Edit weight", systemImage: "pencil") { router.present(.weight(day: summary.day)) }
+        case .health(let item):
+            TodayHealthActions(item: item)
         case .empty(let slot, _):
             if swipe {
                 if summary.day.isAfterToday {

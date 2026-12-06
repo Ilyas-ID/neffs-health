@@ -38,3 +38,15 @@ struct MealCaptureControl: ControlWidget {
         .description("Open the meal camera.")
     }
 }
+
+struct GlucoseLogControl: ControlWidget {
+    var body: some ControlWidgetConfiguration {
+        StaticControlConfiguration(kind: "GlucoseLogControl") {
+            ControlWidgetButton(action: OpenGlucoseLogIntent()) {
+                Label("Log blood glucose", systemImage: "chart.dots.scatter")
+            }
+        }
+        .displayName("Log blood glucose")
+        .description("Open the blood glucose log to add a reading.")
+    }
+}
