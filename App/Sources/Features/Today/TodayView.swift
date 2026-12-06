@@ -119,6 +119,7 @@ private struct TodayAddMenu: View {
                     }
                     Button("Add 250 ml water", systemImage: "drop") { addWater() }
                 }
+                Section("Health") { HealthAddItems(day: day) }
             }
         } label: {
             Label("Add", systemImage: "plus")
@@ -147,7 +148,15 @@ private struct TodayDayContent: View {
 
     @Query private var workouts: [Workout]
     @Query private var weights: [WeightEntry]
+    @Query private var glucoseReadings: [GlucoseReading]
+    @Query private var insulinDoses: [InsulinDose]
+    @Query private var pressureReadings: [BloodPressureReading]
     private let weekStart: Date
+
+    // The logs the user has switched on. A switched-off log keeps its records but hides them.
+    @AppStorage(HealthPreferences.Key.glucoseEnabled, store: AppStore.defaults) private var glucoseOn = false
+    @AppStorage(HealthPreferences.Key.insulinEnabled, store: AppStore.defaults) private var insulinSwitch = false
+    @AppStorage(HealthPreferences.Key.todayCard, store: AppStore.defaults) private var showsHealthCard = true
 
     init(day: Date, layout: TodayLayout) {
         self.layout = layout
@@ -164,6 +173,20 @@ private struct TodayDayContent: View {
         _logs = Query(filter: #Predicate<FoodLog> { $0.day == start }, sort: \.loggedAt)
         _planned = Query(filter: #Predicate<PlannedMeal> { $0.day == start }, sort: \.order)
         _records = Query(filter: #Predicate<DayRecord> { $0.day == start })
+        _glucoseReadings = Query(filter: #Predicate<GlucoseReading> { $0.day == start }, sort: \.takenAt)
+        _insulinDoses = Query(filter: #Predicate<InsulinDose> { $0.day == start }, sort: \.takenAt)
+        _pressureReadings = Query(filter: #Predicate<BloodPressureReading> { $0.day == start }, sort: \.takenAt)
+    }
+
+    private var healthItems: [TodayHealthItem] {
+        TodayHealthItem.visible(glucose: glucoseReadings, insulin: insulinDoses, bloodPressure: pressureReadings,
+                                glucoseOn: glucoseOn, insulinOn: glucoseOn && insulinSwitch)
+    }
+
+    /// The Health card shows on today for the energy check-in, and on a past day only when it has something.
+    private var showsHealth: Bool {
+        let hasEntries = records.first?.energy != nil || !healthItems.isEmpty
+        return HealthTodayRules.isVisible(day: day, showsCard: showsHealthCard, hasEntries: hasEntries)
     }
 
     private var targets: Nutrition { profiles.first?.targets ?? Profile().targets }
@@ -272,7 +295,8 @@ private struct TodayDayContent: View {
                         .screenPadding()
                         .padding(.top, Space.l)
 
-                        TodayTimelineRows(summary: summary, planned: pending, unit: unit, now: tick.date)
+                        TodayTimelineRows(summary: summary, planned: pending, unit: unit, now: tick.date, health: healthItems)
+                        if showsHealth { HealthTodayCard(day: day).screenPadding().padding(.top, Space.l) }
                         if day.isToday { DailyInsightCard(day: day).screenPadding().padding(.vertical, Space.l) }
                     }
                     .listRowInsets(EdgeInsets())
@@ -299,6 +323,7 @@ private struct TodayDayContent: View {
                             TodayFocus(summary: summary, planned: pending, training: training, trend: trend, unit: unit)
                         case .timeline: EmptyView()
                         }
+                        if showsHealth { HealthTodayCard(day: day) }
                         DailyInsightCard(day: day)
                     }
                     .animation(.smooth, value: sentenceRepeatsMetrics)
