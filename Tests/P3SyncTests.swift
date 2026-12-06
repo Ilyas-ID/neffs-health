@@ -160,19 +160,23 @@ private func calendar(_ zone: String) -> Calendar {
         #expect(withPhoneCalendar.first { $0.identifier == "neffs.water.2026-03-29" }?.end == lastHomeDay.addingTimeInterval(86_400))
     }
 
-    @Test func aClockChangeDayIsMeasuredOnTheHomeClock() {
-        // London's clocks go forward on 29 March: a day logged at home is 23 hours long.
-        let spring = londonTime(3, 29)
-        #expect(AppleHealthRecords.dayEnd(of: spring, home: london) == londonTime(3, 30))
-        #expect(londonTime(3, 30).timeIntervalSince(spring) == 23 * 3600)
-        // Sydney's go back on 5 April. A day logged there doesn't say which zone it was, so it gets 24 hours.
-        let sydneyDay = calendar("Australia/Sydney").date(from: DateComponents(year: 2026, month: 4, day: 5))!
-        #expect(AppleHealthRecords.dailySpan(of: sydneyDay, now: londonTime(4, 10), calendar: london).end
-                == sydneyDay.addingTimeInterval(86_400))
-        // A weight logged at 23:30 on a 25-hour home day is still on its day.
-        let autumn = londonTime(10, 25)
-        let lateEvening = london.date(from: DateComponents(year: 2026, month: 10, day: 25, hour: 23, minute: 30))!
-        #expect(AppleHealthRecords.weightDate(day: autumn, loggedAt: lateEvening, calendar: london) == lateEvening)
+    @Test func aDayInParisFollowsTheSameClockChangeAsHome() {
+        // Paris changes its clocks at the same moment as London. With London as home, a day logged in Paris
+        // is 23 hours long in March and 25 in October, on either leg of the trip.
+        let paris = calendar("Europe/Paris"), utc = calendar("UTC")
+        func z(_ month: Int, _ day: Int, _ hour: Int, _ minute: Int = 0) -> Date {
+            utc.date(from: DateComponents(year: 2027, month: month, day: day, hour: hour, minute: minute))!
+        }
+        let spring = paris.date(from: DateComponents(year: 2027, month: 3, day: 28))!
+        #expect(spring == z(3, 27, 23))
+        #expect(AppleHealthRecords.dailySpan(of: spring, now: z(4, 1, 12), calendar: london).end == z(3, 28, 22))
+        #expect(AppleHealthRecords.dailySpan(of: spring, now: z(4, 1, 12), calendar: paris).end == z(3, 28, 22))
+        let autumn = paris.date(from: DateComponents(year: 2027, month: 10, day: 31))!
+        #expect(AppleHealthRecords.dailySpan(of: autumn, now: z(11, 2, 12), calendar: london).end == z(10, 31, 23))
+        // A weigh-in at 23:30 Paris time on the long day keeps its moment.
+        #expect(AppleHealthRecords.weightDate(day: autumn, loggedAt: z(10, 31, 22, 30), calendar: london) == z(10, 31, 22, 30))
+        // London's own clock-change day is 23 hours long.
+        #expect(AppleHealthRecords.dailySpan(of: londonTime(3, 29), now: londonTime(4, 1), calendar: london).end == londonTime(3, 30))
     }
 
     @Test func aDateLoggedInTwoZonesIsWhollyInOrOutOfTheWindow() {

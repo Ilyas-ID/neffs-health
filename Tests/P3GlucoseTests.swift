@@ -12,54 +12,70 @@ struct P3GlucoseTests {
 
     @Test("A meal back-filled for an earlier day counts at its clock time on that day")
     func backfilledMealUsesClockTime() {
-        // Logged on the 5th at 12:30 for the 3rd; a reading for the 3rd typed in a few minutes later.
+        // Logged on the 5th at 12:30 for the 3rd.
         let logs = [(day: date(3, 0), loggedAt: date(5, 12, 30))]
-        #expect(GlucoseDraft.lastFoodTime(before: date(3, 15), enteredAt: date(5, 12, 35), among: logs) == date(3, 12, 30))
-        // Typed in long after the meal was, it still counts at its clock time on the 3rd.
-        #expect(GlucoseDraft.lastFoodTime(before: date(3, 15), enteredAt: date(6, 9), among: logs) == date(3, 12, 30))
+        #expect(GlucoseDraft.lastFoodTime(before: date(3, 15), among: logs) == date(3, 12, 30))
     }
 
     @Test("Meals after the reading time are ignored, and the latest earlier one wins")
     func latestEarlierMeal() {
         let logs = [(day: date(3, 0), loggedAt: date(3, 8)), (day: date(3, 0), loggedAt: date(3, 13)),
                     (day: date(3, 0), loggedAt: date(3, 19))]
-        #expect(GlucoseDraft.lastFoodTime(before: date(3, 15), enteredAt: date(3, 15), among: logs) == date(3, 13))
-        #expect(GlucoseDraft.lastFoodTime(before: date(3, 7), enteredAt: date(3, 7), among: logs) == nil)
+        #expect(GlucoseDraft.lastFoodTime(before: date(3, 15), among: logs) == date(3, 13))
+        #expect(GlucoseDraft.lastFoodTime(before: date(3, 7), among: logs) == nil)
     }
 
-    @Test("A snack logged just after midnight for the evening before lines up with the next reading")
-    func lateSnackLinesUpWithTheReading() {
-        // Logged at 00:20 on the 6th while Today still showed the 5th.
+    @Test("A snack logged after midnight from the evening's page counts at its real time")
+    func lateSnackKeepsItsRealTime() {
+        // Logged at 00:20 on the 6th while Today still showed the 5th; a reading at 01:30 that night.
         let logs = [(day: date(5, 0), loggedAt: date(6, 0, 20))]
-        // A reading at 01:30 from a fresh Today page (filed under the 6th) sees the snack at its real time.
-        #expect(GlucoseDraft.lastFoodTime(before: date(6, 1, 30), enteredAt: date(6, 1, 30), among: logs) == date(6, 0, 20))
-        #expect(HealthMetrics.defaultContext(at: date(6, 1, 30), lastFoodAt: date(6, 0, 20)) == .afterMeal)
-        // A reading typed in at 01:30 from the same stale page is filed under the 5th at 01:30; both sit on
-        // the 5th's clock.
-        #expect(GlucoseDraft.lastFoodTime(before: date(5, 1, 30), enteredAt: date(6, 1, 30), among: logs) == date(5, 0, 20))
-        #expect(HealthMetrics.defaultContext(at: date(5, 1, 30), lastFoodAt: date(5, 0, 20)) == .afterMeal)
-        // Six hours after its day ended, a log is a back-fill and counts at its clock time on its own day.
-        #expect(GlucoseDraft.mealMoment(day: date(5, 0), loggedAt: date(6, 7), readingDay: date(6, 0), enteredAt: date(6, 7)) == date(5, 7))
+        #expect(GlucoseDraft.lastFoodTime(before: date(6, 1, 30), among: logs) == date(6, 0, 20))
+        #expect(GlucoseDraft.suggestedContext(at: date(6, 1, 30), among: logs) == .afterMeal)
+        // Past the small hours, a log for an earlier day is a back-fill at its clock time on that day.
+        #expect(GlucoseDraft.mealMoment(day: date(5, 0), loggedAt: date(6, 7)) == date(5, 7))
     }
 
-    @Test("The next night's snack never lands before a real early-hours reading")
+    @Test("A snack after midnight never lands before an earlier reading on the day it was filed under")
     func nextNightsSnackStaysAfterAnEarlyReading() {
-        // Dinner on the 4th at 19:30; a snack at 00:40 on the 6th from a page still showing the 5th.
-        let logs = [(day: date(4, 0), loggedAt: date(4, 19, 30)), (day: date(5, 0), loggedAt: date(6, 0, 40))]
-        // Editing a 03:00 reading typed in at 03:00 on the 5th: the snack came a day later.
-        #expect(GlucoseDraft.lastFoodTime(before: date(5, 3), enteredAt: date(5, 3), among: logs) == date(4, 19, 30))
-        // Back-filling 03:00 on the 5th at 09:00 on the 6th: the snack is real and later than the reading.
-        #expect(GlucoseDraft.lastFoodTime(before: date(5, 3), enteredAt: date(6, 9), among: logs) == date(4, 19, 30))
-        #expect(HealthMetrics.defaultContext(at: date(5, 3), lastFoodAt: date(4, 19, 30)) == .bedtime)
+        // Dinner on the 4th at 19:30, breakfast on the 5th at 08:00, and a snack at 00:40 on the 6th from a
+        // page still on the 5th. The 07:00 fasting reading from the 5th is typed in at 01:00 on the 6th.
+        let logs = [(day: date(4, 0), loggedAt: date(4, 19, 30)), (day: date(5, 0), loggedAt: date(5, 8)),
+                    (day: date(5, 0), loggedAt: date(6, 0, 40))]
+        #expect(GlucoseDraft.lastFoodTime(before: date(5, 7), among: logs) == date(4, 19, 30))
+        #expect(GlucoseDraft.suggestedContext(at: date(5, 7), among: logs) == .waking)
+        #expect(GlucoseDraft.lastFoodTime(before: date(5, 3), among: logs) == date(4, 19, 30))
+        #expect(GlucoseDraft.suggestedContext(at: date(5, 3), among: logs) == .bedtime)
     }
 
-    @Test("A snack and a reading typed in the same minute from a stale page line up")
-    func sameMinuteOnAStalePage() {
-        let snack = date(6, 0, 40).addingTimeInterval(30)   // 00:40:30 on the 6th, filed under the 5th
-        let logs = [(day: date(5, 0), loggedAt: snack)]
-        // The reading opens at 00:40:00 on the 5th (a past day's reading carries no seconds).
-        #expect(GlucoseDraft.lastFoodTime(before: date(5, 0, 40), enteredAt: date(6, 0, 40).addingTimeInterval(50),
-                                          among: logs) == date(5, 0, 40))
+    @Test("Food typed in either side of midnight from the evening's page counts the same way")
+    func dinnerEitherSideOfMidnight() {
+        // A reading at 00:30 on the 6th: the 5th's page opens on now in the small hours.
+        let justBefore = [(day: date(5, 0), loggedAt: date(5, 23, 50))]
+        let justAfter = [(day: date(5, 0), loggedAt: date(6, 0, 5))]
+        #expect(GlucoseDraft.suggestedContext(at: date(6, 0, 30), among: justBefore) == .afterMeal)
+        #expect(GlucoseDraft.suggestedContext(at: date(6, 0, 30), among: justAfter) == .afterMeal)
+        // A snack from the night before last is not recent.
+        let old = [(day: date(4, 0), loggedAt: date(4, 22))]
+        #expect(GlucoseDraft.recentMealTime(before: date(6, 0, 30), among: old) == nil)
+        #expect(GlucoseDraft.suggestedContext(at: date(6, 0, 30), among: old) == .bedtime)
+    }
+
+    @Test("Three hours after a meal is judged on the minutes the sheet shows")
+    func threeHoursToTheMinute() {
+        let lunch = [(day: date(5, 0), loggedAt: date(5, 9, 30).addingTimeInterval(40))]
+        let reading = date(5, 12, 30).addingTimeInterval(20)
+        #expect(GlucoseDraft.recentMealTime(before: reading, among: lunch) == date(5, 9, 30))
+        #expect(GlucoseDraft.suggestedContext(at: reading, among: lunch) == .afterMeal)
+        // At 12:31 it no longer counts.
+        #expect(GlucoseDraft.recentMealTime(before: date(5, 12, 31), among: lunch) == nil)
+        #expect(GlucoseDraft.suggestedContext(at: date(5, 12, 31), among: lunch) == .beforeMeal)
+    }
+
+    @Test("A meal and a back-filled reading entered in the same minute line up")
+    func sameMinuteBackfill() {
+        // On the 3rd's page at 12:30:40 on the 5th: lunch logged for the 3rd, then a reading opened at 12:30 on the 3rd.
+        let logs = [(day: date(3, 0), loggedAt: date(5, 12, 30).addingTimeInterval(40))]
+        #expect(GlucoseDraft.lastFoodTime(before: date(3, 12, 30), among: logs) == date(3, 12, 30))
     }
 
     @Test("The glucose sheet's number message keeps the unit with its number")

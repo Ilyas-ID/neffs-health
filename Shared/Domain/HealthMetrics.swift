@@ -135,8 +135,11 @@ nonisolated enum HealthMetrics {
     }
 
     /// A reasonable default context for a new reading, from the time and the most recent food logged.
+    /// A reading this soon after food counts as after a meal.
+    static let afterMealWindow: TimeInterval = 3 * 3_600
+
     static func defaultContext(at time: Date, lastFoodAt: Date?, calendar: Calendar = .current) -> GlucoseContext {
-        if let lastFoodAt, lastFoodAt <= time, time.timeIntervalSince(lastFoodAt) <= 3 * 3_600 { return .afterMeal }
+        if let lastFoodAt, lastFoodAt <= time, time.timeIntervalSince(lastFoodAt) <= afterMealWindow { return .afterMeal }
         let hour = calendar.component(.hour, from: time)
         let ateToday = lastFoodAt.map { calendar.isDate($0, inSameDayAs: time) && $0 <= time } ?? false
         if (4..<11).contains(hour), !ateToday { return .waking }

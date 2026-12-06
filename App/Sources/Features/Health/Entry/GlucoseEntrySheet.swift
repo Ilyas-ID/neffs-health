@@ -66,31 +66,36 @@ nonisolated struct GlucoseDraft: Equatable {
         return HealthMetrics.position(of: value, in: range)
     }
 
-    /// When food was last logged at or before a reading taken at `time` and entered at `enteredAt` (now for
-    /// a new reading, its `loggedAt` when editing), from `(day, loggedAt)` pairs.
-    @MainActor static func lastFoodTime(before time: Date, enteredAt: Date, among logs: [(day: Date, loggedAt: Date)]) -> Date? {
-        logs.map { mealMoment(day: $0.day, loggedAt: $0.loggedAt, readingDay: time.dayStart, enteredAt: enteredAt) }
-            .filter { $0 <= time }.max()
+    /// Times as the sheet shows them, to the minute: a reading opened on a past day carries no seconds,
+    /// and a meal and a reading shown as 09:30 and 12:30 are three hours apart.
+    static func minute(_ date: Date) -> Date {
+        Date(timeIntervalSinceReferenceDate: (date.timeIntervalSinceReferenceDate / 60).rounded(.down) * 60)
     }
 
-    /// When a meal counts as eaten, next to a reading filed under `readingDay`, to the minute (a reading
-    /// opened on a past day carries no seconds).
-    /// - A Today page left on the evening before files both a snack and a reading typed in after midnight
-    ///   under that evening, at their clock times. A meal like that, typed in up to six hours before the
-    ///   reading was, sits at its clock time on the reading's day so the two line up.
-    /// - Otherwise a meal logged during its day, or up to six hours after it ended (a snack after
-    ///   midnight), keeps its real moment, and a later back-fill counts at its clock time on its own day.
-    @MainActor static func mealMoment(day: Date, loggedAt: Date, readingDay: Date, enteredAt: Date) -> Date {
-        let dayEnd = day.addingDays(1)
-        let moment: Date
-        if day == readingDay, loggedAt >= dayEnd, loggedAt <= enteredAt, enteredAt.timeIntervalSince(loggedAt) <= 6 * 3_600 {
-            moment = TodayEvent.clockTime(loggedAt, on: day)
-        } else if loggedAt >= day, loggedAt < dayEnd.addingTimeInterval(6 * 3_600) {
-            moment = loggedAt
-        } else {
-            moment = TodayEvent.clockTime(loggedAt, on: day)
-        }
-        return Date(timeIntervalSinceReferenceDate: (moment.timeIntervalSinceReferenceDate / 60).rounded(.down) * 60)
+    /// When a meal counts as eaten, to the minute. A meal logged during its day, or within the small hours
+    /// after it (a snack after midnight from a page left on the evening before), keeps its real moment; one
+    /// typed in later for an earlier day counts at its clock time on that day. Depends on the log alone.
+    @MainActor static func mealMoment(day: Date, loggedAt: Date) -> Date {
+        let lateEnd = day.addingDays(1).addingTimeInterval(HealthInput.smallHours)
+        return minute(loggedAt >= day && loggedAt < lateEnd ? loggedAt : TodayEvent.clockTime(loggedAt, on: day))
+    }
+
+    /// The latest meal at or before a reading taken at `time`, from `(day, loggedAt)` pairs, to the minute.
+    @MainActor static func lastFoodTime(before time: Date, among logs: [(day: Date, loggedAt: Date)]) -> Date? {
+        let reading = minute(time)
+        return logs.map { mealMoment(day: $0.day, loggedAt: $0.loggedAt) }.filter { $0 <= reading }.max()
+    }
+
+    /// The last meal when it was recent enough to count as after a meal, for the sheet's "Last food" line.
+    @MainActor static func recentMealTime(before time: Date, among logs: [(day: Date, loggedAt: Date)]) -> Date? {
+        guard let meal = lastFoodTime(before: time, among: logs),
+              minute(time).timeIntervalSince(meal) <= HealthMetrics.afterMealWindow else { return nil }
+        return meal
+    }
+
+    /// The context the sheet suggests for a reading at `time` until the user picks one.
+    @MainActor static func suggestedContext(at time: Date, among logs: [(day: Date, loggedAt: Date)]) -> GlucoseContext {
+        HealthMetrics.defaultContext(at: minute(time), lastFoodAt: lastFoodTime(before: time, among: logs))
     }
 
     /// Saves a new reading, or changes `existing`. Returns nil when the number is not valid.
@@ -123,8 +128,6 @@ private struct GlucoseEditor: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.locale) private var locale
     let reading: GlucoseReading?
-    /// When this reading was typed in: now for a new one, its own `loggedAt` when editing.
-    private let enteredAt: Date
 
     @State private var draft: GlucoseDraft
     /// Once the user taps a chip, changing the time no longer changes the context.
@@ -135,7 +138,6 @@ private struct GlucoseEditor: View {
 
     init(day: Date, reading: GlucoseReading?) {
         self.reading = reading
-        enteredAt = reading?.loggedAt ?? .now
         if let reading {
             _draft = State(initialValue: GlucoseDraft(reading: reading))
             _chosenContext = State(initialValue: true)
@@ -223,7 +225,7 @@ private struct GlucoseEditor: View {
                 }
             }
             if let lastFood {
-                Label("Last food: \(lastFood.title) · \(GlucoseDraft.mealMoment(day: lastFood.day, loggedAt: lastFood.loggedAt, readingDay: draft.takenAt.dayStart, enteredAt: enteredAt).formatted(date: .omitted, time: .shortened))",
+                Label("Last food: \(lastFood.title) · \(GlucoseDraft.mealMoment(day: lastFood.day, loggedAt: lastFood.loggedAt).formatted(date: .omitted, time: .shortened))",
                       systemImage: "fork.knife")
                     .font(.footnote).foregroundStyle(.inkSecondary)
                     .accessibilityElement(children: .combine)
@@ -233,17 +235,12 @@ private struct GlucoseEditor: View {
     }
 
     private func refreshFood() {
-        let time = draft.takenAt
-        let threeHours: TimeInterval = 3 * 3_600
-        let logs = recentFood(before: time)
-        guard let at = GlucoseDraft.lastFoodTime(before: time, enteredAt: enteredAt, among: logs.map { ($0.day, $0.loggedAt) }),
-              time.timeIntervalSince(at) <= threeHours else {
+        let logs = recentFood(before: draft.takenAt)
+        guard let meal = GlucoseDraft.recentMealTime(before: draft.takenAt, among: logs.map { ($0.day, $0.loggedAt) }) else {
             lastFood = nil
             return
         }
-        lastFood = logs.first {
-            GlucoseDraft.mealMoment(day: $0.day, loggedAt: $0.loggedAt, readingDay: time.dayStart, enteredAt: enteredAt) == at
-        }
+        lastFood = logs.first { GlucoseDraft.mealMoment(day: $0.day, loggedAt: $0.loggedAt) == meal }
     }
 
     /// Food logged for the day of `time` and the day before.
@@ -252,8 +249,7 @@ private struct GlucoseEditor: View {
     }
 
     private func applyDefaultContext() {
-        let food = GlucoseDraft.lastFoodTime(before: draft.takenAt, enteredAt: enteredAt,
-                                             among: recentFood(before: draft.takenAt).map { ($0.day, $0.loggedAt) })
-        draft.context = HealthMetrics.defaultContext(at: draft.takenAt, lastFoodAt: food)
+        draft.context = GlucoseDraft.suggestedContext(at: draft.takenAt,
+                                                      among: recentFood(before: draft.takenAt).map { ($0.day, $0.loggedAt) })
     }
 }

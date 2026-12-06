@@ -6,6 +6,7 @@ import WidgetKit
 struct NeffsHealthApp: App {
     @State private var router = AppRouter()
     @State private var appleHealth = AppleHealthModel()
+    @Environment(\.scenePhase) private var scenePhase
 
     init() {
         Appearance.apply()
@@ -33,6 +34,9 @@ struct NeffsHealthApp: App {
                 }
                 .tint(.brand)
                 .onOpenURL { router.open($0) }
+                .onChange(of: scenePhase) { _, phase in
+                    if phase == .active { router.appBecameActive() }
+                }
                 .onReceive(NotificationCenter.default.publisher(for: ModelContext.didSave)) { _ in
                     // Keep widgets and Control Centre controls in step with every saved change.
                     WidgetCenter.shared.reloadAllTimelines()

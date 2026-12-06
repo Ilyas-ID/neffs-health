@@ -7,6 +7,23 @@ import Testing
 @Suite struct P3TodayTests {
     private let container = AppStore.makeContainer(inMemory: true)
 
+    @Test func todayMovesOnWhenTheAppOpensOnANewDate() {
+        let calendar = Calendar.current
+        func at(_ day: Int, _ hour: Int) -> Date { calendar.date(from: DateComponents(year: 2026, month: 12, day: day, hour: hour))! }
+        let third = at(3, 0), fifth = at(5, 0), sixth = at(6, 0)
+        // Left on Today on the 5th, opened the next morning: Today.
+        #expect(AppRouter.dayToShow(showing: fifth, lastActiveDay: fifth, now: at(6, 8)) == sixth)
+        // A past day left open overnight: also today on the new date.
+        #expect(AppRouter.dayToShow(showing: third, lastActiveDay: fifth, now: at(6, 8)) == sixth)
+        // On the same date nothing moves, including a day the user went back to.
+        #expect(AppRouter.dayToShow(showing: third, lastActiveDay: fifth, now: at(5, 20)) == third)
+        #expect(AppRouter.dayToShow(showing: fifth, lastActiveDay: fifth, now: at(5, 23)) == fifth)
+        // The router itself: a page left on the 5th shows the 6th once the app is active again.
+        let router = AppRouter()
+        router.appBecameActive(now: .now.addingDays(1))
+        #expect(router.day == Date.now.addingDays(1).dayStart)
+    }
+
     @Test func manualSleepOffersHalfHourStepsFromFourToEleven() {
         let options = ManualSleep.options
         #expect(options.first == 4)
