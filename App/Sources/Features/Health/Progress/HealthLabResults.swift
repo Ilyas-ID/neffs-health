@@ -36,6 +36,7 @@ private struct LabResultHeadline: View {
                 .font(.subheadline.weight(.medium)).foregroundStyle(.inkSecondary)
             HStack(alignment: .firstTextBaseline, spacing: Space.xxs) {
                 Text("\(Int(result.value.rounded()))").font(.metricLarge).foregroundStyle(.ink)
+                    .contentTransition(.numericText())
                 Text(result.kind.unit).font(.subheadline).foregroundStyle(.inkSecondary)
             }
             Text("\(Format.hba1cPercent(result.value)) · Test on \(Format.longDate(result.takenAt))")
@@ -105,13 +106,13 @@ struct LabResultsDetailRows: View {
 
         VStack(alignment: .leading, spacing: Space.s) {
             SectionHeader("About HbA1c")
-            Text("HbA1c reflects your average blood sugar over the last 2 to 3 months. It is measured by a blood test arranged by your GP or clinic. The NHS uses these ranges:")
+            Text("HbA1c is a blood test that reflects your average blood sugar over recent months. Your GP or clinic arranges it. The NHS uses these ranges:")
                 .font(.subheadline).foregroundStyle(.ink)
                 .fixedSize(horizontal: false, vertical: true)
             VStack(alignment: .leading, spacing: Space.s) {
-                HealthBandRow(title: "Below the prediabetes range", detail: "Below 42 mmol/mol")
-                HealthBandRow(title: "Prediabetes", detail: "42 to 47 mmol/mol")
-                HealthBandRow(title: "Diabetes range", detail: "48 mmol/mol or more")
+                HealthBandRow(title: "Below the prediabetes range", detail: "Below \(Format.hba1c(HealthReference.hba1cRaisedFrom))")
+                HealthBandRow(title: "Prediabetes", detail: "42 to \(Format.hba1c(HealthReference.hba1cDiabetesFrom - 1))")
+                HealthBandRow(title: "Diabetes range", detail: "\(Format.hba1c(HealthReference.hba1cDiabetesFrom)) or more")
             }
             Text("Your GP or diabetes team can explain what a result means for you. Source: NHS.")
                 .font(.footnote).foregroundStyle(.inkSecondary)

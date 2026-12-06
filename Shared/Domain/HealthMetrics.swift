@@ -68,15 +68,15 @@ nonisolated struct BloodPressureAverage: Equatable, Sendable {
     var readings: Int
 }
 
-/// Waist-to-height bands from NICE NG246.
+/// Waist-to-height bands from NICE NG246, under the names NICE gives them.
 nonisolated enum WaistToHeightBand: Equatable, Sendable {
     case healthy, increased, high
 
     var title: String {
         switch self {
-        case .healthy: "Healthy range"
-        case .increased: "Increased health risk"
-        case .high: "High health risk"
+        case .healthy: "Healthy central adiposity"
+        case .increased: "Increased central adiposity"
+        case .high: "High central adiposity"
         }
     }
 }

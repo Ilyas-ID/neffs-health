@@ -3,13 +3,17 @@ import SwiftUI
 
 struct ProgressScreen: View {
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(AppRouter.self) private var router
     @State private var today = Date.now.dayStart
+    @State private var path = NavigationPath()
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             ProgressContent(today: today)
                 .navigationTitle("Progress")
         }
+        // "Open Health" from a link or shortcut lands on the section, not on a detail pushed earlier.
+        .onChange(of: router.progressResetRevision) { path = NavigationPath() }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { today = Date.now.dayStart }
         }
@@ -106,7 +110,8 @@ private struct ProgressContent: View {
         // One destination for every strength row, on the List rather than inside its lazy rows.
         .navigationDestination(item: $openExercise) { ExerciseDetailView(exercise: $0) }
         // The Health section's detail screens, for the same reason.
-        .navigationDestination(for: HealthDestination.self) { HealthDestinationView(destination: $0) }
+        .navigationDestination(for: HealthDestination.self) { HealthDestinationView(destination: $0, today: today) }
+        .onChange(of: router.progressResetRevision) { openExercise = nil }
         .scrollContentBackground(.hidden)
         // Keeps the last card clear of the tab bar.
         .contentMargins(.bottom, Space.l, for: .scrollContent)

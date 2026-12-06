@@ -9,8 +9,8 @@ nonisolated struct BloodPressureDraft: Equatable {
     var takenAt: Date
     var note = ""
 
-    /// NICE NG136: sit quietly first, then take two readings a minute apart.
-    static let tip = "Sit quietly for 5 minutes first, then take two readings a minute apart."
+    /// NICE NG136: sit and relax with the arm supported, then take two readings at least a minute apart.
+    static let tip = "Sit down and relax, rest your arm so it is supported, and take two readings at least a minute apart."
 
     init(takenAt: Date) {
         self.takenAt = takenAt
@@ -51,7 +51,7 @@ nonisolated struct BloodPressureDraft: Equatable {
             case .systolicRange: "The top number should be between \(sys.lowerBound) and \(sys.upperBound)."
             case .diastolicRange: "The bottom number should be between \(dia.lowerBound) and \(dia.upperBound)."
             case .notAboveDiastolic: "The top number should be higher than the bottom number."
-            case .pulseRange: "Pulse should be between \(pulse.lowerBound) and \(pulse.upperBound) bpm, or leave it empty."
+            case .pulseRange: "Pulse should be between \(pulse.lowerBound) and \(pulse.upperBound)\(Format.unitSpace)bpm, or leave it empty."
             }
         }
     }

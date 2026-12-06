@@ -25,7 +25,7 @@ struct EnergySleepCard: View {
             }
             if !ratings.isEmpty || (showsManualSleep && !sleep.isEmpty) {
                 ProgressRule()
-                HealthSeeAllLink(title: "Energy and sleep by day", destination: .energy)
+                HealthSeeAllLink(title: "Energy and sleep over time", destination: .energy)
             }
         }
         .healthCard()

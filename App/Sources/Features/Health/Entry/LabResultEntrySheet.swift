@@ -9,6 +9,8 @@ nonisolated struct LabResultDraft: Equatable {
     var usesPercent = false
     var testDate: Date
     var note = ""
+    /// The test date an edit started from, so a save can tell whether the user changed it.
+    var originalTestDate: Date?
 
     static let source = "From a blood test arranged by your GP or clinic."
 
@@ -19,6 +21,7 @@ nonisolated struct LabResultDraft: Equatable {
     init(result: LabResult, locale: Locale = .current) {
         text = HealthInput.text(result.value.rounded(), decimals: 0, locale: locale)
         testDate = result.takenAt
+        originalTestDate = result.takenAt
         note = result.note
     }
 
@@ -61,7 +64,7 @@ nonisolated struct LabResultDraft: Equatable {
             if usesPercent {
                 "Enter a result between \(Self.percent(Self.percentBounds.low)) and \(Self.percent(Self.percentBounds.high))."
             } else {
-                "Enter a result between \(Int(HealthReference.hba1cEntryRange.lowerBound)) and \(Int(HealthReference.hba1cEntryRange.upperBound)) mmol/mol."
+                "Enter a result between \(Int(HealthReference.hba1cEntryRange.lowerBound)) and \(Int(HealthReference.hba1cEntryRange.upperBound))\(Format.unitSpace)mmol/mol."
             }
         }
     }
@@ -86,15 +89,22 @@ nonisolated struct LabResultDraft: Equatable {
             : HealthInput.text(carried, decimals: 0, locale: locale)
     }
 
+    /// The day to move a saved result to, or nil to leave it alone. Only a date the user changed moves it:
+    /// recomputing the day from an untouched date shifts it by one in a time zone west of where it was entered.
+    func newDay(replacing storedDay: Date) -> Date? {
+        guard testDate != originalTestDate else { return nil }
+        let day = testDate.dayStart
+        return day == storedDay ? nil : day
+    }
+
     @MainActor @discardableResult
     func save(existing: LabResult?, in modelContext: ModelContext, locale: Locale = .current) -> LabResult? {
         guard let value = mmolPerMol(locale: locale) else { return nil }
         let note = note.trimmingCharacters(in: .whitespacesAndNewlines)
-        let day = testDate.dayStart
-        guard let existing else { return modelContext.logHbA1c(value, testedOn: day, note: note) }
+        guard let existing else { return modelContext.logHbA1c(value, testedOn: testDate.dayStart, note: note) }
         existing.value = value
         existing.note = note
-        if existing.day != day { existing.move(to: day) }
+        if let day = newDay(replacing: existing.day) { existing.move(to: day) }
         modelContext.saveQuietly()
         return existing
     }

@@ -35,7 +35,7 @@ import Testing
     @Test func withoutARangeGlucoseIsCountedNotJudged() {
         var facts = HealthTakeawayFacts()
         facts.glucoseToday = [5.4]
-        #expect(HealthSummary.takeaway(facts, today: time(20, 9)) == "You've logged 1 glucose reading today.")
+        #expect(HealthSummary.takeaway(facts, today: time(20, 9)) == "You\u{2019}ve logged 1 glucose reading today.")
         facts.glucoseToday = [5.4, 6.1]
         facts.glucoseRange = range
         #expect(HealthSummary.takeaway(facts, today: time(20, 9)) == "2 of 2 glucose readings today were in your range.")
@@ -199,8 +199,8 @@ import Testing
     @Test func appleHealthValuesAlwaysCarryTheirTime() {
         let now = time(20, 18)
         #expect(HealthSummary.appleHealthTime(now.addingTimeInterval(-20), now: now) == "Just now")
-        #expect(HealthSummary.appleHealthTime(now.addingTimeInterval(-25 * 60), now: now) == "25 min ago")
-        #expect(HealthSummary.appleHealthTime(now.addingTimeInterval(-3 * 3_600 - 60), now: now) == "3 h ago")
+        #expect(HealthSummary.appleHealthTime(now.addingTimeInterval(-25 * 60), now: now) == "25\u{00A0}min ago")
+        #expect(HealthSummary.appleHealthTime(now.addingTimeInterval(-3 * 3_600 - 60), now: now) == "3\u{00A0}h ago")
         let morning = time(20, 7, 10)
         #expect(HealthSummary.appleHealthTime(morning, now: now) == "Today \(morning.formatted(date: .omitted, time: .shortened))")
         let lastNight = time(19, 22, 40)
@@ -222,7 +222,7 @@ import Testing
         let heavy = try #require(HealthSummary.waistToHeight(waistCm: 110, heightCm: 180, weightKg: 120))
         #expect(heavy.band == nil && heavy.note?.contains("BMI of 35") == true)
         let slim = try #require(HealthSummary.waistToHeight(waistCm: 70, heightCm: 180, weightKg: 70))
-        #expect(slim.band == nil && slim.note == "NICE's bands start at 0.40.")
+        #expect(slim.band == nil && slim.note == "NICE\u{2019}s bands start at 0.40.")
         #expect(HealthSummary.waistToHeight(waistCm: 80, heightCm: 0, weightKg: 70) == nil)
     }
 
@@ -230,7 +230,7 @@ import Testing
         #expect(HealthSummary.hba1cNote(41).contains("starts at 42"))
         #expect(HealthSummary.hba1cNote(41.6).contains("42 to 47")) // shows as 42
         #expect(HealthSummary.hba1cNote(47.4).contains("42 to 47"))
-        #expect(HealthSummary.hba1cNote(47.6).contains("48 mmol/mol or more")) // shows as 48
+        #expect(HealthSummary.hba1cNote(47.6).contains("48\u{00A0}mmol/mol or more")) // shows as 48
         for value in [30.0, 44, 70] { #expect(HealthSummary.hba1cNote(value).hasPrefix("The NHS")) }
     }
 

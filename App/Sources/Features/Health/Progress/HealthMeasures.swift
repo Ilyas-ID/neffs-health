@@ -64,7 +64,7 @@ struct HealthMeasureCard: View {
                         .font(.subheadline.weight(.semibold)).foregroundStyle(.brand)
                         .accessibilityHidden(true)
                     Text(metric.title)
-                        .font(.headline).foregroundStyle(.ink)
+                        .font(.sectionTitle).foregroundStyle(.ink)
                     Spacer(minLength: Space.s)
                     Image(systemName: "chevron.right")
                         .font(.caption.weight(.semibold)).foregroundStyle(.inkTertiary)
@@ -77,7 +77,7 @@ struct HealthMeasureCard: View {
                 }
                 if let comparison {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(comparison.phrase)
+                        Text(HealthSummary.comparisonLine(metric, comparison))
                             .font(.subheadline.weight(.medium)).foregroundStyle(.ink)
                         Text(HealthSummary.usualDetail(metric, comparison))
                             .font(.footnote).foregroundStyle(.inkSecondary)
@@ -105,7 +105,7 @@ struct HealthMeasureCard: View {
     private func spoken(current: MeasureCurrent?, comparison: UsualComparison?) -> String {
         var parts: [String] = []
         if let current { parts.append("\(HealthSummary.spokenMetricText(metric, current.value)), \(current.caption.replacingOccurrences(of: " · ", with: ", "))") }
-        if let comparison { parts.append(comparison.phrase) }
+        if let comparison { parts.append(HealthSummary.comparisonLine(metric, comparison)) }
         return parts.joined(separator: ". ")
     }
 }
@@ -116,15 +116,27 @@ private struct MeasureValue: View {
     let value: Double
 
     var body: some View {
-        let parts = HealthSummary.metricValue(metric, value)
-        ViewThatFits(in: .horizontal) {
-            HStack(alignment: .firstTextBaseline, spacing: Space.xxs) { content(parts) }
-            VStack(alignment: .leading, spacing: 0) { content(parts) }
+        let parts = HealthSummary.metricParts(metric, value)
+        if parts.count > 1 {
+            // Sleep reads "7 h 10 min": numbers in the metric style, units small, in one wrapping Text.
+            parts.reduce(Text("")) { text, part in
+                Text("\(text)\(Text(part.number).font(.metric).foregroundStyle(Color.ink))\(Text(Format.unitSpace + part.unit + " ").font(.subheadline).foregroundStyle(Color.inkSecondary))")
+            }
+            .contentTransition(.numericText())
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .fixedSize(horizontal: false, vertical: true)
+        } else if let only = parts.first {
+            let pair = (number: only.number, unit: only.unit)
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: Space.xxs) { content(pair) }
+                VStack(alignment: .leading, spacing: 0) { content(pair) }
+            }
         }
     }
 
     @ViewBuilder private func content(_ parts: (number: String, unit: String)) -> some View {
         Text(parts.number).font(.metric).foregroundStyle(.ink)
+            .contentTransition(.numericText())
         if !parts.unit.isEmpty {
             Text(parts.unit).font(.subheadline).foregroundStyle(.inkSecondary)
         }
@@ -223,7 +235,7 @@ struct MeasureDetailRows: View {
         if let comparison {
             VStack(alignment: .leading, spacing: Space.s) {
                 SectionHeader("Your usual range")
-                Text(comparison.phrase)
+                Text(HealthSummary.comparisonLine(metric, comparison))
                     .font(.headline).foregroundStyle(.ink)
                 Text(HealthSummary.usualDetail(metric, comparison))
                     .font(.subheadline).foregroundStyle(.ink)

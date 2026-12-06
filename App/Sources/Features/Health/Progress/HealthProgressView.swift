@@ -81,8 +81,20 @@ struct HealthProgressView: View {
         dayRecords.contains { $0.energy != nil } || (!appleHealthHasSleep && dayRecords.contains { $0.sleepHours != nil })
     }
 
+    /// Readings from other sources count in the average, as they do on the chart.
+    private var bloodPressureAverage: BloodPressureAverage? {
+        HealthMetrics.bloodPressureAverage(bloodPressurePoints.map { ($0.date, $0.systolic, $0.diastolic) }, endingAt: today)
+    }
+
+    /// The newest reading, from the last 90 days or older: the card stays reachable once the chart is empty.
+    private var latestBloodPressurePoint: BloodPressurePoint? {
+        [bloodPressurePoints.last, latestBloodPressure.first?.point].compactMap { $0 }.max { $0.date < $1.date }
+    }
+
+    private var showsBloodPressure: Bool { latestBloodPressurePoint != nil }
+
     private var isEmpty: Bool {
-        !showsGlucose && bloodPressurePoints.isEmpty && measures.isEmpty && waist.isEmpty && labResults.isEmpty && !showsEnergy
+        !showsGlucose && !showsBloodPressure && measures.isEmpty && waist.isEmpty && labResults.isEmpty && !showsEnergy
     }
 
     #if DEBUG
@@ -142,11 +154,9 @@ struct HealthProgressView: View {
                             latest: latestGlucose.first)
                     .progressRow()
             }
-            let points = bloodPressurePoints
-            if !points.isEmpty, shows("bloodPressure") {
-                BloodPressureCard(today: today, points: points,
-                                  average: HealthMetrics.bloodPressureAverage(bloodPressure.map { ($0.takenAt, $0.systolic, $0.diastolic) },
-                                                                              endingAt: today))
+            if showsBloodPressure, shows("bloodPressure") {
+                BloodPressureCard(today: today, points: bloodPressurePoints, latest: latestBloodPressurePoint,
+                                  average: bloodPressureAverage)
                     .progressRow()
             }
             ForEach(measures.filter { shows($0.rawValue) || shows("measures") }) { metric in
@@ -184,9 +194,8 @@ struct HealthProgressView: View {
 
     private var takeawayCard: some View {
         var facts = HealthTakeawayFacts()
-        facts.bloodPressureAverage = HealthMetrics.bloodPressureAverage(bloodPressure.map { ($0.takenAt, $0.systolic, $0.diastolic) },
-                                                                        endingAt: today)
-        facts.latestBloodPressure = bloodPressurePoints.last
+        facts.bloodPressureAverage = bloodPressureAverage
+        facts.latestBloodPressure = latestBloodPressurePoint
         if glucoseOn {
             facts.glucoseToday = glucose.filter { $0.day == today }.map(\.mmolPerL)
             facts.glucoseRange = range
