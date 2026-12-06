@@ -103,6 +103,7 @@ struct TodayTimelineHeader: View {
 
 struct TodayTimelineRows: View {
     @Environment(AppRouter.self) private var router
+    @Environment(\.dynamicTypeSize) private var typeSize
     let summary: DaySummary
     let planned: [PlannedMeal]
     let unit: WeightUnit
@@ -233,8 +234,12 @@ struct TodayTimelineRows: View {
             if let flag, let symbol = flag.symbol {
                 let lead = Text("\(detail) \u{00B7} ").foregroundStyle(Color.inkSecondary)
                 let arrow = Text(Image(systemName: symbol)).foregroundStyle(Color.over)
-                // Non-breaking spaces keep "above your range" together when the line wraps.
-                let words = Text(" \(TodayHealthItem.unbreakable(flag.phrase.lowercased()))").foregroundStyle(Color.over)
+                // Non-breaking spaces keep "above your range" together when the line wraps. At accessibility
+                // sizes the joined phrase is wider than the column and would break mid-word, so it wraps
+                // between words there.
+                let phrase = flag.phrase.lowercased()
+                let words = Text(" \(typeSize.isAccessibilitySize ? phrase : TodayHealthItem.unbreakable(phrase))")
+                    .foregroundStyle(Color.over)
                 Text("\(lead)\(arrow)\(words)")
             } else {
                 Text(detail).foregroundStyle(.inkSecondary)

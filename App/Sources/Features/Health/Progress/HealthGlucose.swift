@@ -78,7 +78,7 @@ struct GlucoseCard: View {
             }
             .accessibilityElement(children: .combine)
             .accessibilityLabel("Latest from Apple Health")
-            .accessibilityValue("\(GlucoseText.spokenValue(sample.mmolPerL, range: nil)), \(sensorTime)")
+            .accessibilityValue("\(GlucoseText.spokenValue(sample.mmolPerL, range: nil)), \(HealthSummary.appleHealthTime(sample.date, now: appleHealth.lastRefreshed ?? .now, spoken: true))")
         }
     }
 
@@ -241,11 +241,16 @@ private struct GlucoseDayView: View {
                 }
             }
             if readings.contains(where: { HealthMetrics.roundedGlucose($0.mmolPerL) < HealthReference.hypoBelow }) {
-                Link("About low blood sugar (NHS)", destination: nhsLowBloodSugarURL)
-                    .font(.subheadline.weight(.medium))
-                    .multilineTextAlignment(.leading)
-                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                    .buttonStyle(.borderless)
+                // The alignment and frame sit on the label, as on the blood pressure link: on the Link itself
+                // a wrapped title is centred and only the glyphs take taps.
+                Link(destination: nhsLowBloodSugarURL) {
+                    Text("About low blood sugar (NHS)")
+                        .font(.subheadline.weight(.medium))
+                        .multilineTextAlignment(.leading)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.borderless)
             }
         }
         .onChange(of: day) { selection = nil }

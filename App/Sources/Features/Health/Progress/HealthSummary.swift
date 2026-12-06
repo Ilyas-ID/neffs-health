@@ -168,11 +168,18 @@ nonisolated enum HealthSummary {
 
     /// When a value from Apple Health was recorded: "25 min ago", "3 h ago", "Today 07:10",
     /// "Yesterday 22:40" or "3 Dec". Apple Health data can arrive late, so it always carries its time.
-    static func appleHealthTime(_ date: Date, now: Date, calendar: Calendar = .current) -> String {
+    /// `spoken` spells the units out for VoiceOver, which reads "h" and "min" letter by letter.
+    static func appleHealthTime(_ date: Date, now: Date, calendar: Calendar = .current, spoken: Bool = false) -> String {
         let seconds = max(0, now.timeIntervalSince(date))
         if seconds < 60 { return "Just now" }
-        if seconds < 3_600 { return "\(Int(seconds / 60))\(Format.unitSpace)min ago" }
-        if seconds < 6 * 3_600 { return "\(Int(seconds / 3_600))\(Format.unitSpace)h ago" }
+        if seconds < 3_600 {
+            let minutes = Int(seconds / 60)
+            return spoken ? "\(minutes) \(minutes == 1 ? "minute" : "minutes") ago" : "\(minutes)\(Format.unitSpace)min ago"
+        }
+        if seconds < 6 * 3_600 {
+            let hours = Int(seconds / 3_600)
+            return spoken ? "\(hours) \(hours == 1 ? "hour" : "hours") ago" : "\(hours)\(Format.unitSpace)h ago"
+        }
         let time = date.formatted(date: .omitted, time: .shortened)
         if calendar.isDate(date, inSameDayAs: now) { return "Today \(time)" }
         if let yesterday = calendar.date(byAdding: .day, value: -1, to: now), calendar.isDate(date, inSameDayAs: yesterday) {
@@ -254,12 +261,12 @@ nonisolated enum HealthSummary {
             TimeInRangeRow(label: "Above \(value(veryHigh))", percent: percent(result.veryHigh),
                            consensus: "Less than \(Int(HealthReference.timeVeryHighTargetPercent))%", isInRange: false),
             TimeInRangeRow(label: "\(value(high + 0.1)) to \(value(veryHigh))", percent: percent(result.high),
-                           consensus: "Less than \(Int(HealthReference.timeAboveTargetPercent))% above \(value(high)), with the band above",
+                           consensus: "Less than \(Int(HealthReference.timeAboveTargetPercent))% above \(value(high)), counting time above \(value(veryHigh))",
                            isInRange: false),
             TimeInRangeRow(label: "\(value(low)) to \(value(high))", percent: percent(result.inRange),
                            consensus: "More than \(Int(HealthReference.timeInRangeTargetPercent))%", isInRange: true),
             TimeInRangeRow(label: "\(value(veryLow)) to \(value(low - 0.1))", percent: percent(result.low),
-                           consensus: "Less than \(Int(HealthReference.timeBelowTargetPercent))% below \(value(low)), with the band below",
+                           consensus: "Less than \(Int(HealthReference.timeBelowTargetPercent))% below \(value(low)), counting time below \(value(veryLow))",
                            isInRange: false),
             TimeInRangeRow(label: "Below \(value(veryLow))", percent: percent(result.veryLow),
                            consensus: "Less than \(Int(HealthReference.timeVeryLowTargetPercent))%", isInRange: false),
@@ -483,7 +490,7 @@ nonisolated enum HealthSummary {
              "Shaffer and Ginsberg, Frontiers in Public Health, 2017")
         case .cardioFitness:
             ("Apple Watch\u{2019}s estimate of your VO2 max, the most oxygen your body can use during hard exercise, from outdoor walks, runs and hikes.",
-             "Apple, Cardio Fitness on Apple Watch")
+             "Apple Support, Track your cardio fitness levels")
         }
     }
 

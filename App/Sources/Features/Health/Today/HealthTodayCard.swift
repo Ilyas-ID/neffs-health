@@ -234,7 +234,9 @@ struct HealthTodayCard: View {
     private var sleepEntry: some View {
         Menu {
             Picker("Hours slept", selection: Binding<Double?>(get: { manualSleep }, set: { setSleep($0) })) {
-                ForEach(ManualSleep.options, id: \.self) { Text(ManualSleep.label($0)).tag(Optional($0)) }
+                ForEach(ManualSleep.options, id: \.self) {
+                    Text(ManualSleep.label($0)).accessibilityLabel(HealthSummary.spokenSleep(hours: $0)).tag(Optional($0))
+                }
             }
             if manualSleep != nil {
                 Section { Button("Clear", systemImage: "xmark.circle", role: .destructive) { setSleep(nil) } }
@@ -249,6 +251,7 @@ struct HealthTodayCard: View {
                     Text("Last night\u{2019}s sleep").font(.footnote).foregroundStyle(.inkSecondary)
                     if let manualSleep {
                         Text(ManualSleep.label(manualSleep)).font(.metricCaption).foregroundStyle(.ink)
+                            .contentTransition(.numericText(value: manualSleep))
                     } else {
                         Text("Add hours").font(.subheadline.weight(.medium)).foregroundStyle(.brand)
                     }
@@ -258,13 +261,16 @@ struct HealthTodayCard: View {
             .frame(minHeight: 44, alignment: .topLeading)
             .contentShape(.rect)
         }
-        .accessibilityLabel("Sleep last night")
-        .accessibilityValue(manualSleep.map(ManualSleep.label) ?? "Not set")
+        // The label matches the visible title so Voice Control finds it by the words on screen; the value
+        // spells units out because VoiceOver reads "h" as a letter.
+        .accessibilityLabel("Last night\u{2019}s sleep")
+        .accessibilityInputLabels(["Last night\u{2019}s sleep", "Add hours", "Sleep"])
+        .accessibilityValue(manualSleep.map { HealthSummary.spokenSleep(hours: $0) } ?? "Not set")
         .accessibilityHint("Choose the hours you slept")
     }
 
     private func setSleep(_ hours: Double?) {
-        context.setSleepHours(hours, on: day)
+        withAnimation(.snappy) { context.setSleepHours(hours, on: day) }
         Haptics.tap()
     }
 

@@ -125,6 +125,17 @@ import Testing
         #expect(rows.filter(\.isInRange).map(\.label) == ["3.9 to 10.0"])
         #expect(rows.first?.label == "Above 13.9" && rows.last?.label == "Below 3.0")
         #expect(rows[2].consensus == "More than 70%")
+        // The card lists the rows lowest first, so the captions name the outer band by value, not by position.
+        #expect(rows[1].consensus == "Less than 25% above 10.0, counting time above 13.9")
+        #expect(rows[3].consensus == "Less than 4% below 3.9, counting time below 3.0")
+    }
+
+    @Test func spokenAppleHealthTimeSpellsUnitsOut() {
+        let now = Date(timeIntervalSinceReferenceDate: 820_000_000)
+        #expect(HealthSummary.appleHealthTime(now.addingTimeInterval(-25 * 60), now: now, spoken: true) == "25 minutes ago")
+        #expect(HealthSummary.appleHealthTime(now.addingTimeInterval(-61), now: now, spoken: true) == "1 minute ago")
+        #expect(HealthSummary.appleHealthTime(now.addingTimeInterval(-3 * 3_600 - 60), now: now, spoken: true) == "3 hours ago")
+        #expect(HealthSummary.appleHealthTime(now.addingTimeInterval(-3_600), now: now, spoken: true) == "1 hour ago")
     }
 
     // MARK: Blood pressure
