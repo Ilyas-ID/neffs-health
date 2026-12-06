@@ -14,12 +14,13 @@ enum DemoData {
         }
         if arguments.bool(forKey: "demoData"), !AppStore.defaults.bool(forKey: "demoDataApplied") {
             populate(context)
-            AppStore.defaults.set(true, forKey: "demoDataApplied")
         }
         context.saveQuietly()
     }
 
     static func populate(_ context: ModelContext) {
+        // Set before anything is inserted, so the save that follows can never sync demo data to Apple Health.
+        AppStore.defaults.set(true, forKey: "demoDataApplied")
         let meals = (try? context.fetch(FetchDescriptor<Meal>())) ?? []
         let today = Date.now.dayStart
         var generator = SeededGenerator(seed: 42)

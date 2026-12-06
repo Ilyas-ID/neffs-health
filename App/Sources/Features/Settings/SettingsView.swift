@@ -482,7 +482,7 @@ private struct SettingsForm: View {
         .alert("Couldn\u{2019}t delete from Apple Health", isPresented: $appleHealthDeleteFailed) {
             Button("OK", role: .cancel) {}
         } message: {
-            Text("Nothing was deleted from Neffs Health either. You can try again, choose \u{201C}Delete from Neffs Health only\u{201D}, or remove the data in the Health app: Browse, pick a category, then Show All Data and Edit.")
+            Text("Nothing was deleted from Neffs Health either. Saving to Apple Health is now off, and you can turn it back on in Settings > Health. You can try again, choose \u{201C}Delete from Neffs Health only\u{201D}, or remove the data in the Health app: Browse, pick a category, then Show All Data and Edit.")
         }
         .alert("This cannot be undone", isPresented: $confirmingDeleteAgain) {
             Button(appleHealth.hasRequestedAccess ? "Delete from Neffs Health only" : "Delete everything",
@@ -524,6 +524,9 @@ private struct SettingsForm: View {
         ReminderPlan.clear()
         AppStore.defaults.removeObject(forKey: "insightDismissedOn")
         HealthPreferences.removeAll()
+        // Not "health." keys, so removed by name: a wiped debug install is no longer a demo store.
+        AppStore.defaults.removeObject(forKey: "demoDataApplied")
+        AppStore.defaults.removeObject(forKey: "demoHealthApplied")
         ExportBuilder.removeExportFiles()
         exportURL = nil
         let keysRemoved = AIDataCleaner.removeAll()

@@ -59,12 +59,12 @@ nonisolated enum AppleHealthTypes {
         return types
     }
 
-    /// What Neffs Health asks to read, with the same rule for glucose and insulin.
+    /// What Neffs Health asks to read. Glucose only with the glucose log on. Insulin is never read: it is
+    /// only saved, so the parameter is kept for symmetry with `share`.
     static func read(glucose: Bool, insulin: Bool) -> Set<HKObjectType> {
         var types: Set<HKObjectType> = [steps, activeEnergy, restingHeartRate, heartRateVariability, sleep, vo2Max,
                                         systolic, diastolic]
         if glucose { types.insert(self.glucose) }
-        if glucose && insulin { types.insert(self.insulin) }
         return types
     }
 

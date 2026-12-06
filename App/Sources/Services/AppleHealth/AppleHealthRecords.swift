@@ -130,10 +130,17 @@ nonisolated enum AppleHealthSnapshot {
 nonisolated enum AppleHealthRecords {
     // MARK: Identifiers and dates
 
+    /// How far into a stored day to look when working out which calendar day it is.
+    private static let middayOffset: TimeInterval = 12 * 3600
+
     /// "2026-03-29" for a day in the given calendar. Built from calendar components, never ISO 8601
     /// formatting, which works in GMT and would file a London midnight in summer under the day before.
+    ///
+    /// A stored `day` is a midnight in the zone where the entry was logged, so in a zone further west it
+    /// falls on the previous local day. The date is therefore read from twelve hours into the stored day,
+    /// which is the same calendar day in every zone within twelve hours of where it was logged.
     static func dayString(_ day: Date, calendar: Calendar) -> String {
-        let parts = calendar.dateComponents([.year, .month, .day], from: day)
+        let parts = calendar.dateComponents([.year, .month, .day], from: day.addingTimeInterval(middayOffset))
         return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
     }
 
@@ -162,7 +169,7 @@ nonisolated enum AppleHealthRecords {
     /// A daily total covers the whole day for past days. Today's runs to the moment of syncing (at least
     /// a second after midnight, as Apple Health needs the end after the start), and a later sync replaces it.
     static func dailySpan(of day: Date, now: Date, calendar: Calendar) -> (start: Date, end: Date, isOpen: Bool) {
-        let start = calendar.startOfDay(for: day)
+        let start = day
         let next = calendar.date(byAdding: .day, value: 1, to: start) ?? start.addingTimeInterval(86_400)
         if now >= next { return (start, next, false) }
         return (start, max(now, start.addingTimeInterval(1)), true)
@@ -171,8 +178,9 @@ nonisolated enum AppleHealthRecords {
     /// When a weight is dated in Apple Health: the moment it was logged when that was on its day,
     /// otherwise noon of the day, for a weight logged later for an earlier day.
     static func weightDate(day: Date, loggedAt: Date, calendar: Calendar) -> Date {
-        if calendar.isDate(loggedAt, inSameDayAs: day) { return loggedAt }
-        let start = calendar.startOfDay(for: day)
+        let inside = day.addingTimeInterval(middayOffset)
+        if calendar.isDate(loggedAt, inSameDayAs: inside) { return loggedAt }
+        let start = calendar.startOfDay(for: inside)
         return calendar.date(bySettingHour: 12, minute: 0, second: 0, of: start) ?? start
     }
 
@@ -191,7 +199,7 @@ nonisolated enum AppleHealthRecords {
         entries.map { entry in
             let date = weightDate(day: entry.day, loggedAt: entry.loggedAt, calendar: calendar)
             return AppleHealthRecord(identifier: weightIdentifier(day: entry.day, calendar: calendar), kind: .weight,
-                                     day: calendar.startOfDay(for: entry.day), value: .quantity(entry.kg),
+                                     day: entry.day, value: .quantity(entry.kg),
                                      start: date, end: date)
         }
     }
@@ -210,9 +218,11 @@ nonisolated enum AppleHealthRecords {
     /// saved for such a day; fibre and sugar only above zero, because zero usually means the food's label
     /// didn't say. Totals are the rounded amounts the app shows, so Apple Health matches the day's total.
     static func diet(_ logs: [AppleHealthSnapshot.Food], now: Date, calendar: Calendar) -> [AppleHealthRecord] {
-        let byDay = Dictionary(grouping: logs) { calendar.startOfDay(for: $0.day) }
-        return byDay.keys.sorted().flatMap { day -> [AppleHealthRecord] in
-            let total = byDay[day, default: []].map(\.nutrition).displayTotal()
+        // Grouped by calendar day, so logs from two zones on one date make one total and one identifier.
+        let byDate = Dictionary(grouping: logs) { dayString($0.day, calendar: calendar) }
+        let days = byDate.values.map { group in (day: group.map(\.day).min() ?? Date.distantPast, logs: group) }
+        return days.sorted { $0.day < $1.day }.flatMap { day, group -> [AppleHealthRecord] in
+            let total = group.map(\.nutrition).displayTotal()
             let span = dailySpan(of: day, now: now, calendar: calendar)
             let amounts: [(AppleHealthRecordKind, Double)] = [
                 (.dietaryEnergy, total.kcal), (.protein, total.protein), (.carbohydrate, total.carbs),
@@ -230,7 +240,7 @@ nonisolated enum AppleHealthRecords {
     static func glucose(_ readings: [AppleHealthSnapshot.Glucose], calendar: Calendar) -> [AppleHealthRecord] {
         readings.map { reading in
             AppleHealthRecord(identifier: glucoseIdentifier(reading.id), kind: .glucose,
-                              day: calendar.startOfDay(for: reading.day), value: .quantity(reading.mmolPerL),
+                              day: reading.day, value: .quantity(reading.mmolPerL),
                               start: reading.takenAt, end: reading.takenAt, mealTime: AppleHealthMealTime(reading.context))
         }
     }
@@ -238,7 +248,7 @@ nonisolated enum AppleHealthRecords {
     static func insulin(_ doses: [AppleHealthSnapshot.Insulin], calendar: Calendar) -> [AppleHealthRecord] {
         doses.map { dose in
             AppleHealthRecord(identifier: insulinIdentifier(dose.id), kind: .insulin,
-                              day: calendar.startOfDay(for: dose.day), value: .quantity(dose.units),
+                              day: dose.day, value: .quantity(dose.units),
                               start: dose.takenAt, end: dose.takenAt, insulinReason: AppleHealthInsulinReason(dose.kind))
         }
     }
@@ -246,7 +256,7 @@ nonisolated enum AppleHealthRecords {
     static func waist(_ measurements: [AppleHealthSnapshot.Waist], calendar: Calendar) -> [AppleHealthRecord] {
         measurements.map { measurement in
             AppleHealthRecord(identifier: waistIdentifier(measurement.id), kind: .waist,
-                              day: calendar.startOfDay(for: measurement.day), value: .quantity(measurement.centimetres),
+                              day: measurement.day, value: .quantity(measurement.centimetres),
                               start: measurement.takenAt, end: measurement.takenAt)
         }
     }
@@ -254,7 +264,7 @@ nonisolated enum AppleHealthRecords {
     static func bloodPressure(_ readings: [AppleHealthSnapshot.BloodPressure], calendar: Calendar) -> [AppleHealthRecord] {
         readings.map { reading in
             AppleHealthRecord(identifier: bloodPressureIdentifier(reading.id), kind: .bloodPressure,
-                              day: calendar.startOfDay(for: reading.day),
+                              day: reading.day,
                               value: .bloodPressure(systolic: reading.systolic, diastolic: reading.diastolic),
                               start: reading.takenAt, end: reading.takenAt)
         }

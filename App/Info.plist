@@ -38,7 +38,7 @@
 	<key>NSCameraUsageDescription</key>
 	<string>Take a photo of a meal to estimate its calories and macros, or scan a barcode.</string>
 	<key>NSHealthShareUsageDescription</key>
-	<string>Neffs Health reads steps, sleep, heart measures and blood pressure from Apple Health to show them next to your food and training. If you switch on the glucose log, it also reads blood glucose and insulin. None of it is sent to AI services.</string>
+	<string>Neffs Health reads steps, sleep, heart measures and blood pressure from Apple Health to show them next to your food and training. If you switch on the glucose log, it also reads blood glucose. None of it is sent to AI services.</string>
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>Neffs Health saves the weight, water, food totals and health readings you log to Apple Health, so your other health apps can use them.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
