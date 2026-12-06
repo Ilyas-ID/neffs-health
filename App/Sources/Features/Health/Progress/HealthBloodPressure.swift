@@ -200,7 +200,7 @@ struct BloodPressureChartView: View {
         }
         return HealthChartDescriptor(
             title: "Blood pressure, last \(days) days",
-            summary: HealthSummary.bloodPressureSentence(points, average: average, days: days)
+            summary: HealthSummary.bloodPressureSentence(points, average: average, days: days, explainsAverage: true)
                 + " Dashed lines mark the NHS home level of 135/85.",
             xKind: .day, xRange: start.timeIntervalSince1970...end.timeIntervalSince1970,
             yTitle: "Blood pressure", yRange: scale, yUnit: "millimetres of mercury",

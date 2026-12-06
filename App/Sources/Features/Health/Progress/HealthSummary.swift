@@ -335,10 +335,13 @@ nonisolated enum HealthSummary {
 
     /// The sentence above the blood pressure chart. With a 7-day average the card already states it in its
     /// own block, so the sentence describes the chart instead of repeating the average.
-    static func bloodPressureSentence(_ points: [BloodPressurePoint], average: BloodPressureAverage?, days: Int) -> String {
+    /// On screen the line above the chart already explains when an average appears, so only the audio
+    /// graph summary (`explainsAverage`) repeats it.
+    static func bloodPressureSentence(_ points: [BloodPressurePoint], average: BloodPressureAverage?, days: Int,
+                                      explainsAverage: Bool = false) -> String {
         guard !points.isEmpty else { return "No readings in the last \(days) days." }
         let count = "\(points.count) \(points.count == 1 ? "reading" : "readings") in the last \(days) days."
-        if average != nil { return count }
+        if average != nil || !explainsAverage { return count }
         return "\(count) A 7-day average needs readings on \(HealthReference.averageMinimumDays) of the last 7 days."
     }
 

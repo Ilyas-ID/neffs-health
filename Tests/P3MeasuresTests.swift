@@ -28,7 +28,9 @@ import Testing
         let points = (1...5).map { point($0) }
         let average = BloodPressureAverage(systolic: 130, diastolic: 80, days: 5, readings: 5)
         #expect(HealthSummary.bloodPressureSentence(points, average: average, days: 30) == "5 readings in the last 30 days.")
-        #expect(HealthSummary.bloodPressureSentence(points, average: nil, days: 30).hasSuffix("A 7-day average needs readings on 4 of the last 7 days."))
+        #expect(HealthSummary.bloodPressureSentence(points, average: nil, days: 30) == "5 readings in the last 30 days.")
+        #expect(HealthSummary.bloodPressureSentence(points, average: nil, days: 30, explainsAverage: true)
+            .hasSuffix("A 7-day average needs readings on 4 of the last 7 days."))
         #expect(HealthSummary.bloodPressureSentence([], average: nil, days: 30) == "No readings in the last 30 days.")
     }
 
