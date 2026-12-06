@@ -32,7 +32,11 @@ struct GuidanceLibraryContent: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .footnote) private var iconColumn = 22.0
     @Query private var profiles: [Profile]
+    @AppStorage(HealthPreferences.Key.glucoseEnabled, store: AppStore.defaults) private var glucoseOn = false
     private let guidance = GuidanceStore.shared
+
+    /// Every note except the glucose ones while the log is off.
+    private var insights: [GuidanceInsight] { GuidanceStore.visible(guidance.insights, glucoseEnabled: glucoseOn) }
 
     private var targets: GuidanceTargets { (profiles.first ?? Profile()).guidanceTargets }
 
@@ -40,7 +44,7 @@ struct GuidanceLibraryContent: View {
         ScrollViewReader { proxy in
             content
                 .task {
-                    guard let id = GuidanceFocus.take(), guidance.insights.contains(where: { $0.id == id }) else { return }
+                    guard let id = GuidanceFocus.take(), insights.contains(where: { $0.id == id }) else { return }
                     section = .essentials
                     // Let the essentials list lay out before scrolling to a row inside it.
                     try? await Task.sleep(for: .milliseconds(350))
@@ -123,7 +127,7 @@ struct GuidanceLibraryContent: View {
     // MARK: - Essentials
 
     private var essentials: some View {
-        let grouped = Dictionary(grouping: guidance.insights, by: \.topic)
+        let grouped = Dictionary(grouping: insights, by: \.topic)
         let known = Set(GuidanceStore.topicOrder.map(\.id))
         let order = GuidanceStore.topicOrder.map(\.id) + grouped.keys.filter { !known.contains($0) }.sorted()
         return VStack(alignment: .leading, spacing: Space.l) {
@@ -140,7 +144,7 @@ struct GuidanceLibraryContent: View {
                     }
                 }
             }
-            if guidance.insights.isEmpty { unavailable }
+            if insights.isEmpty { unavailable }
         }
     }
 

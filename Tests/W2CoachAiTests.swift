@@ -89,7 +89,7 @@ struct W2CoachAiTests {
         #expect(topic("creatine-optional") == "supplements")
         #expect(topic("omega-3-supplements") == "supplements")
         #expect(topic("free-sugars-30g") == "fats-and-sugars")
-        #expect(file.insights.count == 35)
+        #expect(file.insights.count == 56)
     }
 
     // MARK: Saved answer

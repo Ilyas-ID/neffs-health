@@ -141,7 +141,7 @@ import Testing
         let url = try #require(Bundle(for: BundleToken.self).url(forResource: "guidance", withExtension: "json")
                                ?? Bundle.main.url(forResource: "guidance", withExtension: "json"))
         let file = try JSONDecoder().decode(GuidanceFile.self, from: Data(contentsOf: url))
-        #expect(file.insights.count == 35)
+        #expect(file.insights.count == 56)
         #expect(file.huberman.count == 17)
         #expect(file.defaults.kcal > 0)
     }

@@ -130,7 +130,19 @@ enum GuidanceStore {
         ("energy", "Energy"), ("protein", "Protein"), ("fats-and-sugars", "Fats and sugars"), ("training", "Training"),
         ("weight", "Body weight"), ("fibre", "Fibre"), ("hydration", "Hydration"),
         ("micronutrients", "Vitamins and minerals"), ("supplements", "Supplements"), ("sleep", "Sleep"),
+        ("blood-pressure", "Blood pressure"), ("waist", "Waist and weight"), ("activity", "Activity and steps"),
+        ("fibre-and-sugar", "Fibre and sugar"), ("evidence", "Evidence and preference"),
+        ("blood-glucose", "Blood glucose"),
     ]
+
+    /// Topics that appear only while the blood glucose log is switched on, so nobody who has not asked
+    /// for it meets diabetes guidance on Today or in the library.
+    nonisolated static let glucoseTopics: Set<String> = ["blood-glucose"]
+
+    /// The notes to show, without the glucose notes unless the log is on.
+    nonisolated static func visible(_ insights: [GuidanceInsight], glucoseEnabled: Bool) -> [GuidanceInsight] {
+        glucoseEnabled ? insights : insights.filter { !glucoseTopics.contains($0.topic) }
+    }
 
     static func topicTitle(_ id: String) -> String {
         topicOrder.first { $0.id == id }?.title ?? id.capitalized
