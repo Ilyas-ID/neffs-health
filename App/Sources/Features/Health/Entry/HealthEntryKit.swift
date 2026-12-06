@@ -129,6 +129,8 @@ struct HealthEntryScaffold<Content: View>: View {
                 .padding(.vertical, Space.s)
             }
             .scrollDismissesKeyboard(.interactively)
+            // Room for the floating Done/Next button above the keyboard, so the last card scrolls clear of it.
+            .contentMargins(.bottom, Space.xxl + Space.l, for: .scrollContent)
             .screenBackground()
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
@@ -163,9 +165,15 @@ struct HealthEntryScaffold<Content: View>: View {
             .alert(deletion?.question ?? "", isPresented: $confirmDelete) {
                 if let deletion {
                     Button(deletion.title, role: .destructive) {
-                        deletion.action()
+                        // The sheet closes first and the entry is deleted afterwards, so nothing reads a
+                        // deleted entry while the sheet is still on screen (as FoodLogEditor does).
+                        let remove = deletion.action
                         Haptics.success()
                         dismiss()
+                        Task { @MainActor in
+                            try? await Task.sleep(for: .milliseconds(500))
+                            remove()
+                        }
                     }
                 }
                 Button("Cancel", role: .cancel) {}
