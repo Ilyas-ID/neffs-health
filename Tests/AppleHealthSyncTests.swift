@@ -142,22 +142,22 @@ private func glucose(_ value: Double, at takenAt: Date, id: UUID = UUID(), conte
     @Test func identifiersUseTheLocalDayAcrossTheClockChanges() {
         // 29 March 2026: clocks go forward at 01:00, so the day is 23 hours long.
         let springDay = time(2026, 3, 29)
-        #expect(AppleHealthRecords.weightIdentifier(day: springDay, calendar: london) == "neffs.weight.2026-03-29")
+        #expect(AppleHealthRecords.weightIdentifier(day: springDay) == "neffs.weight.2026-03-29")
         let springSpan = AppleHealthRecords.dailySpan(of: springDay, now: time(2026, 4, 1), calendar: london)
         #expect(springSpan.end.timeIntervalSince(springSpan.start) == 23 * 3600)
 
         // London midnight in summer is 23:00 GMT the day before; ISO 8601 formatting would say the 29th.
         let summerMidnight = time(2026, 3, 30)
-        #expect(AppleHealthRecords.waterIdentifier(day: summerMidnight, calendar: london) == "neffs.water.2026-03-30")
+        #expect(AppleHealthRecords.waterIdentifier(day: summerMidnight) == "neffs.water.2026-03-30")
         #expect(summerMidnight.formatted(.iso8601.year().month().day()) == "2026-03-29")
-        #expect(AppleHealthRecords.dietIdentifier(.protein, day: summerMidnight, calendar: london) == "neffs.diet.protein.2026-03-30")
+        #expect(AppleHealthRecords.dietIdentifier(.protein, day: summerMidnight) == "neffs.diet.protein.2026-03-30")
 
         // 25 October 2026: clocks go back at 02:00, so the day is 25 hours long.
         let autumnDay = time(2026, 10, 25)
-        #expect(AppleHealthRecords.dietIdentifier(.dietaryEnergy, day: autumnDay, calendar: london) == "neffs.diet.energy.2026-10-25")
+        #expect(AppleHealthRecords.dietIdentifier(.dietaryEnergy, day: autumnDay) == "neffs.diet.energy.2026-10-25")
         let autumnSpan = AppleHealthRecords.dailySpan(of: autumnDay, now: time(2026, 10, 27), calendar: london)
         #expect(autumnSpan.end.timeIntervalSince(autumnSpan.start) == 25 * 3600)
-        #expect(AppleHealthRecords.weightIdentifier(day: time(2026, 10, 26), calendar: london) == "neffs.weight.2026-10-26")
+        #expect(AppleHealthRecords.weightIdentifier(day: time(2026, 10, 26)) == "neffs.weight.2026-10-26")
 
         // A weight added later for either day is dated at noon on it, by the clock.
         for day in [springDay, autumnDay] {

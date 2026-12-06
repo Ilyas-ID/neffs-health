@@ -177,7 +177,7 @@ struct HealthSettingsView: View {
             LabeledContent("Low") { rangeField("Not set", text: $lowText, field: .low) }
             LabeledContent("High") { rangeField("Not set", text: $highText, field: .high) }
             // A change nobody saved says so, since leaving the screen drops it.
-            if let message = rangeMessage ?? (rangeHasChanges ? HealthRangeInput.unsaved : nil) {
+            if let message = rangeMessage ?? HealthRangeInput.hint(low: lowText, high: highText, saved: savedRange) {
                 Text(message)
                     .font(.footnote)
                     .foregroundStyle(Color.inkSecondary)
@@ -185,7 +185,7 @@ struct HealthSettingsView: View {
                     .accessibilityLabel(message)
             }
             Button("Save range", action: saveRange)
-                .disabled(!rangeHasChanges)
+                .disabled(!HealthRangeInput.canSave(low: lowText, high: highText, saved: savedRange))
             if savedRange != nil || !lowText.isEmpty || !highText.isEmpty {
                 Button("Clear range", role: .destructive, action: clearRange)
             }
@@ -232,8 +232,6 @@ struct HealthSettingsView: View {
     }
 
     // MARK: - Range
-
-    private var rangeHasChanges: Bool { HealthRangeInput.hasChanges(low: lowText, high: highText, saved: savedRange) }
 
     private func loadRange() {
         savedRange = HealthPreferences.glucoseRange
@@ -308,4 +306,21 @@ nonisolated enum HealthRangeInput {
     }
 
     static let unsaved = "Not saved yet. Tap Save range to keep it."
+    static let clearHint = "To remove your range, tap Clear range."
+
+    static func isBlank(low: String, high: String) -> Bool {
+        low.trimmingCharacters(in: .whitespaces).isEmpty && high.trimmingCharacters(in: .whitespaces).isEmpty
+    }
+
+    /// Save is offered only for a change it can keep. Emptying both fields is what Clear range is for.
+    static func canSave(low: String, high: String, saved: GlucoseRange?) -> Bool {
+        hasChanges(low: low, high: high, saved: saved) && !isBlank(low: low, high: high)
+    }
+
+    /// The line under the fields when nothing was just saved: a change waiting to be saved, or, with both
+    /// fields emptied, how to remove the range. Nil while the fields match the saved range.
+    static func hint(low: String, high: String, saved: GlucoseRange?) -> String? {
+        guard hasChanges(low: low, high: high, saved: saved) else { return nil }
+        return isBlank(low: low, high: high) ? clearHint : unsaved
+    }
 }

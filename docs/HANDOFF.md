@@ -4,7 +4,7 @@ Read this with `AGENTS.md` (how every change is made), `docs/phase2-health.md` (
 
 ## Where things stand
 
-- `main` has the full app and Phase 2 (Health). Build 3 is on TestFlight (internal testing only). 549 unit tests and the 3 UI tests pass (last run on 6 Dec 2026).
+- `main` has the full app and Phase 2 (Health). Build 3 is on TestFlight (internal testing only). The unit tests and the 4 UI tests pass (last run on 6 Dec 2026).
 - The owner still has to choose a typeface, a colour theme and a Today layout. All of them can be tried in Settings > Appearance and Today's layout menu. Once chosen, make the choices the defaults, then remove the typefaces that were not picked from `App/Resources/Fonts`, from `Typeface` in `Shared/Design/Theme.swift`, from the README and from `docs/licences/`.
 - Phase 2 is built as designed in `docs/phase2-health.md`: Apple Health (read steps, sleep, heart measures and cardio fitness; save weight, water, daily food totals, waist, blood pressure, glucose and insulin), blood pressure, waist and waist-to-height, HbA1c, the energy check-in, a manual sleep entry when Apple Health has no sleep, and the opt-in blood glucose log with an insulin switch inside it. Schema version 2 adds five models with a lightweight migration, tested against a store saved from build 2.
 - The five health model shapes are now final: a change needs a new schema version.
@@ -32,7 +32,7 @@ Read this with `AGENTS.md` (how every change is made), `docs/phase2-health.md` (
 ## Known limits
 
 - **iOS 26.5 drops blood pressure from Apple's permission sheet** ([Apple forums thread 825866](https://developer.apple.com/forums/thread/825866)). Blood pressure stays "not determined", so the app cannot save or read it there, and saving blood pressure to Apple Health has not been seen working. `hasTypesToAsk` leaves blood pressure out so "Review access" doesn't stay lit. Re-test when Apple fixes it.
-- **Time zones.** Daily records (water, food totals, weight) are identified by the date read 12 hours into the stored day. That is right when the phone is between 12 hours behind and just under 12 hours ahead of where the entry was logged. From 12 or more hours east (London to New Zealand in winter), identifiers for London-logged days shift by one date and the sync rewrites them; coming home rewrites them back. A travel day whose entries were logged in two zones is merged into one total.
+- **Time zones.** Daily records (water, food totals, weight) are identified by the date each entry was logged on, worked out from the stored moment alone, so identifiers never change when the phone moves between zones, on the way out or the way home. That holds for entries logged anywhere from UTC−10 (Hawaii) to UTC+13 (New Zealand in summer, Tonga, Samoa). Entries logged in UTC−11 (Niue, American Samoa), the Chatham Islands in summer or Kiritimati are filed a day early. Entries logged in two zones on the same date (a travel day) make one daily total.
 - Accessibility sizes: the Health card, the glucose chart and stepper, the blood pressure card and the NHS links were checked at the largest text size. The time-in-range card and the insulin sheet were not.
 
 ## Apple Health round trip (6 Dec 2026, signed simulator build, iOS 26.5)

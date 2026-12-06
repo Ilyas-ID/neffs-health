@@ -133,44 +133,46 @@ nonisolated enum AppleHealthRecords {
     /// Noon of a stored day, for a weight logged later for an earlier day in another zone.
     private static let middayOffset: TimeInterval = 12 * 3600
 
-    /// How far into a stored day to look when working out which calendar day it is. A stored `day` is a
-    /// midnight in the zone where the entry was logged; read ten hours in, it is the same calendar day in
-    /// any zone from 10 hours behind to just under 14 hours ahead of that zone. From London that covers
-    /// Alaska and all of the Americas through to New Zealand, Tonga and Samoa in either season, missing
-    /// only Hawaii in British Summer Time (11 hours behind) and the Line Islands (14 hours ahead).
-    static let dateReadingOffset: TimeInterval = 10 * 3600
+    /// How far into a stored day its date is read, in UTC. A stored `day` is a midnight in the zone where
+    /// the entry was logged. Thirteen hours later in UTC it still falls on that zone's own date for every
+    /// zone from UTC-10 (Hawaii) to UTC+13 (New Zealand in summer, Tonga, Samoa). Only UTC-11 (Niue,
+    /// American Samoa), the Chatham Islands in summer and Kiritimati read a day early.
+    static let dateReadingOffset: TimeInterval = 13 * 3600
 
-    /// "2026-03-29" for a day in the given calendar. Built from calendar components, never ISO 8601
-    /// formatting, which works in GMT and would file a London midnight in summer under the day before.
-    /// Read at `dateReadingOffset`, so a day logged at home keeps its identifier after travel.
-    static func dayString(_ day: Date, calendar: Calendar) -> String {
-        let parts = calendar.dateComponents([.year, .month, .day], from: day.addingTimeInterval(dateReadingOffset))
+    /// A fixed calendar, so a stored day reads as the same date wherever the phone is later: entries logged
+    /// abroad and at home keep their identifiers on both legs of a trip.
+    private static let utc: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0) ?? .current
+        return calendar
+    }()
+
+    /// "2026-03-29": the date a stored day was logged on. Built from calendar components, never ISO 8601
+    /// formatting. Depends only on the stored moment, never on the phone's current zone.
+    static func dayString(_ day: Date) -> String {
+        let parts = utc.dateComponents([.year, .month, .day], from: day.addingTimeInterval(dateReadingOffset))
         return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
     }
 
-    /// Whether a stored day belongs to the sync window, judged by the same reading as `dayString`, so
-    /// every entry filed under one date is in or out together. `windowStart` is a local midnight, so this
-    /// is exactly "the date `dayString` gives is on or after the window's first date".
+    /// Whether a stored day belongs to the sync window: its date is on or after the window's first date.
+    /// The same date as the identifiers, so every entry filed under one date is in or out together.
+    /// `windowStart` is a local midnight, so it reads as its own date like any stored day.
     static func isInWindow(_ day: Date, windowStart: Date) -> Bool {
-        day.addingTimeInterval(dateReadingOffset) >= windowStart
+        dayString(day) >= dayString(windowStart)
     }
 
-    /// The earliest stored day that can be inside the window: fetch from here and nothing in the window
-    /// is missed, whichever zone it was logged in.
+    /// The earliest stored day whose date can be inside the window, so the fetch misses nothing: the first
+    /// moment that reads as the window's first date. Exactly the `isInWindow` boundary.
     static func earliestDay(inWindowFrom windowStart: Date) -> Date {
-        windowStart.addingTimeInterval(-dateReadingOffset)
+        utc.startOfDay(for: windowStart.addingTimeInterval(dateReadingOffset)).addingTimeInterval(-dateReadingOffset)
     }
 
-    static func weightIdentifier(day: Date, calendar: Calendar) -> String {
-        "neffs.weight.\(dayString(day, calendar: calendar))"
-    }
+    static func weightIdentifier(day: Date) -> String { "neffs.weight.\(dayString(day))" }
 
-    static func waterIdentifier(day: Date, calendar: Calendar) -> String {
-        "neffs.water.\(dayString(day, calendar: calendar))"
-    }
+    static func waterIdentifier(day: Date) -> String { "neffs.water.\(dayString(day))" }
 
-    static func dietIdentifier(_ kind: AppleHealthRecordKind, day: Date, calendar: Calendar) -> String {
-        "neffs.diet.\(kind.dietName ?? kind.rawValue).\(dayString(day, calendar: calendar))"
+    static func dietIdentifier(_ kind: AppleHealthRecordKind, day: Date) -> String {
+        "neffs.diet.\(kind.dietName ?? kind.rawValue).\(dayString(day))"
     }
 
     static func glucoseIdentifier(_ id: UUID) -> String { "neffs.glucose.\(id.uuidString)" }
@@ -219,11 +221,11 @@ nonisolated enum AppleHealthRecords {
     /// One body mass sample per day.
     static func weights(_ entries: [AppleHealthSnapshot.Weight], calendar: Calendar) -> [AppleHealthRecord] {
         // One entry per calendar day (the latest logged), so a day stored in two zones makes one record.
-        let byDate = Dictionary(grouping: entries) { dayString($0.day, calendar: calendar) }
+        let byDate = Dictionary(grouping: entries) { dayString($0.day) }
         let kept = byDate.values.compactMap { $0.max { $0.loggedAt < $1.loggedAt } }.sorted { $0.day < $1.day }
         return kept.map { entry in
             let date = weightDate(day: entry.day, loggedAt: entry.loggedAt, calendar: calendar)
-            return AppleHealthRecord(identifier: weightIdentifier(day: entry.day, calendar: calendar), kind: .weight,
+            return AppleHealthRecord(identifier: weightIdentifier(day: entry.day), kind: .weight,
                                      day: entry.day, value: .quantity(entry.kg),
                                      start: date, end: date)
         }
@@ -232,13 +234,13 @@ nonisolated enum AppleHealthRecords {
     /// One water total per day; none for a day with no water.
     static func water(_ days: [AppleHealthSnapshot.Water], now: Date, calendar: Calendar) -> [AppleHealthRecord] {
         // Grouped by calendar day, so water stored in two zones on one date makes one total.
-        let byDate = Dictionary(grouping: days.filter { $0.millilitres > 0 }) { dayString($0.day, calendar: calendar) }
+        let byDate = Dictionary(grouping: days.filter { $0.millilitres > 0 }) { dayString($0.day) }
         let totals = byDate.values.map { group in
             (day: group.map(\.day).min() ?? Date.distantPast, millilitres: group.reduce(0) { $0 + $1.millilitres })
         }
         return totals.sorted { $0.day < $1.day }.map { record in
             let span = dailySpan(of: record.day, now: now, calendar: calendar)
-            return AppleHealthRecord(identifier: waterIdentifier(day: record.day, calendar: calendar), kind: .water,
+            return AppleHealthRecord(identifier: waterIdentifier(day: record.day), kind: .water,
                                      day: span.start, value: .quantity(Double(record.millilitres)),
                                      start: span.start, end: span.end, isOpenDay: span.isOpen)
         }
@@ -249,7 +251,7 @@ nonisolated enum AppleHealthRecords {
     /// didn't say. Totals are the rounded amounts the app shows, so Apple Health matches the day's total.
     static func diet(_ logs: [AppleHealthSnapshot.Food], now: Date, calendar: Calendar) -> [AppleHealthRecord] {
         // Grouped by calendar day, so logs from two zones on one date make one total and one identifier.
-        let byDate = Dictionary(grouping: logs) { dayString($0.day, calendar: calendar) }
+        let byDate = Dictionary(grouping: logs) { dayString($0.day) }
         let days = byDate.values.map { group in (day: group.map(\.day).min() ?? Date.distantPast, logs: group) }
         return days.sorted { $0.day < $1.day }.flatMap { day, group -> [AppleHealthRecord] in
             let total = group.map(\.nutrition).displayTotal()
@@ -260,7 +262,7 @@ nonisolated enum AppleHealthRecords {
             ]
             return amounts.compactMap { kind, amount in
                 if (kind == .fibre || kind == .sugar) && amount <= 0 { return nil }
-                return AppleHealthRecord(identifier: dietIdentifier(kind, day: day, calendar: calendar), kind: kind,
+                return AppleHealthRecord(identifier: dietIdentifier(kind, day: day), kind: kind,
                                          day: day, value: .quantity(max(0, amount)),
                                          start: span.start, end: span.end, isOpenDay: span.isOpen)
             }

@@ -105,12 +105,42 @@ private func calendar(_ zone: String) -> Calendar {
         #expect(plan.isEmpty)
     }
 
-    @Test func theDateIsReadTheSameFromTenHoursBehindToThirteenAhead() {
-        let day = londonTime(12, 5)
-        for zone in ["Pacific/Honolulu", "America/Anchorage", "America/Los_Angeles", "Europe/London", "Asia/Dubai",
-                     "Australia/Sydney", "Pacific/Fiji", "Pacific/Auckland", "Pacific/Tongatapu"] {
-            #expect(AppleHealthRecords.dayString(day, calendar: calendar(zone)) == "2026-12-05", "\(zone)")
+    @Test func aDayLoggedAnywhereFromHawaiiToTongaKeepsItsOwnDate() {
+        // Each zone's own midnight, in winter and in summer: the date never depends on where the phone is now.
+        let zones = ["Pacific/Honolulu", "America/Anchorage", "America/Los_Angeles", "America/New_York", "Europe/London",
+                     "Europe/Paris", "Asia/Dubai", "Asia/Singapore", "Australia/Sydney", "Pacific/Fiji",
+                     "Pacific/Auckland", "Pacific/Tongatapu", "Pacific/Apia"]
+        for zone in zones {
+            for (month, day) in [(12, 5), (7, 14), (3, 29), (10, 25)] {
+                let midnight = calendar(zone).date(from: DateComponents(year: 2026, month: month, day: day))!
+                let expected = String(format: "2026-%02d-%02d", month, day)
+                #expect(AppleHealthRecords.dayString(midnight) == expected, "\(zone) \(expected)")
+            }
         }
+    }
+
+    @Test func aTripEastKeepsEveryIdentifierOnTheWayHome() {
+        // A stopover in Singapore on 2 December, then Sydney from the 3rd. Synced in Sydney, then back in London.
+        let singapore = calendar("Asia/Singapore"), sydney = calendar("Australia/Sydney")
+        let stopover = singapore.date(from: DateComponents(year: 2026, month: 12, day: 2))!
+        let firstSydneyDay = sydney.date(from: DateComponents(year: 2026, month: 12, day: 3))!
+        let water: [AppleHealthSnapshot.Water] = [.init(day: stopover, millilitres: 1500), .init(day: firstSydneyDay, millilitres: 2000)]
+        let weights: [AppleHealthSnapshot.Weight] = [.init(day: stopover, kg: 80, loggedAt: stopover.addingTimeInterval(8 * 3600)),
+                                                     .init(day: firstSydneyDay, kg: 79.6, loggedAt: firstSydneyDay.addingTimeInterval(7 * 3600))]
+        let nowAway = sydney.date(from: DateComponents(year: 2026, month: 12, day: 9, hour: 20))!
+        let away = AppleHealthRecords.water(water, now: nowAway, calendar: sydney) + AppleHealthRecords.weights(weights, calendar: sydney)
+        #expect(Set(away.map(\.identifier)) == ["neffs.water.2026-12-02", "neffs.water.2026-12-03",
+                                                "neffs.weight.2026-12-02", "neffs.weight.2026-12-03"])
+        var ledger = AppleHealthLedger()
+        for record in away { ledger.recordSaved(record, version: 1) }
+
+        let nowHome = london.date(from: DateComponents(year: 2026, month: 12, day: 20, hour: 9))!
+        let home = AppleHealthRecords.water(water, now: nowHome, calendar: london) + AppleHealthRecords.weights(weights, calendar: london)
+        #expect(home.map(\.identifier) == away.map(\.identifier))
+        #expect(home.map(\.value) == away.map(\.value))
+        let plan = AppleHealthSyncPlan(desired: home, ledger: ledger, kinds: Set(AppleHealthRecordKind.allCases),
+                                       windowStart: AppleHealthSyncPlan.windowStart(now: nowHome, calendar: london))
+        #expect(plan.isEmpty)
     }
 
     @Test func aDateLoggedInTwoZonesIsWhollyInOrOutOfTheWindow() {

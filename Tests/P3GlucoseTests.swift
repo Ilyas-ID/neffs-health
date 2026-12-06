@@ -26,16 +26,18 @@ struct P3GlucoseTests {
         #expect(GlucoseDraft.lastFoodTime(before: date(3, 7), among: logs) == nil)
     }
 
-    @Test("A snack logged just after midnight for the evening before keeps its real moment")
-    func lateSnackKeepsItsMoment() {
-        // Logged at 00:20 on the 6th while Today still showed the 5th; a reading at 01:30 on the 6th.
+    @Test("A snack logged just after midnight for the evening before lines up with the next reading")
+    func lateSnackLinesUpWithTheReading() {
+        // Logged at 00:20 on the 6th while Today still showed the 5th.
         let logs = [(day: date(5, 0), loggedAt: date(6, 0, 20))]
+        // A reading at 01:30 from a fresh Today page (filed under the 6th) sees the snack at its real time.
         #expect(GlucoseDraft.lastFoodTime(before: date(6, 1, 30), among: logs) == date(6, 0, 20))
         #expect(HealthMetrics.defaultContext(at: date(6, 1, 30), lastFoodAt: date(6, 0, 20)) == .afterMeal)
-        // A reading taken that night but filed under the 5th still sees it.
-        #expect(GlucoseDraft.lastFoodTime(before: date(6, 1, 0), among: logs) == date(6, 0, 20))
-        // Six hours after the day ended, a log is a back-fill again and counts at its clock time.
-        #expect(GlucoseDraft.mealMoment(day: date(5, 0), loggedAt: date(6, 7)) == date(5, 7))
+        // A reading from the same stale page is filed under the 5th at 01:30; both sit on the 5th's clock.
+        #expect(GlucoseDraft.lastFoodTime(before: date(5, 1, 30), among: logs) == date(5, 0, 20))
+        #expect(HealthMetrics.defaultContext(at: date(5, 1, 30), lastFoodAt: date(5, 0, 20)) == .afterMeal)
+        // Six hours after its day ended, a log is a back-fill and counts at its clock time on its own day.
+        #expect(GlucoseDraft.mealMoment(day: date(5, 0), loggedAt: date(6, 7), readingDay: date(6, 0)) == date(5, 7))
     }
 
     @Test("The glucose sheet's number message keeps the unit with its number")

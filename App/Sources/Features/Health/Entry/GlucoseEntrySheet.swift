@@ -66,16 +66,19 @@ nonisolated struct GlucoseDraft: Equatable {
         return HealthMetrics.position(of: value, in: range)
     }
 
-    /// When food was last logged at or before `time`, from `(day, loggedAt)` pairs.
+    /// When food was last logged at or before a reading taken at `time`, from `(day, loggedAt)` pairs.
     @MainActor static func lastFoodTime(before time: Date, among logs: [(day: Date, loggedAt: Date)]) -> Date? {
-        logs.map { mealMoment(day: $0.day, loggedAt: $0.loggedAt) }.filter { $0 <= time }.max()
+        logs.map { mealMoment(day: $0.day, loggedAt: $0.loggedAt, readingDay: time.dayStart) }.filter { $0 <= time }.max()
     }
 
-    /// When a meal counts as eaten. One logged during its day, or up to six hours after it ended (a snack
-    /// after midnight filed under the evening before), keeps its real moment. One back-filled later than
-    /// that carries the moment it was typed in, so it counts at that clock time on its own day.
-    @MainActor static func mealMoment(day: Date, loggedAt: Date) -> Date {
-        if loggedAt >= day && loggedAt < day.addingDays(1).addingTimeInterval(6 * 3_600) { return loggedAt }
+    /// When a meal counts as eaten, next to a reading filed under `readingDay`.
+    /// - A meal filed under the reading's own day sits at its clock time on that day, as on Today. So a
+    ///   snack and a reading both logged after midnight from a Today page still showing the evening before
+    ///   line up, and a meal back-filled for that day counts when it was eaten.
+    /// - A meal filed under an earlier day keeps its real moment when it was logged up to six hours after
+    ///   that day ended (a snack after midnight); a later back-fill counts at its clock time on its own day.
+    @MainActor static func mealMoment(day: Date, loggedAt: Date, readingDay: Date) -> Date {
+        if day < readingDay, loggedAt >= day, loggedAt < day.addingDays(1).addingTimeInterval(6 * 3_600) { return loggedAt }
         return TodayEvent.clockTime(loggedAt, on: day)
     }
 
@@ -206,7 +209,7 @@ private struct GlucoseEditor: View {
                 }
             }
             if let lastFood {
-                Label("Last food: \(lastFood.title) · \(GlucoseDraft.mealMoment(day: lastFood.day, loggedAt: lastFood.loggedAt).formatted(date: .omitted, time: .shortened))",
+                Label("Last food: \(lastFood.title) · \(GlucoseDraft.mealMoment(day: lastFood.day, loggedAt: lastFood.loggedAt, readingDay: draft.takenAt.dayStart).formatted(date: .omitted, time: .shortened))",
                       systemImage: "fork.knife")
                     .font(.footnote).foregroundStyle(.inkSecondary)
                     .accessibilityElement(children: .combine)
@@ -224,7 +227,7 @@ private struct GlucoseEditor: View {
             lastFood = nil
             return
         }
-        lastFood = logs.first { GlucoseDraft.mealMoment(day: $0.day, loggedAt: $0.loggedAt) == at }
+        lastFood = logs.first { GlucoseDraft.mealMoment(day: $0.day, loggedAt: $0.loggedAt, readingDay: time.dayStart) == at }
     }
 
     /// Food logged for the day of `time` and the day before.

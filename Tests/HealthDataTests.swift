@@ -126,6 +126,13 @@ import Testing
         #expect(HealthRangeInput.hasChanges(low: "4", high: "x", saved: saved))
         #expect(!HealthRangeInput.hasChanges(low: " ", high: "", saved: nil))
         #expect(HealthRangeInput.hasChanges(low: "4", high: "", saved: nil))
+        // Emptying both fields of a saved range points to Clear range, and Save stays off.
+        #expect(!HealthRangeInput.canSave(low: "", high: " ", saved: saved))
+        #expect(HealthRangeInput.hint(low: "", high: "", saved: saved) == HealthRangeInput.clearHint)
+        #expect(HealthRangeInput.canSave(low: "4.0", high: "12", saved: saved))
+        #expect(HealthRangeInput.hint(low: "4.0", high: "12", saved: saved) == HealthRangeInput.unsaved)
+        #expect(HealthRangeInput.hint(low: "4", high: "10.0", saved: saved) == nil)
+        #expect(!HealthRangeInput.canSave(low: "", high: "", saved: nil) && HealthRangeInput.hint(low: "", high: "", saved: nil) == nil)
         #expect(HealthRangeInput.range(low: "4", high: "40") == nil)
         #expect(HealthRangeInput.range(low: "", high: "9") == nil)
         #expect(HealthRangeInput.range(low: "abc", high: "9") == nil)
