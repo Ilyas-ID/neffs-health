@@ -82,12 +82,13 @@ struct BloodPressureAverageView: View {
                         Text(note)
                             .font(.subheadline).foregroundStyle(.ink)
                             .fixedSize(horizontal: false, vertical: true)
-                        Link(isHigh ? "About high blood pressure (NHS)" : "About low blood pressure (NHS)",
-                             destination: isHigh ? nhsHighBloodPressureURL : nhsLowBloodPressureURL)
-                            .font(.subheadline.weight(.medium))
-                            .multilineTextAlignment(.leading)
-                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                            .buttonStyle(.borderless)
+                        Link(destination: isHigh ? nhsHighBloodPressureURL : nhsLowBloodPressureURL) {
+                            Text(isHigh ? "About high blood pressure (NHS)" : "About low blood pressure (NHS)")
+                                .font(.subheadline.weight(.medium))
+                                .multilineTextAlignment(.leading)
+                                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        }
+                        .buttonStyle(.borderless)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, Space.m)

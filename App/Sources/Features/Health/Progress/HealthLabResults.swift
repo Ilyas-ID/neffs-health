@@ -106,7 +106,7 @@ struct LabResultsDetailRows: View {
 
         VStack(alignment: .leading, spacing: Space.s) {
             SectionHeader("About HbA1c")
-            Text("HbA1c is a blood test that reflects your average blood sugar over recent months. It is measured by a blood test arranged by your GP or clinic. The NHS uses these ranges:")
+            Text("HbA1c is a blood test that reflects your average blood sugar over recent months. Your GP or clinic arranges it. The NHS uses these ranges:")
                 .font(.subheadline).foregroundStyle(.ink)
                 .fixedSize(horizontal: false, vertical: true)
             VStack(alignment: .leading, spacing: Space.s) {

@@ -47,7 +47,7 @@ nonisolated struct WaistDraft: Equatable {
         case .empty, .valid: nil
         case .notANumber: "Enter your waist in centimetres, for example 86.5."
         case .outOfRange:
-            "Enter a waist between \(Int(HealthReference.waistEntryRange.lowerBound)) and \(Int(HealthReference.waistEntryRange.upperBound)) cm."
+            "Enter a waist between \(Int(HealthReference.waistEntryRange.lowerBound)) and \(Int(HealthReference.waistEntryRange.upperBound))\(Format.unitSpace)cm."
         }
     }
 
