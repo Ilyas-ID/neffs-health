@@ -169,6 +169,17 @@
   "isCompound": false
  },
  {
+  "id": "preacher-curl",
+  "name": "Preacher curl",
+  "equipment": "barbell",
+  "primary": "biceps",
+  "secondary": [
+   "forearms"
+  ],
+  "kind": "weightReps",
+  "isCompound": false
+ },
+ {
   "id": "ez-bar-skullcrusher",
   "name": "Skullcrusher",
   "equipment": "barbell",
@@ -227,6 +238,17 @@
  {
   "id": "dumbbell-fly",
   "name": "Dumbbell fly",
+  "equipment": "dumbbell",
+  "primary": "chest",
+  "secondary": [
+   "shoulders"
+  ],
+  "kind": "weightReps",
+  "isCompound": false
+ },
+ {
+  "id": "decline-dumbbell-fly",
+  "name": "Decline dumbbell fly",
   "equipment": "dumbbell",
   "primary": "chest",
   "secondary": [
@@ -625,6 +647,18 @@
   "secondary": [
    "triceps",
    "shoulders"
+  ],
+  "kind": "weightReps",
+  "isCompound": true
+ },
+ {
+  "id": "incline-smith-machine-press",
+  "name": "Incline Smith machine press",
+  "equipment": "machine",
+  "primary": "chest",
+  "secondary": [
+   "shoulders",
+   "triceps"
   ],
   "kind": "weightReps",
   "isCompound": true

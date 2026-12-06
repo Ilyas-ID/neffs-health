@@ -7,7 +7,7 @@ import SwiftData
 /// slug and refreshed in place; anything the user created, favourited or logged is left alone.
 enum SeedImporter {
     /// Raise this when the bundled JSON changes so existing installs pick up the new data.
-    static let seedVersion = 5
+    static let seedVersion = 6
     private static let versionKey = "seedVersion"
 
     static func importIfNeeded(into context: ModelContext, bundle: Bundle = .main, force: Bool = false) {

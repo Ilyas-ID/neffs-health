@@ -109,7 +109,7 @@ struct SplitImportView: View {
                         } header: {
                             Text(day.name).textCase(nil)
                         } footer: {
-                            if !day.detail.isEmpty { Text(day.detail) }
+                            if !day.detail.isEmpty { Text(SplitText.capitalisedFirst(day.detail)) }
                         }
                         .listRowBackground(Color.surface)
                     }

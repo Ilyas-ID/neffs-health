@@ -305,7 +305,7 @@ nonisolated enum ExerciseMatcher {
     private static let replacements: [(String, String)] = [
         ("db", "dumbbell"), ("dbs", "dumbbell"), ("bb", "barbell"), ("kb", "kettlebell"), ("ez", "ez"),
         ("ohp", "overhead press"), ("rdl", "romanian deadlift"), ("sldl", "romanian deadlift"),
-        ("bss", "bulgarian split squat"), ("military", "overhead"), ("tricep", "triceps"), ("bicep", "biceps"),
+        ("bss", "bulgarian split squat"), ("military", "overhead"), ("tricep", "triceps"), ("tri", "triceps"), ("tris", "triceps"), ("bicep", "biceps"),
         ("pullup", "pull up"), ("chinup", "chin up"), ("pushup", "push up"), ("pullups", "pull up"), ("chinups", "chin up"), ("pushups", "push up"), ("rdls", "romanian deadlift"),
         ("sldls", "romanian deadlift"), ("pulldown", "pulldown"),
         ("skull", "skullcrusher"), ("crusher", ""), ("crushers", ""), ("flye", "fly"), ("flyes", "fly"), ("flies", "fly"),
@@ -335,6 +335,8 @@ nonisolated enum ExerciseMatcher {
         "abs": "cable crunch", "crunch": "cable crunch", "rowing": "rowing machine", "rower": "rowing machine", "bike": "exercise bike",
         "treadmill": "incline treadmill walk", "run": "running", "jump rope": "skipping rope", "skipping": "skipping rope",
         "chest press": "machine chest press", "pec deck fly": "pec deck", "face pulls": "face pull",
+        "side delt fly": "lateral raise", "side delt raise": "lateral raise", "lateral fly": "lateral raise", "side fly": "lateral raise",
+        "overhead triceps": "overhead triceps extension", "decline fly": "decline dumbbell fly", "incline smith": "incline smith machine press",
     ]
 
     /// The comparable form of a name: lower case, words only, shorthand expanded and plurals folded.

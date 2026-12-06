@@ -109,7 +109,8 @@ import Testing
         #expect(match("Seated dumbbell shoulder press") == "Dumbbell shoulder press")
         #expect(match("Rope pushdown") == "Triceps pushdown")
         #expect(match("Calf raises") == "Standing calf raise")
-        #expect(match("Preacher curl") == nil)
+        #expect(match("Preacher curl") == "Preacher curl")
+        #expect(match("Spider curl") == nil)
         #expect(match("Nordic curl") == nil)
     }
 
@@ -121,9 +122,9 @@ import Testing
         Split: PPL
         Day: Push (chest focus)
         Bench press 4 x 6-8
-        Preacher curl 3 x 10
+        Spider curl 3 x 10
         Day: Pull
-        Preacher curl 2 x 12
+        Spider curl 2 x 12
         Plank 3 x 30s
         """)
         let all = try candidates(context)
@@ -135,7 +136,7 @@ import Testing
         #expect(routines[0].order > (before.map(\.order).max() ?? -1))
         #expect(routines[1].order == routines[0].order + 1)
         let push = routines[0].sortedItems
-        #expect(push.map { $0.exercise?.name } == ["Bench press", "Preacher curl"])
+        #expect(push.map { $0.exercise?.name } == ["Bench press", "Spider curl"])
         #expect(push[0].exercise?.isCustom == false)
         #expect(push.map(\.sets) == [4, 3])
         #expect(push[0].repRange == "6\u{2013}8")
@@ -151,6 +152,59 @@ import Testing
         #expect(plank.sortedSets.map(\.seconds) == [30, 30, 30])
         #expect(SplitText.export(routines).contains("Plank 3 x 30s"))
         #expect(try context.fetchCount(FetchDescriptor<Exercise>()) == exercisesBefore + 1)
+    }
+
+    /// A real split as its owner describes it, in their own exercise names: every one must find its library exercise.
+    @Test func aRealSplitMatchesEveryExercise() throws {
+        let context = try seeded()
+        let split = SplitText.parse("""
+        Split: Legs push pull
+        Day: Legs
+        Leg extension 2 x 6-10
+        Hamstring curl 2 x 6-10
+        Day: Push
+        Incline Smith press 2 x 8-10
+        Decline flies 2 x 10-12
+        Pec fly 2 x 8-10
+        Side delt fly 2 x 10-15
+        Tri pushdown 2 x 10-12
+        Overhead triceps 2 x 10-12
+        Dips 2 x 10-12
+        Day: Pull A (chest-supported row)
+        Pull ups 2 x 10-12
+        Lat pulldown 2 x 6-10
+        Chest-supported row 2 x 8-12
+        Rear delt fly 2 x 10-15
+        Bicep curl 2 x 10-12
+        Hammer curl 2 x 10-12
+        Preacher curl 2 x 10-12
+        Day: Pull B (free row)
+        Pull ups 2 x 10-12
+        Lat pulldown 2 x 6-10
+        Barbell row 2 x 8-12
+        Rear delt fly 2 x 10-15
+        Bicep curl 2 x 10-12
+        Hammer curl 2 x 10-12
+        Preacher curl 2 x 10-12
+        """)
+        let all = try candidates(context)
+        let slugs = split.days.map { $0.entries.map { ExerciseMatcher.match($0.name, in: all)?.slug } }
+        let pull = ["pull-up", "lat-pulldown", "chest-supported-dumbbell-row", "dumbbell-rear-delt-fly", "dumbbell-curl",
+                    "hammer-curl", "preacher-curl"]
+        #expect(slugs == [
+            ["leg-extension", "lying-leg-curl"],
+            ["incline-smith-machine-press", "decline-dumbbell-fly", "pec-deck", "dumbbell-lateral-raise", "triceps-pushdown",
+             "dumbbell-overhead-triceps-extension", "dip"],
+            pull,
+            pull.map { $0 == "chest-supported-dumbbell-row" ? "barbell-row" : $0 },
+        ])
+        let exercisesBefore = try context.fetchCount(FetchDescriptor<Exercise>())
+        let routines = context.importSplit(split, choices: slugs)
+        #expect(routines.map(\.name) == ["Legs", "Push", "Pull A", "Pull B"])
+        #expect(routines.allSatisfy { $0.sortedItems.allSatisfy { $0.sets == 2 } })
+        #expect(routines[1].sortedItems.map(\.repRange) == ["8\u{2013}10", "10\u{2013}12", "8\u{2013}10", "10\u{2013}15",
+                                                            "10\u{2013}12", "10\u{2013}12", "10\u{2013}12"])
+        #expect(try context.fetchCount(FetchDescriptor<Exercise>()) == exercisesBefore)
     }
 
     @Test func exportedRoutinesReadBackTheSame() throws {
