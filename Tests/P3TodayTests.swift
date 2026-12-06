@@ -5,6 +5,8 @@ import Testing
 
 @MainActor
 @Suite struct P3TodayTests {
+    private let container = AppStore.makeContainer(inMemory: true)
+
     @Test func manualSleepOffersHalfHourStepsFromFourToEleven() {
         let options = ManualSleep.options
         #expect(options.first == 4)
@@ -22,7 +24,7 @@ import Testing
     }
 
     @Test func manualSleepRoundTripsThroughTheDayRecord() {
-        let context = AppStore.makeContainer(inMemory: true).mainContext
+        let context = container.mainContext
         let day = Date.now.dayStart
         context.setSleepHours(7.5, on: day)
         #expect(context.dayRecord(on: day, createIfMissing: false)?.sleepHours == 7.5)
@@ -37,7 +39,7 @@ import Testing
     }
 
     @Test func glucoseRowsAreRecognisedAndUseTheScatterSymbol() {
-        let context = AppStore.makeContainer(inMemory: true).mainContext
+        let context = container.mainContext
         let reading = context.logGlucose(5.4, context: .waking, at: .now)
         let dose = context.logInsulin(4, kind: .long, at: .now)
         #expect(TodayHealthItem.glucose(reading).isGlucose)

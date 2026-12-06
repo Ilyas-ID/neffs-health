@@ -184,7 +184,7 @@ private struct InsulinEditor: View {
         if typeSize.isAccessibilitySize {
             // A small label over a leading-aligned menu, so it lines up with the name field and says what it is.
             VStack(alignment: .leading, spacing: Space.xxs) {
-                Text("Type").font(.footnote).foregroundStyle(.inkSecondary)
+                Text("Type").font(.footnote).foregroundStyle(.inkSecondary).accessibilityHidden(true)
                 Menu {
                     picker.pickerStyle(.inline).labelsHidden()
                 } label: {

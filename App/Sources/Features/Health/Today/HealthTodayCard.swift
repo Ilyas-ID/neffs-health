@@ -231,8 +231,8 @@ struct HealthTodayCard: View {
     /// Last night's sleep typed in by hand, for when Apple Health has none. A menu of half-hour steps.
     private var sleepEntry: some View {
         Menu {
-            Picker("Hours slept", selection: Binding(get: { manualSleep ?? 0 }, set: { setSleep($0) })) {
-                ForEach(ManualSleep.options, id: \.self) { Text(ManualSleep.label($0)).tag($0) }
+            Picker("Hours slept", selection: Binding<Double?>(get: { manualSleep }, set: { setSleep($0) })) {
+                ForEach(ManualSleep.options, id: \.self) { Text(ManualSleep.label($0)).tag(Optional($0)) }
             }
             if manualSleep != nil {
                 Section { Button("Clear", systemImage: "xmark.circle", role: .destructive) { setSleep(nil) } }
