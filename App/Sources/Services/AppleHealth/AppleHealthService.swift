@@ -413,7 +413,14 @@ nonisolated final class AppleHealthService: Sendable {
         let descriptor = HKSampleQueryDescriptor(predicates: [.quantitySample(type: type, predicate: Self.fromThisApp)],
                                                  sortDescriptors: [SortDescriptor(\.endDate, order: .reverse)])
         let samples = try await descriptor.result(for: store)
-        return (samples.count, samples.first.map { "\($0.quantity)" })
+        // HealthKit describes a glucose quantity with its molar mass ("mmol<180.15…>/L"), so glucose is
+        // converted to the unit it was saved in.
+        let latest = samples.first.map { sample in
+            type == AppleHealthTypes.glucose
+                ? "\(Format.glucoseValue(sample.quantity.doubleValue(for: AppleHealthUnits.glucose))) mmol/L"
+                : "\(sample.quantity)"
+        }
+        return (samples.count, latest)
     }
 
     func countOwnBloodPressure() async throws -> Int {
