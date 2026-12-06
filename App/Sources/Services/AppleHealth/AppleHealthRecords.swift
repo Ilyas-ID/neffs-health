@@ -178,10 +178,15 @@ nonisolated enum AppleHealthRecords {
     /// When a weight is dated in Apple Health: the moment it was logged when that was on its day,
     /// otherwise noon of the day, for a weight logged later for an earlier day.
     static func weightDate(day: Date, loggedAt: Date, calendar: Calendar) -> Date {
-        let inside = day.addingTimeInterval(middayOffset)
-        if calendar.isDate(loggedAt, inSameDayAs: inside) { return loggedAt }
-        let start = calendar.startOfDay(for: inside)
-        return calendar.date(bySettingHour: 12, minute: 0, second: 0, of: start) ?? start
+        if calendar.startOfDay(for: day) == day {
+            // Logged in this zone: the plain calendar rules.
+            if calendar.isDate(loggedAt, inSameDayAs: day) { return loggedAt }
+            return calendar.date(bySettingHour: 12, minute: 0, second: 0, of: day) ?? day
+        }
+        // Logged in another zone: judge by the stored day's own 24 hours, and use its own noon.
+        let next = calendar.date(byAdding: .day, value: 1, to: day) ?? day.addingTimeInterval(86_400)
+        if loggedAt >= day && loggedAt < next { return loggedAt }
+        return day.addingTimeInterval(middayOffset)
     }
 
     /// Milliseconds since 1970 at write time, raised past the previous version if the clock went back:
@@ -196,7 +201,10 @@ nonisolated enum AppleHealthRecords {
 
     /// One body mass sample per day.
     static func weights(_ entries: [AppleHealthSnapshot.Weight], calendar: Calendar) -> [AppleHealthRecord] {
-        entries.map { entry in
+        // One entry per calendar day (the latest logged), so a day stored in two zones makes one record.
+        let byDate = Dictionary(grouping: entries) { dayString($0.day, calendar: calendar) }
+        let kept = byDate.values.compactMap { $0.max { $0.loggedAt < $1.loggedAt } }.sorted { $0.day < $1.day }
+        return kept.map { entry in
             let date = weightDate(day: entry.day, loggedAt: entry.loggedAt, calendar: calendar)
             return AppleHealthRecord(identifier: weightIdentifier(day: entry.day, calendar: calendar), kind: .weight,
                                      day: entry.day, value: .quantity(entry.kg),
@@ -206,7 +214,12 @@ nonisolated enum AppleHealthRecords {
 
     /// One water total per day; none for a day with no water.
     static func water(_ days: [AppleHealthSnapshot.Water], now: Date, calendar: Calendar) -> [AppleHealthRecord] {
-        days.filter { $0.millilitres > 0 }.map { record in
+        // Grouped by calendar day, so water stored in two zones on one date makes one total.
+        let byDate = Dictionary(grouping: days.filter { $0.millilitres > 0 }) { dayString($0.day, calendar: calendar) }
+        let totals = byDate.values.map { group in
+            (day: group.map(\.day).min() ?? Date.distantPast, millilitres: group.reduce(0) { $0 + $1.millilitres })
+        }
+        return totals.sorted { $0.day < $1.day }.map { record in
             let span = dailySpan(of: record.day, now: now, calendar: calendar)
             return AppleHealthRecord(identifier: waterIdentifier(day: record.day, calendar: calendar), kind: .water,
                                      day: span.start, value: .quantity(Double(record.millilitres)),

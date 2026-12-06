@@ -27,7 +27,7 @@ private func calendar(_ zone: String) -> Calendar {
         let now = londonTime(12, 5, 20)
         let id = UUID(uuidString: "11111111-2222-3333-4444-555555555555")!
         let nutrition = Nutrition(kcal: 500, protein: 30, carbs: 50, fat: 10, fibre: 5, sugars: 8)
-        return AppleHealthRecords.weights([.init(day: day, kg: 80, loggedAt: londonTime(12, 5, 8))], calendar: calendar)
+        return AppleHealthRecords.weights([.init(day: day, kg: 80, loggedAt: londonTime(12, 5, 7))], calendar: calendar)
             + AppleHealthRecords.water([.init(day: day, millilitres: 750)], now: now, calendar: calendar)
             + AppleHealthRecords.diet([.init(day: day, nutrition: nutrition)], now: now, calendar: calendar)
             + AppleHealthRecords.glucose([.init(id: id, day: day, takenAt: londonTime(12, 5, 9), mmolPerL: 5.5,
@@ -56,9 +56,38 @@ private func calendar(_ zone: String) -> Calendar {
 
     @Test func aWeightLoggedLaterIsDatedAtNoonOnItsOwnDay() {
         let day = londonTime(12, 3)
-        let noon = AppleHealthRecords.weightDate(day: day, loggedAt: londonTime(12, 5, 9), calendar: west)
-        #expect(west.component(.hour, from: noon) == 12)
-        #expect(west.isDate(noon, inSameDayAs: day.addingTimeInterval(12 * 3600)))
+        let away = AppleHealthRecords.weightDate(day: day, loggedAt: londonTime(12, 5, 9), calendar: west)
+        let home = AppleHealthRecords.weightDate(day: day, loggedAt: londonTime(12, 5, 9), calendar: london)
+        #expect(away == home && away == londonTime(12, 3, 12))
+    }
+
+    @Test func aWeightLoggedOnItsDayKeepsItsMomentInAnyZone() {
+        let day = londonTime(12, 5)
+        for hour in [1, 7] {
+            let logged = londonTime(12, 5, hour)
+            #expect(AppleHealthRecords.weightDate(day: day, loggedAt: logged, calendar: west) == logged)
+            #expect(AppleHealthRecords.weightDate(day: day, loggedAt: logged, calendar: london) == logged)
+        }
+    }
+
+    @Test func twoZonesOnOneDateMakeOneWaterAndOneWeightRecord() {
+        let homeDay = londonTime(12, 5)
+        let awayDay = west.date(from: DateComponents(year: 2026, month: 12, day: 5))!
+        let now = londonTime(12, 7)
+        let water = AppleHealthRecords.water([.init(day: homeDay, millilitres: 500), .init(day: awayDay, millilitres: 250)],
+                                              now: now, calendar: west)
+        #expect(water.count == 1 && water[0].identifier == "neffs.water.2026-12-05")
+        #expect(water[0].value == .quantity(750) && water[0].day == homeDay)
+        let weights = AppleHealthRecords.weights([.init(day: homeDay, kg: 80, loggedAt: londonTime(12, 5, 7)),
+                                                  .init(day: awayDay, kg: 81, loggedAt: awayDay.addingTimeInterval(3600))],
+                                                 calendar: west)
+        #expect(weights.count == 1 && weights[0].value == .quantity(81))
+        var ledger = AppleHealthLedger()
+        for record in water + weights { ledger.recordSaved(record, version: 1) }
+        let plan = AppleHealthSyncPlan(desired: water + weights, ledger: ledger,
+                                       kinds: Set(AppleHealthRecordKind.allCases),
+                                       windowStart: AppleHealthSyncPlan.windowStart(now: now, calendar: west))
+        #expect(plan.isEmpty)
     }
 
     @Test func aDailySpanRunsFromTheStoredDay() {

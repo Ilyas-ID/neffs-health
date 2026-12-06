@@ -243,6 +243,7 @@ struct HealthSettingsView: View {
     private func saveRange() {
         focus = nil
         guard let range = HealthRangeInput.range(low: lowText, high: highText) else {
+            settledTexts = (lowText, highText)
             rangeMessage = HealthRangeInput.problem
             return
         }
