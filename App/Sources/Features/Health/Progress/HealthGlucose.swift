@@ -70,12 +70,15 @@ struct GlucoseCard: View {
             .accessibilityValue(GlucoseText.spoken(latest, range: range, today: today))
         } else if let sample = appleHealth.glucose.last {
             // Sensor data arrives late and is never presented as current.
+            let sensorTime = HealthSummary.appleHealthTime(sample.date, now: appleHealth.lastRefreshed ?? .now)
             VStack(alignment: .leading, spacing: Space.xxs) {
                 HStack(alignment: .firstTextBaseline, spacing: Space.xxs) { value(sample.mmolPerL) }
-                Text("From Apple Health · \(HealthSummary.appleHealthTime(sample.date, now: appleHealth.lastRefreshed ?? .now))")
+                Text("From Apple Health · \(sensorTime)")
                     .font(.footnote).foregroundStyle(.inkSecondary)
             }
             .accessibilityElement(children: .combine)
+            .accessibilityLabel("Latest from Apple Health")
+            .accessibilityValue("\(GlucoseText.spokenValue(sample.mmolPerL, range: nil)), \(sensorTime)")
         }
     }
 
@@ -116,6 +119,7 @@ struct GlucoseCard: View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.body.weight(.semibold))
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 .foregroundStyle(enabled ? Color.brand : Color.inkTertiary)
                 .frame(width: 36, height: 36)
                 .background(Color.sunken, in: .circle)
@@ -187,8 +191,10 @@ private struct GlucoseDayView: View {
     /// Meals logged within half an hour of each other share one marker, so snacks do not stack up.
     private var events: [GlucoseLaneEvent] {
         var clusters: [[FoodLog]] = []
-        for log in foods where log.loggedAt >= day && log.loggedAt < dayEnd {
-            if let first = clusters.last?.first, log.loggedAt.timeIntervalSince(first.loggedAt) < 30 * 60 {
+        // A meal back-filled for this day carries the moment it was logged, so it sits at its clock time on the day.
+        let mealTime: (FoodLog) -> Date = { TodayEvent.clockTime($0.loggedAt, on: $0.day) }
+        for log in foods.sorted(by: { mealTime($0) < mealTime($1) }) {
+            if let first = clusters.last?.first, mealTime(log).timeIntervalSince(mealTime(first)) < 30 * 60 {
                 clusters[clusters.count - 1].append(log)
             } else {
                 clusters.append([log])
@@ -197,7 +203,7 @@ private struct GlucoseDayView: View {
         var events = clusters.compactMap { logs -> GlucoseLaneEvent? in
             guard let first = logs.first else { return nil }
             let marker = logs.first { $0.photo != nil || $0.imageName != nil } ?? first
-            return GlucoseLaneEvent(id: "meal-\(first.id)", time: first.loggedAt,
+            return GlucoseLaneEvent(id: "meal-\(first.id)", time: mealTime(first),
                                     kind: .meal(marker, title: first.slot.title, items: logs.count,
                                                 kcal: logs.map(\.kcal).reduce(0, +), carbs: logs.map(\.carbs).reduce(0, +)))
         }
@@ -237,7 +243,8 @@ private struct GlucoseDayView: View {
             if readings.contains(where: { HealthMetrics.roundedGlucose($0.mmolPerL) < HealthReference.hypoBelow }) {
                 Link("About low blood sugar (NHS)", destination: nhsLowBloodSugarURL)
                     .font(.subheadline.weight(.medium))
-                    .frame(minHeight: 44)
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                     .buttonStyle(.borderless)
             }
         }
@@ -252,6 +259,8 @@ private struct GlucoseDayView: View {
         let floor = min(2, ((readings.map(\.mmolPerL) + sensorDay.map(\.mmolPerL)).min() ?? 2).rounded(.down))
         let template = ProgressAxes.label(scale.top, unit: "mmol/L")
         let selected = target(at: selection, sensorDay: sensorDay, events: events)
+        let line = HealthSummary.sensorLine(sensorDay.map { ($0.date, $0.mmolPerL) }, hourly: false)
+        let lonely = Set(Dictionary(grouping: line, by: \.segment).filter { $0.value.count == 1 }.keys)
         return VStack(spacing: Space.xxs) {
             Chart {
                 if let range {
@@ -260,13 +269,20 @@ private struct GlucoseDayView: View {
                         .foregroundStyle(Color.sunken)
                         .accessibilityHidden(true)
                 }
-                ForEach(sensorDay) { sample in
-                    LineMark(x: .value("Time", sample.date), y: .value("Glucose", sample.mmolPerL),
-                             series: .value("Source", "Apple Health"))
+                // One series per run of data, so the line never bridges a gap; a run of one sample is a dot.
+                ForEach(line) { point in
+                    LineMark(x: .value("Time", point.date), y: .value("Glucose", point.value),
+                             series: .value("Segment", point.segment))
                         .foregroundStyle(Color.inkSecondary)
                         .lineStyle(StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round))
                         .interpolationMethod(.monotone)
                         .accessibilityHidden(true)
+                    if lonely.contains(point.segment) {
+                        PointMark(x: .value("Time", point.date), y: .value("Glucose", point.value))
+                            .symbol(.circle).symbolSize(14)
+                            .foregroundStyle(Color.inkSecondary)
+                            .accessibilityHidden(true)
+                    }
                 }
                 ForEach(readings) { reading in
                     let position = range.map { HealthMetrics.position(of: reading.mmolPerL, in: $0) } ?? .within
@@ -310,6 +326,7 @@ private struct GlucoseDayView: View {
                         .symbol {
                             Image(systemName: workout.kind.symbol)
                                 .font(.caption2.weight(.semibold))
+                                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                                 .foregroundStyle(.ink)
                                 .frame(width: 22, height: 22)
                                 .background(Color.sunken, in: .circle)
@@ -319,8 +336,10 @@ private struct GlucoseDayView: View {
                     RuleMark(x: .value("Time", event.time), yStart: .value("Bottom", 0.04), yEnd: .value("Top", 0.34))
                         .foregroundStyle(Color.ink)
                         .lineStyle(StrokeStyle(lineWidth: 3, lineCap: .round))
-                        .annotation(position: .trailing, alignment: .center, spacing: 2) {
-                            Text("\(dose.units.formatted(.number.precision(.fractionLength(0...1)))) u")
+                        // Late doses put the label to the left, so it stays inside the plot.
+                        .annotation(position: Calendar.current.component(.hour, from: event.time) >= 18 ? .leading : .trailing,
+                                    alignment: .center, spacing: 2) {
+                            Text("\(dose.units.formatted(.number.precision(.fractionLength(0...1))))\(Format.unitSpace)u")
                                 .font(.caption2).foregroundStyle(.inkSecondary)
                                 .fixedSize()
                                 .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
@@ -346,7 +365,7 @@ private struct GlucoseDayView: View {
     private func keys(sensorDay: [AppleHealthGlucoseSample]) -> some View {
         HealthFlowLayout {
             if let range {
-                HealthKeyItem(swatch: .band, label: "Your range \(Format.glucoseValue(range.low))–\(Format.glucoseValue(range.high)) mmol/L")
+                HealthKeyItem(swatch: .band, label: "Your range \(Format.glucoseValue(range.low))\u{2013}\(Format.glucoseValue(range.high))\(Format.unitSpace)mmol/L")
             }
             if let range, readings.contains(where: { HealthMetrics.position(of: $0.mmolPerL, in: range) != .within }) {
                 HealthKeyItem(swatch: .hollowOver, label: "Outside your range")
@@ -387,14 +406,14 @@ private struct GlucoseDayView: View {
                 switch event.kind {
                 case .meal(_, let title, let count, let kcal, let carbs):
                     Text("\(event.time.healthTime) · \(title)").font(.caption.weight(.semibold))
-                    Text("\(Format.kcal(kcal)) kcal · \(Format.grams(carbs)) g carbs")
+                    Text("\(Format.kcal(kcal))\(Format.unitSpace)kcal · \(Format.grams(carbs))\(Format.unitSpace)g carbs")
                     if count > 1 { Text("\(count) items") }
                 case .insulin(let dose):
                     Text("\(event.time.healthTime) · Insulin").font(.caption.weight(.semibold))
                     Text("\(Format.insulin(dose.units)) · \(dose.kind.phrase)")
                 case .workout(let workout):
                     Text("\(event.time.healthTime) · \(workout.displayTitle)").font(.caption.weight(.semibold))
-                    if let minutes = workout.minutes { Text("\(minutes) min") }
+                    if let minutes = workout.minutes { Text("\(minutes)\(Format.unitSpace)min") }
                 }
             }
         }
@@ -429,6 +448,7 @@ private struct GlucoseMealMarker: View {
             } else {
                 Image(systemName: "fork.knife")
                     .font(.caption2.weight(.semibold))
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                     .foregroundStyle(.inkSecondary)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(Color.sunken)
@@ -473,7 +493,9 @@ private struct GlucoseAveragesView: View {
                             Text(average.context.title).font(.subheadline).foregroundStyle(.inkSecondary)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                             Text(text(average.week)).font(.metricCaption).foregroundStyle(average.week == nil ? .inkTertiary : .ink)
+                                .contentTransition(.numericText(value: average.week ?? 0))
                             Text(text(average.month)).font(.metricCaption).foregroundStyle(.ink)
+                                .contentTransition(.numericText(value: average.month ?? 0))
                         }
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel(average.context.title)
