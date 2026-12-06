@@ -115,6 +115,10 @@ final class AppleHealthSync {
         let now = Date.now
         let calendar = Calendar.current
         let windowStart = AppleHealthSyncPlan.windowStart(now: now, calendar: calendar)
+        // Entries logged in a zone east of this one carry a midnight a few hours before the local one, so
+        // the fetch reaches back far enough to find every entry whose date is inside the window. The plan
+        // then applies the exact rule.
+        let fetchStart = AppleHealthRecords.earliestDay(inWindowFrom: windowStart)
 
         // Which kinds to sync: switched on in Neffs Health and allowed in Apple Health.
         var kinds = Set(AppleHealthRecordKind.allCases)
@@ -143,25 +147,25 @@ final class AppleHealthSync {
             }
         }
         gather([.weight]) {
-            let entries = try context.fetch(FetchDescriptor<WeightEntry>(predicate: #Predicate { $0.day >= windowStart }))
+            let entries = try context.fetch(FetchDescriptor<WeightEntry>(predicate: #Predicate { $0.day >= fetchStart }))
             return AppleHealthRecords.weights(entries.map { .init(day: $0.day, kg: $0.kg, loggedAt: $0.loggedAt) }, calendar: calendar)
         }
         gather([.water]) {
-            let records = try context.fetch(FetchDescriptor<DayRecord>(predicate: #Predicate { $0.day >= windowStart }))
+            let records = try context.fetch(FetchDescriptor<DayRecord>(predicate: #Predicate { $0.day >= fetchStart }))
             return AppleHealthRecords.water(records.map { .init(day: $0.day, millilitres: $0.waterMl) }, now: now, calendar: calendar)
         }
         gather(AppleHealthRecordKind.diet) {
-            let logs = try context.fetch(FetchDescriptor<FoodLog>(predicate: #Predicate { $0.day >= windowStart }))
+            let logs = try context.fetch(FetchDescriptor<FoodLog>(predicate: #Predicate { $0.day >= fetchStart }))
             return AppleHealthRecords.diet(logs.map { .init(day: $0.day, nutrition: $0.nutrition) }, now: now, calendar: calendar)
         }
         gather([.glucose]) {
-            let readings = try context.fetch(FetchDescriptor<GlucoseReading>(predicate: #Predicate { $0.day >= windowStart }))
+            let readings = try context.fetch(FetchDescriptor<GlucoseReading>(predicate: #Predicate { $0.day >= fetchStart }))
             return AppleHealthRecords.glucose(readings.map {
                 .init(id: $0.id, day: $0.day, takenAt: $0.takenAt, mmolPerL: $0.mmolPerL, context: $0.context)
             }, calendar: calendar)
         }
         gather([.insulin]) {
-            let doses = try context.fetch(FetchDescriptor<InsulinDose>(predicate: #Predicate { $0.day >= windowStart }))
+            let doses = try context.fetch(FetchDescriptor<InsulinDose>(predicate: #Predicate { $0.day >= fetchStart }))
             return AppleHealthRecords.insulin(doses.map {
                 .init(id: $0.id, day: $0.day, takenAt: $0.takenAt, units: $0.units, kind: $0.kind)
             }, calendar: calendar)
@@ -169,13 +173,13 @@ final class AppleHealthSync {
         gather([.waist]) {
             let waist = BodyMeasurementKind.waist.rawValue
             let measurements = try context.fetch(FetchDescriptor<BodyMeasurement>(
-                predicate: #Predicate { $0.day >= windowStart && $0.kindRaw == waist }))
+                predicate: #Predicate { $0.day >= fetchStart && $0.kindRaw == waist }))
             return AppleHealthRecords.waist(measurements.map {
                 .init(id: $0.id, day: $0.day, takenAt: $0.takenAt, centimetres: $0.value)
             }, calendar: calendar)
         }
         gather([.bloodPressure]) {
-            let readings = try context.fetch(FetchDescriptor<BloodPressureReading>(predicate: #Predicate { $0.day >= windowStart }))
+            let readings = try context.fetch(FetchDescriptor<BloodPressureReading>(predicate: #Predicate { $0.day >= fetchStart }))
             return AppleHealthRecords.bloodPressure(readings.map {
                 .init(id: $0.id, day: $0.day, takenAt: $0.takenAt, systolic: $0.systolic, diastolic: $0.diastolic)
             }, calendar: calendar)

@@ -157,6 +157,7 @@ private struct TodayDayContent: View {
     @AppStorage(HealthPreferences.Key.glucoseEnabled, store: AppStore.defaults) private var glucoseOn = false
     @AppStorage(HealthPreferences.Key.insulinEnabled, store: AppStore.defaults) private var insulinSwitch = false
     @AppStorage(HealthPreferences.Key.todayCard, store: AppStore.defaults) private var showsHealthCard = true
+    @Environment(AppleHealthModel.self) private var appleHealth
 
     init(day: Date, layout: TodayLayout) {
         self.layout = layout
@@ -185,7 +186,9 @@ private struct TodayDayContent: View {
 
     /// The Health card shows on today for the energy check-in, and on a past day only when it has something.
     private var showsHealth: Bool {
-        let hasEntries = records.first?.energy != nil || !healthItems.isEmpty
+        // Manual sleep counts while Apple Health has none, so a past value stays reachable to change or clear.
+        let manualSleep = records.first?.sleepHours != nil && !appleHealth.hasAnySleep
+        let hasEntries = records.first?.energy != nil || !healthItems.isEmpty || manualSleep
         return HealthTodayRules.isVisible(day: day, showsCard: showsHealthCard, hasEntries: hasEntries)
     }
 

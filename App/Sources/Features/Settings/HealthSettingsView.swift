@@ -176,15 +176,16 @@ struct HealthSettingsView: View {
         Section {
             LabeledContent("Low") { rangeField("Not set", text: $lowText, field: .low) }
             LabeledContent("High") { rangeField("Not set", text: $highText, field: .high) }
-            if let rangeMessage {
-                Text(rangeMessage)
+            // A change nobody saved says so, since leaving the screen drops it.
+            if let message = rangeMessage ?? (rangeHasChanges ? HealthRangeInput.unsaved : nil) {
+                Text(message)
                     .font(.footnote)
                     .foregroundStyle(Color.inkSecondary)
                     .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityLabel(rangeMessage)
+                    .accessibilityLabel(message)
             }
             Button("Save range", action: saveRange)
-                .disabled(lowText.isEmpty && highText.isEmpty)
+                .disabled(!rangeHasChanges)
             if savedRange != nil || !lowText.isEmpty || !highText.isEmpty {
                 Button("Clear range", role: .destructive, action: clearRange)
             }
@@ -231,6 +232,8 @@ struct HealthSettingsView: View {
     }
 
     // MARK: - Range
+
+    private var rangeHasChanges: Bool { HealthRangeInput.hasChanges(low: lowText, high: highText, saved: savedRange) }
 
     private func loadRange() {
         savedRange = HealthPreferences.glucoseRange
@@ -291,4 +294,18 @@ nonisolated enum HealthRangeInput {
     }
 
     static func text(_ value: Double) -> String { Format.glucoseValue(value) }
+
+    /// Whether the two fields say something other than the saved range: a different number, or text where
+    /// the saved range has none. "10" for a saved 10.0 is not a change.
+    static func hasChanges(low: String, high: String, saved: GlucoseRange?) -> Bool {
+        func differs(_ text: String, _ value: Double?) -> Bool {
+            let trimmed = text.trimmingCharacters(in: .whitespaces)
+            guard let value else { return !trimmed.isEmpty }
+            guard let typed = number(trimmed) else { return true }
+            return self.text(typed) != self.text(value)
+        }
+        return differs(low, saved?.low) || differs(high, saved?.high)
+    }
+
+    static let unsaved = "Not saved yet. Tap Save range to keep it."
 }

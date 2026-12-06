@@ -168,7 +168,7 @@ struct EnergyDetailRows: View {
     var body: some View {
         let start = today.addingDays(-(days - 1))
         let shown = records.filter { $0.day >= start && $0.day <= today }
-        let appleHealthHasSleep = appleHealth.lastNight != nil || !(appleHealth.daily[.sleep] ?? []).isEmpty
+        let appleHealthHasSleep = appleHealth.hasAnySleep
 
         RangeChips(selection: $days, choices: [30, 90], label: { "\($0) days" },
                    accessibilityName: { "Last \($0) days" })

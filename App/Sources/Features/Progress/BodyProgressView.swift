@@ -116,9 +116,7 @@ private struct WeighInHistoryCard: View {
                         if entry.id != latest.last?.id || entries.count > Self.preview { ProgressRule() }
                     }
                     if entries.count > Self.preview {
-                        NavigationLink {
-                            WeighInListScreen(unit: unit)
-                        } label: {
+                        NavigationLink(value: ProgressRoute.weighIns) {
                             HStack {
                                 Text("Show all \(entries.count) weigh-ins")
                                     .font(.body.weight(.medium)).foregroundStyle(.brand)
@@ -192,7 +190,7 @@ private struct WeighInRow: View {
 }
 
 /// Every weigh-in, newest first, with swipe to delete.
-private struct WeighInListScreen: View {
+struct WeighInListScreen: View {
     @Environment(AppRouter.self) private var router
     @Environment(\.modelContext) private var context
     @Query(sort: \WeightEntry.day, order: .reverse) private var entries: [WeightEntry]

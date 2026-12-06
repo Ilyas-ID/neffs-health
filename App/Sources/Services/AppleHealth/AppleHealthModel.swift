@@ -28,6 +28,8 @@ final class AppleHealthModel {
     /// the latest sample; for sleep, the latest night, dated when it ended.
     private(set) var latest: [AppleHealthMetric: AppleHealthLatest] = [:]
     private(set) var lastNight: AppleHealthSleepNight?
+    /// Apple Health holds any sleep at all. Manual sleep is offered and shown only when it holds none.
+    var hasAnySleep: Bool { lastNight != nil || !(daily[.sleep] ?? []).isEmpty }
     /// Glucose from other apps for the last 14 days, oldest first. Empty unless the glucose log is on.
     private(set) var glucose: [AppleHealthGlucoseSample] = []
     /// Blood pressure from other apps or monitors for the last 90 days, oldest first.
@@ -41,6 +43,8 @@ final class AppleHealthModel {
     /// log was switched on. Only known once `checkForNewTypes()` has run.
     private(set) var hasTypesToAsk = false
     private(set) var isRequesting = false
+    /// Set when a request arrives while another is still running, so that one asks again when it ends.
+    @ObservationIgnored private var requestAgain = false
 
     /// Bumped whenever the request date changes, so views reading `requestedAt` redraw: the date itself
     /// lives in the shared defaults, which Observation can't see.
@@ -109,27 +113,42 @@ final class AppleHealthModel {
     /// Shows Apple's permission sheet for the types the app reads and saves (glucose and insulin only
     /// when the glucose log is on), records the request date, then refreshes and syncs. Asking again
     /// later shows the sheet only for types never answered, such as glucose after its log was switched on.
+    ///
+    /// A request made while one is still refreshing or syncing (insulin switched on straight after glucose)
+    /// is queued rather than dropped: the running request goes round again, reading the switches afresh.
     func requestAccess() async {
-        guard isAvailable, !isRequesting, !AppleHealthSyncGate.isUnderTests else { return }
-        isRequesting = true
-        defer { isRequesting = false }
-        let glucoseOn = HealthPreferences.glucoseEnabled
-        let insulinOn = HealthPreferences.insulinEnabled
-        let wouldAsk = try? await service.hasTypesToAsk(glucose: glucoseOn, insulin: insulinOn)
-        do {
-            try await service.requestAccess(glucose: glucoseOn, insulin: insulinOn)
-        } catch {
-            requestFailed = true
+        guard isAvailable, !AppleHealthSyncGate.isUnderTests else { return }
+        guard !isRequesting else {
+            requestAgain = true
             return
         }
-        requestFailed = false
-        lastRequestAskedNothing = wouldAsk == false
-        HealthPreferences.appleHealthRequestedAt = .now
-        if glucoseOn { HealthPreferences.appleHealthGlucoseRequestedAt = .now }
-        requestRevision += 1
-        hasTypesToAsk = false
-        await refresh(force: true)
-        await sync?.run()
+        isRequesting = true
+        defer { isRequesting = false }
+        var queued = false
+        repeat {
+            requestAgain = false
+            let glucoseOn = HealthPreferences.glucoseEnabled
+            let insulinOn = HealthPreferences.insulinEnabled
+            let wouldAsk = try? await service.hasTypesToAsk(glucose: glucoseOn, insulin: insulinOn)
+            // A queued request with nothing new to ask (the switch went off again) does nothing, so the
+            // "nothing new to ask" note never appears for a request the user didn't see.
+            if queued && wouldAsk == false { break }
+            queued = true
+            do {
+                try await service.requestAccess(glucose: glucoseOn, insulin: insulinOn)
+            } catch {
+                requestFailed = true
+                return
+            }
+            requestFailed = false
+            lastRequestAskedNothing = wouldAsk == false
+            HealthPreferences.appleHealthRequestedAt = .now
+            if glucoseOn { HealthPreferences.appleHealthGlucoseRequestedAt = .now }
+            requestRevision += 1
+            hasTypesToAsk = false
+            await refresh(force: true)
+            await sync?.run()
+        } while requestAgain
     }
 
     /// Finds out whether asking again would show Apple's sheet, for the "Review access" prompt.

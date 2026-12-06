@@ -28,7 +28,9 @@ nonisolated struct AppleHealthSyncPlan: Equatable, Sendable {
     }
 
     init(desired: [AppleHealthRecord], ledger: AppleHealthLedger, kinds: Set<AppleHealthRecordKind>, windowStart: Date) {
-        let wanted = desired.filter { kinds.contains($0.kind) && $0.day >= windowStart }
+        // Window membership uses the date the identifier is built from, so a date with entries logged in
+        // two zones is wholly in or wholly out and its total is never cut down to one side at the edge.
+        let wanted = desired.filter { kinds.contains($0.kind) && AppleHealthRecords.isInWindow($0.day, windowStart: windowStart) }
         let wantedIDs = Set(wanted.map(\.identifier))
 
         writes = wanted
@@ -37,7 +39,8 @@ nonisolated struct AppleHealthSyncPlan: Equatable, Sendable {
 
         deletions = ledger.entries
             .filter { identifier, entry in
-                kinds.contains(entry.kind) && entry.day >= windowStart && !wantedIDs.contains(identifier)
+                kinds.contains(entry.kind) && AppleHealthRecords.isInWindow(entry.day, windowStart: windowStart)
+                    && !wantedIDs.contains(identifier)
             }
             .map { Deletion(identifier: $0.key, kind: $0.value.kind) }
             .sorted { ($0.kind, $0.identifier) < ($1.kind, $1.identifier) }

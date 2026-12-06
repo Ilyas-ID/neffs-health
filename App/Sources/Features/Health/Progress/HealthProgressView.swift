@@ -75,7 +75,7 @@ struct HealthProgressView: View {
     }
 
     /// Sleep typed in by hand is shown only when Apple Health has none.
-    private var appleHealthHasSleep: Bool { appleHealth.lastNight != nil || !(appleHealth.daily[.sleep] ?? []).isEmpty }
+    private var appleHealthHasSleep: Bool { appleHealth.hasAnySleep }
 
     private var showsEnergy: Bool {
         dayRecords.contains { $0.energy != nil } || (!appleHealthHasSleep && dayRecords.contains { $0.sleepHours != nil })

@@ -66,10 +66,17 @@ nonisolated struct GlucoseDraft: Equatable {
         return HealthMetrics.position(of: value, in: range)
     }
 
-    /// When food was last logged at or before `time`, from `(day, loggedAt)` pairs. A meal back-filled for
-    /// an earlier day keeps the moment it was logged, so each counts at its clock time on its own day.
+    /// When food was last logged at or before `time`, from `(day, loggedAt)` pairs.
     @MainActor static func lastFoodTime(before time: Date, among logs: [(day: Date, loggedAt: Date)]) -> Date? {
-        logs.map { TodayEvent.clockTime($0.loggedAt, on: $0.day) }.filter { $0 <= time }.max()
+        logs.map { mealMoment(day: $0.day, loggedAt: $0.loggedAt) }.filter { $0 <= time }.max()
+    }
+
+    /// When a meal counts as eaten. One logged during its day, or up to six hours after it ended (a snack
+    /// after midnight filed under the evening before), keeps its real moment. One back-filled later than
+    /// that carries the moment it was typed in, so it counts at that clock time on its own day.
+    @MainActor static func mealMoment(day: Date, loggedAt: Date) -> Date {
+        if loggedAt >= day && loggedAt < day.addingDays(1).addingTimeInterval(6 * 3_600) { return loggedAt }
+        return TodayEvent.clockTime(loggedAt, on: day)
     }
 
     /// Saves a new reading, or changes `existing`. Returns nil when the number is not valid.
@@ -199,7 +206,7 @@ private struct GlucoseEditor: View {
                 }
             }
             if let lastFood {
-                Label("Last food: \(lastFood.title) · \(TodayEvent.clockTime(lastFood.loggedAt, on: lastFood.day).formatted(date: .omitted, time: .shortened))",
+                Label("Last food: \(lastFood.title) · \(GlucoseDraft.mealMoment(day: lastFood.day, loggedAt: lastFood.loggedAt).formatted(date: .omitted, time: .shortened))",
                       systemImage: "fork.knife")
                     .font(.footnote).foregroundStyle(.inkSecondary)
                     .accessibilityElement(children: .combine)
@@ -217,7 +224,7 @@ private struct GlucoseEditor: View {
             lastFood = nil
             return
         }
-        lastFood = logs.first { TodayEvent.clockTime($0.loggedAt, on: $0.day) == at }
+        lastFood = logs.first { GlucoseDraft.mealMoment(day: $0.day, loggedAt: $0.loggedAt) == at }
     }
 
     /// Food logged for the day of `time` and the day before.

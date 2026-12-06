@@ -130,18 +130,35 @@ nonisolated enum AppleHealthSnapshot {
 nonisolated enum AppleHealthRecords {
     // MARK: Identifiers and dates
 
-    /// How far into a stored day to look when working out which calendar day it is.
+    /// Noon of a stored day, for a weight logged later for an earlier day in another zone.
     private static let middayOffset: TimeInterval = 12 * 3600
+
+    /// How far into a stored day to look when working out which calendar day it is. A stored `day` is a
+    /// midnight in the zone where the entry was logged; read ten hours in, it is the same calendar day in
+    /// any zone from 10 hours behind to just under 14 hours ahead of that zone. From London that covers
+    /// Alaska and all of the Americas through to New Zealand, Tonga and Samoa in either season, missing
+    /// only Hawaii in British Summer Time (11 hours behind) and the Line Islands (14 hours ahead).
+    static let dateReadingOffset: TimeInterval = 10 * 3600
 
     /// "2026-03-29" for a day in the given calendar. Built from calendar components, never ISO 8601
     /// formatting, which works in GMT and would file a London midnight in summer under the day before.
-    ///
-    /// A stored `day` is a midnight in the zone where the entry was logged, so in a zone further west it
-    /// falls on the previous local day. The date is therefore read from twelve hours into the stored day,
-    /// which is the same calendar day in every zone within twelve hours of where it was logged.
+    /// Read at `dateReadingOffset`, so a day logged at home keeps its identifier after travel.
     static func dayString(_ day: Date, calendar: Calendar) -> String {
-        let parts = calendar.dateComponents([.year, .month, .day], from: day.addingTimeInterval(middayOffset))
+        let parts = calendar.dateComponents([.year, .month, .day], from: day.addingTimeInterval(dateReadingOffset))
         return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
+    }
+
+    /// Whether a stored day belongs to the sync window, judged by the same reading as `dayString`, so
+    /// every entry filed under one date is in or out together. `windowStart` is a local midnight, so this
+    /// is exactly "the date `dayString` gives is on or after the window's first date".
+    static func isInWindow(_ day: Date, windowStart: Date) -> Bool {
+        day.addingTimeInterval(dateReadingOffset) >= windowStart
+    }
+
+    /// The earliest stored day that can be inside the window: fetch from here and nothing in the window
+    /// is missed, whichever zone it was logged in.
+    static func earliestDay(inWindowFrom windowStart: Date) -> Date {
+        windowStart.addingTimeInterval(-dateReadingOffset)
     }
 
     static func weightIdentifier(day: Date, calendar: Calendar) -> String {

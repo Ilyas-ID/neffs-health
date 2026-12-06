@@ -23,6 +23,11 @@ struct ProgressScreen: View {
     }
 }
 
+/// Screens pushed from a Progress section that are not Health details.
+enum ProgressRoute: Hashable {
+    case weighIns
+}
+
 enum ProgressSection: String, CaseIterable {
     case body = "Body", nutrition = "Nutrition", training = "Training", health = "Health"
 
@@ -111,6 +116,12 @@ private struct ProgressContent: View {
         .navigationDestination(item: $openExercise) { ExerciseDetailView(exercise: $0) }
         // The Health section's detail screens, for the same reason.
         .navigationDestination(for: HealthDestination.self) { HealthDestinationView(destination: $0, today: today) }
+        // The full weigh-in list is pushed by value so it sits in the path and a Health link pops it.
+        .navigationDestination(for: ProgressRoute.self) { route in
+            switch route {
+            case .weighIns: WeighInListScreen(unit: unit)
+            }
+        }
         .onChange(of: router.progressResetRevision) { openExercise = nil }
         .scrollContentBackground(.hidden)
         // Keeps the last card clear of the tab bar.

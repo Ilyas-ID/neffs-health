@@ -55,9 +55,12 @@ nonisolated enum ManualSleep {
     /// "7 h 30 min", as everywhere else sleep is shown.
     static func label(_ hours: Double) -> String { Format.sleep(hours: hours) }
 
-    /// The entry shows only for today, and only when Apple Health has no sleep at all, matching Progress,
+    /// Today offers the entry. A past day shows it only when it holds a value, so a wrong one can still be
+    /// changed or cleared after midnight. Neither shows when Apple Health has any sleep, matching Progress,
     /// which shows manual sleep only for people whose Apple Health holds none.
-    static func isOffered(isToday: Bool, appleHealthHasSleep: Bool) -> Bool { isToday && !appleHealthHasSleep }
+    static func isOffered(isToday: Bool, hasValue: Bool, appleHealthHasSleep: Bool) -> Bool {
+        !appleHealthHasSleep && (isToday || hasValue)
+    }
 }
 
 /// One compact card for the day's health: the energy check-in, the readings typed in on that day, and
@@ -200,8 +203,7 @@ struct HealthTodayCard: View {
     private var sleep: Double? { isToday ? appleHealth.lastNight?.asleepHours : nil }
     private var manualSleep: Double? { records.first?.sleepHours }
     private var offersManualSleep: Bool {
-        ManualSleep.isOffered(isToday: isToday,
-                              appleHealthHasSleep: appleHealth.lastNight != nil || !(appleHealth.daily[.sleep] ?? []).isEmpty)
+        ManualSleep.isOffered(isToday: isToday, hasValue: manualSleep != nil, appleHealthHasSleep: appleHealth.hasAnySleep)
     }
 
     private var hasFacts: Bool {
@@ -231,6 +233,9 @@ struct HealthTodayCard: View {
     }
 
     /// Last night's sleep typed in by hand, for when Apple Health has none. A menu of half-hour steps.
+    /// A past day says "Sleep", as "last night" would read as the night just gone.
+    private var sleepTitle: String { isToday ? "Last night\u{2019}s sleep" : "Sleep" }
+
     private var sleepEntry: some View {
         Menu {
             Picker("Hours slept", selection: Binding<Double?>(get: { manualSleep }, set: { setSleep($0) })) {
@@ -248,7 +253,7 @@ struct HealthTodayCard: View {
                     .frame(width: iconColumn)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: Space.xxs) {
-                    Text("Last night\u{2019}s sleep").font(.footnote).foregroundStyle(.inkSecondary)
+                    Text(sleepTitle).font(.footnote).foregroundStyle(.inkSecondary)
                     if let manualSleep {
                         Text(ManualSleep.label(manualSleep)).font(.metricCaption).foregroundStyle(.ink)
                             .contentTransition(.numericText(value: manualSleep))
@@ -263,8 +268,8 @@ struct HealthTodayCard: View {
         }
         // The label matches the visible title so Voice Control finds it by the words on screen; the value
         // spells units out because VoiceOver reads "h" as a letter.
-        .accessibilityLabel("Last night\u{2019}s sleep")
-        .accessibilityInputLabels(["Last night\u{2019}s sleep", "Add hours", "Sleep"])
+        .accessibilityLabel(sleepTitle)
+        .accessibilityInputLabels([sleepTitle, "Add hours", "Sleep"])
         .accessibilityValue(manualSleep.map { HealthSummary.spokenSleep(hours: $0) } ?? "Not set")
         .accessibilityHint("Choose the hours you slept")
     }

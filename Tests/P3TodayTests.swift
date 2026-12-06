@@ -17,10 +17,13 @@ import Testing
         #expect(ManualSleep.label(8) == "8\u{00A0}h")
     }
 
-    @Test func manualSleepIsOfferedOnlyTodayAndWithoutAppleHealthSleep() {
-        #expect(ManualSleep.isOffered(isToday: true, appleHealthHasSleep: false))
-        #expect(!ManualSleep.isOffered(isToday: true, appleHealthHasSleep: true))
-        #expect(!ManualSleep.isOffered(isToday: false, appleHealthHasSleep: false))
+    @Test func manualSleepIsOfferedTodayOrToCorrectAPastValueWithoutAppleHealthSleep() {
+        #expect(ManualSleep.isOffered(isToday: true, hasValue: false, appleHealthHasSleep: false))
+        #expect(!ManualSleep.isOffered(isToday: true, hasValue: false, appleHealthHasSleep: true))
+        #expect(!ManualSleep.isOffered(isToday: false, hasValue: false, appleHealthHasSleep: false))
+        // A past value can be changed or cleared, unless Apple Health has sleep.
+        #expect(ManualSleep.isOffered(isToday: false, hasValue: true, appleHealthHasSleep: false))
+        #expect(!ManualSleep.isOffered(isToday: false, hasValue: true, appleHealthHasSleep: true))
     }
 
     @Test func manualSleepRoundTripsThroughTheDayRecord() {

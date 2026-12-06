@@ -90,6 +90,62 @@ private func calendar(_ zone: String) -> Calendar {
         #expect(plan.isEmpty)
     }
 
+    @Test func aZoneFarEastOfHomeKeepsIdentifiersAndDays() {
+        // New Zealand in December is 13 hours ahead of London.
+        let east = calendar("Pacific/Auckland")
+        let home = records(with: london)
+        let away = records(with: east)
+        #expect(home.map(\.identifier) == away.map(\.identifier))
+        #expect(home.map(\.contentHash) == away.map(\.contentHash))
+        #expect(away.first { $0.kind == .water }?.identifier == "neffs.water.2026-12-05")
+        var ledger = AppleHealthLedger()
+        for record in home { ledger.recordSaved(record, version: 1) }
+        let plan = AppleHealthSyncPlan(desired: away, ledger: ledger, kinds: Set(AppleHealthRecordKind.allCases),
+                                       windowStart: AppleHealthSyncPlan.windowStart(now: londonTime(12, 5, 20), calendar: east))
+        #expect(plan.isEmpty)
+    }
+
+    @Test func theDateIsReadTheSameFromTenHoursBehindToThirteenAhead() {
+        let day = londonTime(12, 5)
+        for zone in ["Pacific/Honolulu", "America/Anchorage", "America/Los_Angeles", "Europe/London", "Asia/Dubai",
+                     "Australia/Sydney", "Pacific/Fiji", "Pacific/Auckland", "Pacific/Tongatapu"] {
+            #expect(AppleHealthRecords.dayString(day, calendar: calendar(zone)) == "2026-12-05", "\(zone)")
+        }
+    }
+
+    @Test func aDateLoggedInTwoZonesIsWhollyInOrOutOfTheWindow() {
+        // Breakfast and water logged in Paris on 5 December (stored as 23:00 on the 4th, London time), the
+        // rest at home. On 3 January the 5th is the window's first day; on 4 January it has left.
+        let paris = calendar("Europe/Paris")
+        let parisDay = paris.date(from: DateComponents(year: 2026, month: 12, day: 5))!
+        let homeDay = londonTime(12, 5)
+        let firstDay = AppleHealthSyncPlan.windowStart(now: london.date(from: DateComponents(year: 2027, month: 1, day: 3, hour: 9))!,
+                                                       calendar: london)
+        #expect(firstDay == homeDay)
+        // The fetch reaches back far enough for the Paris rows, and both count as inside the window.
+        let fetchStart = AppleHealthRecords.earliestDay(inWindowFrom: firstDay)
+        #expect(parisDay >= fetchStart && homeDay >= fetchStart)
+        #expect(AppleHealthRecords.isInWindow(parisDay, windowStart: firstDay))
+
+        let now = london.date(from: DateComponents(year: 2027, month: 1, day: 3, hour: 9))!
+        let water = AppleHealthRecords.water([.init(day: parisDay, millilitres: 500), .init(day: homeDay, millilitres: 1500)],
+                                              now: now, calendar: london)
+        #expect(water.count == 1 && water[0].value == .quantity(2000))
+        let kinds = Set(AppleHealthRecordKind.allCases)
+        let fresh = AppleHealthSyncPlan(desired: water, ledger: AppleHealthLedger(), kinds: kinds, windowStart: firstDay)
+        #expect(fresh.writes.map(\.value) == [.quantity(2000)])
+        var ledger = AppleHealthLedger()
+        for record in water { ledger.recordSaved(record, version: 1) }
+        #expect(AppleHealthSyncPlan(desired: water, ledger: ledger, kinds: kinds, windowStart: firstDay).isEmpty)
+
+        // A day later neither row is inside, so the saved total is left alone rather than rewritten.
+        let nextFirstDay = londonTime(12, 6)
+        #expect(!AppleHealthRecords.isInWindow(parisDay, windowStart: nextFirstDay))
+        #expect(!AppleHealthRecords.isInWindow(homeDay, windowStart: nextFirstDay))
+        #expect(AppleHealthSyncPlan(desired: water, ledger: ledger, kinds: kinds, windowStart: nextFirstDay).isEmpty)
+        #expect(AppleHealthSyncPlan(desired: [], ledger: ledger, kinds: kinds, windowStart: nextFirstDay).isEmpty)
+    }
+
     @Test func aDailySpanRunsFromTheStoredDay() {
         let day = londonTime(12, 4)
         let span = AppleHealthRecords.dailySpan(of: day, now: londonTime(12, 7), calendar: west)

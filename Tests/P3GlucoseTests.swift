@@ -26,6 +26,18 @@ struct P3GlucoseTests {
         #expect(GlucoseDraft.lastFoodTime(before: date(3, 7), among: logs) == nil)
     }
 
+    @Test("A snack logged just after midnight for the evening before keeps its real moment")
+    func lateSnackKeepsItsMoment() {
+        // Logged at 00:20 on the 6th while Today still showed the 5th; a reading at 01:30 on the 6th.
+        let logs = [(day: date(5, 0), loggedAt: date(6, 0, 20))]
+        #expect(GlucoseDraft.lastFoodTime(before: date(6, 1, 30), among: logs) == date(6, 0, 20))
+        #expect(HealthMetrics.defaultContext(at: date(6, 1, 30), lastFoodAt: date(6, 0, 20)) == .afterMeal)
+        // A reading taken that night but filed under the 5th still sees it.
+        #expect(GlucoseDraft.lastFoodTime(before: date(6, 1, 0), among: logs) == date(6, 0, 20))
+        // Six hours after the day ended, a log is a back-fill again and counts at its clock time.
+        #expect(GlucoseDraft.mealMoment(day: date(5, 0), loggedAt: date(6, 7)) == date(5, 7))
+    }
+
     @Test("The glucose sheet's number message keeps the unit with its number")
     func unitSpaceInMessage() {
         #expect(GlucoseDraft.checkNumberMessage.contains("33\u{00A0}mmol/L"))
