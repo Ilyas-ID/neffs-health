@@ -303,6 +303,7 @@ struct HealthListHeader: View {
 /// Apple never says whether reading was allowed, so the row never claims a connection.
 struct AppleHealthRow: View {
     @Environment(AppRouter.self) private var router
+    @ScaledMetric(relativeTo: .title2) private var badgeSize: CGFloat = 40
     let requestedAt: Date?
 
     var body: some View {
@@ -313,7 +314,7 @@ struct AppleHealthRow: View {
                 Image(systemName: "heart.text.square")
                     .font(.title2)
                     .foregroundStyle(.brand)
-                    .frame(width: 40, height: 40)
+                    .frame(width: badgeSize, height: badgeSize)
                     .background(.brandWash, in: .rect(cornerRadius: Radius.small, style: .continuous))
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
@@ -351,19 +352,18 @@ struct HealthDayAxes: ViewModifier {
     var showsTimeLabels: Bool
     var plotHeight: CGFloat
 
-    @Environment(\.dynamicTypeSize) private var typeSize
-
     func body(content: Content) -> some View {
         let hours = (0...4).map { day.addingTimeInterval(Double($0) * 6 * 3_600) }
-        // At accessibility sizes the plot narrows and "00:00" would run into "06:00", so it is left off.
-        let firstLabel = typeSize.isAccessibilitySize ? 1 : 0
+        // "00:00" is left off at every size: anchored to the plot's edge it crowds "06:00", and the
+        // labels that remain sit evenly under their gridlines.
+        let firstLabel = 1
         let top = levels.max()
         return content
             .chartXAxis {
                 AxisMarks(values: hours) { tick in
                     AxisGridLine().foregroundStyle(Color.hairline)
                     if showsTimeLabels, tick.index >= firstLabel, tick.index < hours.count - 1 {
-                        AxisValueLabel(anchor: tick.index == 0 ? .topLeading : .top) {
+                        AxisValueLabel(anchor: .top) {
                             Text(hours[tick.index], format: .dateTime.hour().minute())
                                 .font(.caption).foregroundStyle(.inkSecondary)
                                 .fixedSize()

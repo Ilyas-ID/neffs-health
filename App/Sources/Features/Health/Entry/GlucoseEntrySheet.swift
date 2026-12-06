@@ -9,7 +9,7 @@ nonisolated struct GlucoseDraft: Equatable {
     var note = ""
 
     static let lowBloodSugarURL = URL(string: "https://www.nhs.uk/conditions/low-blood-sugar-hypoglycaemia/")!
-    static let checkNumberMessage = "Check the number. Meters usually show between about 1 and 33 mmol/L."
+    static let checkNumberMessage = "Check the number. Meters usually show between about 1 and 33\u{00A0}mmol/L."
 
     init(takenAt: Date, context: GlucoseContext) {
         self.takenAt = takenAt
@@ -64,6 +64,12 @@ nonisolated struct GlucoseDraft: Equatable {
     func position(in range: GlucoseRange?, locale: Locale = .current) -> RangePosition? {
         guard let range, let value = value(locale: locale) else { return nil }
         return HealthMetrics.position(of: value, in: range)
+    }
+
+    /// When food was last logged at or before `time`, from `(day, loggedAt)` pairs. A meal back-filled for
+    /// an earlier day keeps the moment it was logged, so each counts at its clock time on its own day.
+    @MainActor static func lastFoodTime(before time: Date, among logs: [(day: Date, loggedAt: Date)]) -> Date? {
+        logs.map { TodayEvent.clockTime($0.loggedAt, on: $0.day) }.filter { $0 <= time }.max()
     }
 
     /// Saves a new reading, or changes `existing`. Returns nil when the number is not valid.
@@ -140,6 +146,11 @@ private struct GlucoseEditor: View {
             valueNote
             contextCard
             EntryTimeNoteCard(takenAt: $draft.takenAt, note: $draft.note, focus: $focused, noteField: .note)
+            Text(HealthSummary.glucoseSignpost)
+                .font(.footnote).foregroundStyle(.inkSecondary)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal, Space.m)
         }
         .onAppear {
             refreshFood()
@@ -188,7 +199,7 @@ private struct GlucoseEditor: View {
                 }
             }
             if let lastFood {
-                Label("Last food: \(lastFood.title) · \(lastFood.loggedAt.formatted(date: .omitted, time: .shortened))",
+                Label("Last food: \(lastFood.title) · \(TodayEvent.clockTime(lastFood.loggedAt, on: lastFood.day).formatted(date: .omitted, time: .shortened))",
                       systemImage: "fork.knife")
                     .font(.footnote).foregroundStyle(.inkSecondary)
                     .accessibilityElement(children: .combine)
@@ -200,15 +211,23 @@ private struct GlucoseEditor: View {
     private func refreshFood() {
         let time = draft.takenAt
         let threeHours: TimeInterval = 3 * 3_600
-        guard let at = modelContext.lastFoodLogged(before: time), time.timeIntervalSince(at) <= threeHours else {
+        let logs = recentFood(before: time)
+        guard let at = GlucoseDraft.lastFoodTime(before: time, among: logs.map { ($0.day, $0.loggedAt) }),
+              time.timeIntervalSince(at) <= threeHours else {
             lastFood = nil
             return
         }
-        lastFood = modelContext.foodLogs(from: at, through: at).first { $0.loggedAt == at }
+        lastFood = logs.first { TodayEvent.clockTime($0.loggedAt, on: $0.day) == at }
+    }
+
+    /// Food logged for the day of `time` and the day before.
+    private func recentFood(before time: Date) -> [FoodLog] {
+        modelContext.foodLogs(from: time.addingDays(-1), through: time)
     }
 
     private func applyDefaultContext() {
-        let food = modelContext.lastFoodLogged(before: draft.takenAt)
+        let food = GlucoseDraft.lastFoodTime(before: draft.takenAt,
+                                             among: recentFood(before: draft.takenAt).map { ($0.day, $0.loggedAt) })
         draft.context = HealthMetrics.defaultContext(at: draft.takenAt, lastFoodAt: food)
     }
 }

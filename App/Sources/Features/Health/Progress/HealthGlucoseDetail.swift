@@ -118,6 +118,8 @@ private struct GlucosePeriodChart: View {
                         let position = range.map { HealthMetrics.position(of: reading.mmolPerL, in: $0) } ?? .within
                         PointMark(x: .value("Time", reading.takenAt), y: .value("Glucose", reading.mmolPerL))
                             .symbol { HealthReadingSymbol(style: position == .within ? .filled : .outside, size: days > 7 ? 7 : 9) }
+                            .accessibilityLabel("\(Format.shortDate(reading.takenAt)) \(reading.takenAt.healthTime), \(reading.context.title.lowercased())")
+                            .accessibilityValue(GlucoseText.spokenValue(reading.mmolPerL, range: range))
                     }
                     if let selected {
                         RuleMark(x: .value("Selected", selected.takenAt))
@@ -144,7 +146,7 @@ private struct GlucosePeriodChart: View {
                 .sensoryFeedback(.selection, trigger: selected?.id) { _, new in new != nil }
                 HealthFlowLayout {
                     if let range {
-                        HealthKeyItem(swatch: .band, label: "Your range \(Format.glucoseValue(range.low))–\(Format.glucoseValue(range.high)) mmol/L")
+                        HealthKeyItem(swatch: .band, label: "Your range \(Format.glucoseValue(range.low))\u{2013}\(Format.glucoseValue(range.high))\(Format.unitSpace)mmol/L")
                     }
                     if let range, readings.contains(where: { HealthMetrics.position(of: $0.mmolPerL, in: range) != .within }) {
                         HealthKeyItem(swatch: .hollowOver, label: "Outside your range")
@@ -182,24 +184,24 @@ private struct TimeInRangeCard: View {
     let result: TimeInRange
 
     var body: some View {
-        let rows = HealthSummary.timeInRangeRows(result)
+        // Lowest band first, the same order as the bar under it. The two outermost bands are the "very" ones.
+        let rows = Array(HealthSummary.timeInRangeRows(result).reversed())
+        let outer: Set<String> = Set([rows.first?.id, rows.last?.id].compactMap { $0 })
         let inRange = rows.first(where: \.isInRange)
         VStack(alignment: .leading, spacing: Space.m) {
             SectionHeader("Time in range", subtitle: "Apple Health sensor data, last 14 days")
             if let inRange {
-                Text("\(inRange.percent)% of the time from \(inRange.label) mmol/L.")
+                Text("\(inRange.percent)% of the time from \(inRange.label)\(Format.unitSpace)mmol/L.")
                     .font(.subheadline).foregroundStyle(.ink)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            bar(rows)
+            bar(rows, outer: outer)
             VStack(spacing: 0) {
                 ForEach(rows) { row in
                     VStack(alignment: .leading, spacing: 2) {
                         HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
-                            RoundedRectangle(cornerRadius: 2).fill(row.isInRange ? Color.inkSecondary : Color.over)
-                                .frame(width: 12, height: 12)
-                                .accessibilityHidden(true)
-                            Text("\(row.label) mmol/L")
+                            swatch(row, isOuter: outer.contains(row.id))
+                            Text("\(row.label)\(Format.unitSpace)mmol/L")
                                 .font(.subheadline).foregroundStyle(.ink)
                             Spacer(minLength: Space.s)
                             Text("\(row.percent)%")
@@ -223,14 +225,30 @@ private struct TimeInRangeCard: View {
         }
     }
 
-    /// Below and above the range in `.over`, in range in `.inkSecondary`, 2 pt apart; the rows under it
-    /// name every band, so colour is never the only cue.
-    private func bar(_ rows: [TimeInRangeRow]) -> some View {
-        // Lowest band on the left.
-        let ordered = Array(rows.reversed().filter { $0.percent > 0 })
+    /// A row's swatch: solid for in range and the outer bands, an outlined lighter fill for the inner
+    /// out-of-range bands, so the bands differ by more than colour. The words and numbers say the rest.
+    @ViewBuilder private func swatch(_ row: TimeInRangeRow, isOuter: Bool) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 2)
+        Group {
+            if row.isInRange {
+                shape.fill(Color.inkSecondary)
+            } else if isOuter {
+                shape.fill(Color.over)
+            } else {
+                shape.fill(Color.over.opacity(0.35)).overlay { shape.strokeBorder(Color.over, lineWidth: 1.5) }
+            }
+        }
+        .frame(width: 12, height: 12)
+        .accessibilityHidden(true)
+    }
+
+    /// Lowest band on the left, in the order of the rows: in range in `.inkSecondary`, the outer bands in
+    /// solid `.over` and the inner ones lighter, 2 pt apart; the rows under it name every band.
+    private func bar(_ rows: [TimeInRangeRow], outer: Set<String>) -> some View {
+        let ordered = rows.filter { $0.percent > 0 }
         return SharesLayout(shares: ordered.map { Double($0.percent) }) {
             ForEach(ordered) { row in
-                Rectangle().fill(row.isInRange ? Color.inkSecondary : Color.over)
+                Rectangle().fill(row.isInRange ? Color.inkSecondary : Color.over.opacity(outer.contains(row.id) ? 1 : 0.45))
             }
         }
         .frame(height: 14)

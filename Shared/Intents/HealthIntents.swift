@@ -15,7 +15,7 @@ enum HealthIntentError: LocalizedError {
         case .invalidWater: "Enter a positive amount of water in millilitres that fits in today’s total."
         case .recordedSession: "Gym is logged in your workouts. Open Train to edit the session."
         case .glucoseLogOff: "Switch on the blood glucose log in Neffs Health Settings first."
-        case .invalidGlucose: "Check the number. Meters usually show between about 1 and 33 mmol/L."
+        case .invalidGlucose: "Check the number. Meters usually show between about 1 and 33\u{00A0}mmol/L."
         case .futureGlucoseTime: "That time is in the future. Leave the time out to log it now."
         }
     }
