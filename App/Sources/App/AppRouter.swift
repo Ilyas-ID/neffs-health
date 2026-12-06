@@ -85,6 +85,8 @@ final class AppRouter {
     var sheet: AppSheet?
     /// A workout session shown full screen while it is being logged.
     var activeWorkout: Workout?
+    /// Split text from a `neffs://split?text=…` link. The Train tab opens the split import with it and clears it.
+    var splitToImport: String?
     /// A theme or typeface picked in Settings. Nothing is applied until the sheet closes, so every
     /// Settings screen keeps drawing in one style meanwhile; then the root gets a new identity.
     var pendingTheme: AppTheme?
@@ -162,6 +164,14 @@ final class AppRouter {
             sheet = .weight(day: Date.now.dayStart)
         case "train":
             tab = .train
+        case "split":
+            // A shared split opens in the import preview, where nothing is added until the user taps Add.
+            let text = URLComponents(url: url, resolvingAgainstBaseURL: false)?
+                .queryItems?.first { $0.name == "text" }?.value ?? ""
+            guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { tab = .train; return }
+            sheet = nil
+            tab = .train
+            splitToImport = text
         case "meals":
             tab = .meals
         case "progress":

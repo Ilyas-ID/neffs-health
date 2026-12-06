@@ -20,6 +20,7 @@ struct TrainView: View {
     @State private var routineToEdit: Routine?
     @State private var editorPresented = false
     @State private var importingSplit = false
+    @State private var splitText = ""
     @State private var routineToDelete: Routine?
     @State private var workoutToDelete: Workout?
     @State private var selectedWorkout: Workout?
@@ -83,7 +84,7 @@ struct TrainView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Menu {
-                        Button("Import a split", systemImage: "square.and.arrow.down") { importingSplit = true }
+                        Button("Import a split", systemImage: "square.and.arrow.down") { splitText = ""; importingSplit = true }
                         ShareLink(item: SplitText.export(routines), subject: Text("My routines")) {
                             Label("Share my routines", systemImage: "square.and.arrow.up")
                         }
@@ -106,7 +107,13 @@ struct TrainView: View {
             .navigationDestination(for: TrainRoute.self) { _ in ExerciseLibrary() }
             .navigationDestination(for: Exercise.self) { ExerciseDetailView(exercise: $0) }
             .sheet(isPresented: $editorPresented) { RoutineEditor(routine: routineToEdit) }
-            .sheet(isPresented: $importingSplit) { SplitImportView() }
+            .sheet(isPresented: $importingSplit) { SplitImportView(text: splitText) }
+            .onChange(of: router.splitToImport, initial: true) { _, shared in
+                guard let shared else { return }
+                router.splitToImport = nil
+                splitText = shared
+                importingSplit = true
+            }
             .alert("Delete routine?", isPresented: hasRoutineToDelete, presenting: routineToDelete) { routine in
                 Button("Delete routine", role: .destructive) {
                     context.delete(routine)

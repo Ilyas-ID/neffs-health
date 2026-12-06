@@ -207,6 +207,22 @@ import Testing
         #expect(try context.fetchCount(FetchDescriptor<Exercise>()) == exercisesBefore)
     }
 
+    @Test func aSplitLinkOpensTheImportOnTrain() throws {
+        let router = AppRouter()
+        router.present(.settings)
+        var link = URLComponents(string: "neffs://split")!
+        link.queryItems = [.init(name: "text", value: "Day: Push\nIncline Smith press 2 x 8-10 & more")]
+        router.open(try #require(link.url))
+        #expect(router.tab == .train)
+        #expect(router.sheet == nil)
+        #expect(router.splitToImport == "Day: Push\nIncline Smith press 2 x 8-10 & more")
+
+        let empty = AppRouter()
+        empty.open(URL(string: "neffs://split?text=")!)
+        #expect(empty.tab == .train)
+        #expect(empty.splitToImport == nil)
+    }
+
     @Test func exportedRoutinesReadBackTheSame() throws {
         let context = try seeded()
         let routines = try context.fetch(FetchDescriptor<Routine>(sortBy: [SortDescriptor(\.order)]))

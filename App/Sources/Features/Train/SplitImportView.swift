@@ -23,6 +23,11 @@ struct SplitImportView: View {
         var id: String { "\(day).\(entry)" }
     }
 
+    /// `text` starts the sheet with a split already in it, from a `neffs://split` link.
+    init(text: String = "") {
+        _text = State(initialValue: text)
+    }
+
     private var candidates: [ExerciseMatcher.Candidate] {
         exercises.map { .init(slug: $0.slug, name: $0.name) }
     }

@@ -4,7 +4,7 @@ Read this with `AGENTS.md` (how every change is made), `docs/phase2-health.md` (
 
 ## Where things stand
 
-- `main` has the full app, Phase 2 (Health) and the food and training additions of build 5 (below). Build 6 is the latest on TestFlight (internal testing only); it adds Preacher curl, Incline Smith machine press and Decline dumbbell fly, and more of the names people give exercises (side delt fly, overhead triceps, tri pushdown). The 585 unit tests and the 4 UI tests pass (6 Dec 2026).
+- `main` has the full app, Phase 2 (Health) and the food and training additions of build 5 (below). Build 7 is the latest on TestFlight (internal testing only). Build 6 added Preacher curl, Incline Smith machine press and Decline dumbbell fly, and more of the names people give exercises (side delt fly, overhead triceps, tri pushdown); build 7 adds `neffs://split?text=…` links, which open the split import on Train with the text filled in (nothing is added until Add is tapped). The 586 unit tests and the 4 UI tests pass (6 Dec 2026).
 - The owner still has to choose a typeface, a colour theme and a Today layout. All of them can be tried in Settings > Appearance and Today's layout menu. Once chosen, make the choices the defaults, then remove the typefaces that were not picked from `App/Resources/Fonts`, from `Typeface` in `Shared/Design/Theme.swift`, from the README and from `docs/licences/`.
 - Phase 2 is built as designed in `docs/phase2-health.md`: Apple Health (read steps, sleep, heart measures and cardio fitness; save weight, water, daily food totals, waist, blood pressure, glucose and insulin), blood pressure, waist and waist-to-height, HbA1c, the energy check-in, a manual sleep entry when Apple Health has no sleep, and the opt-in blood glucose log with an insulin switch inside it. Schema version 2 adds five models with a lightweight migration, tested against a store saved from build 2.
 - The five health model shapes are now final: a change needs a new schema version.
@@ -71,12 +71,12 @@ These are covered by unit tests or not tested at all; check them on a phone.
 
 - Bundle IDs `health.neffs.app` and `health.neffs.app.widgets` are registered, with the App Group `group.health.neffs.app` on both. HealthKit is enabled on the app ID, and the app's distribution profile carries `com.apple.developer.healthkit`; the widget profile does not.
 - The App Store Connect app record "Neffs Health" exists (English (UK), bundle ID `health.neffs.app`). It was made on the website, because the API refuses to create apps.
-- Builds 1 and 2 (5 Dec), builds 3 and 4 (6 Dec, Phase 2; 4 adds Today redrawing when the date changes) build 5 (6 Dec, restaurants, dishes, recipes and split import) and build 6 (6 Dec, three exercises and more exercise names for split import) are version 0.1.0 and sit in the internal group "Me", which has automatic distribution on. The next build is 7.
+- Builds 1 and 2 (5 Dec), builds 3 and 4 (6 Dec, Phase 2; 4 adds Today redrawing when the date changes) build 5 (6 Dec, restaurants, dishes, recipes and split import) build 6 (6 Dec, three exercises and more exercise names for split import) and build 7 (6 Dec, split links) are version 0.1.0 and sit in the internal group "Me", which has automatic distribution on. The next build is 8.
 
 To upload a build, with `ASC_KEY_ID` and `ASC_ISSUER_ID` set for a team key in `~/.appstoreconnect/private_keys/`:
 
 ```bash
-tools/testflight.sh 7                     # archive, export and upload the next build
+tools/testflight.sh 8                     # archive, export and upload the next build
 python3 tools/asc_provision.py app        # processing state, internal TestFlight state and groups
 python3 tools/asc_provision.py profiles   # only if a profile expires or a capability changes
 ```
@@ -85,7 +85,7 @@ python3 tools/asc_provision.py profiles   # only if a profile expires or a capab
 
 ## Open work, in order
 
-1. Install build 6 from TestFlight and try it on a phone, starting with "Not seen on screen", a split import and a few takeaway searches.
+1. Install build 7 from TestFlight and try it on a phone, starting with "Not seen on screen", a split import and a few takeaway searches.
 2. Photos for the 92 home recipes, and the owner's decision on committing the chain menus.
 3. The owner's typeface, theme and layout choice, then remove the unused fonts.
 4. Before external testers or App Review (not needed for internal TestFlight): publish a privacy policy and link it from Settings > About and from App Store Connect (Guideline 5.1.1(i)). With Phase 2 it must also cover health data: it stays on the phone, is shared with Apple Health only as the user allows, is never sent to AI services, and is never used for advertising (Guidelines 5.1.2(vi) and 5.1.3). The App Store privacy label needs answering too.
