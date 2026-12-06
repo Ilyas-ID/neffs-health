@@ -98,7 +98,8 @@ final class AppleHealthModel {
             guard let self else { return }
             MainActor.assumeIsolated {
                 self.syncSoon()
-                Task { await self.refresh() }
+                // Forced: changed permissions or new data must show on return, not wait out the throttle.
+                Task { await self.refresh(force: true) }
             }
         })
         syncSoon()
@@ -236,8 +237,13 @@ final class AppleHealthModel {
     /// Deletes everything Neffs Health saved to Apple Health, for "Delete all my data", and forgets
     /// what was saved. Every type is tried, glucose and insulin included even if their logs are now off;
     /// types never asked for are skipped. Throws `AppleHealthDeleteError` naming any type that failed.
+    ///
+    /// Saving to Apple Health is switched off first and stays off, even when this throws: after a partial
+    /// failure the ledger no longer lists the kinds that were removed, so a sync with saving still on
+    /// would put them back. The user turns saving on again in Settings > Health.
     func deleteEverythingSaved() async throws {
         guard !AppleHealthSyncGate.isUnderTests else { return }
+        HealthPreferences.savesToAppleHealth = false
         await sync?.pause()
         defer { sync?.resume() }
         // Not gated on the request date: "Delete all my data" may already have removed it. Types never

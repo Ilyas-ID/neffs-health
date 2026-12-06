@@ -71,6 +71,8 @@ nonisolated enum AppleHealthSyncGate {
         /// `demoDataApplied` in the shared defaults: set once demo history was seeded, so a seeded store is
         /// recognised on every later launch, not only the one with `-demoData`.
         var demoDataApplied: Bool
+        /// `demoHealthApplied` in the shared defaults: set once `-demoHealth` seeded fake health readings.
+        var demoHealthApplied = false
         /// The names of the `-demoData`, `-demoHealth` or `-uiTesting` launch arguments that are on.
         var launchArguments: [String]
         var underTests: Bool
@@ -86,7 +88,7 @@ nonisolated enum AppleHealthSyncGate {
         if conditions.underTests { return .underTests }
         if !conditions.isAvailable { return .unavailable }
         if let argument = conditions.launchArguments.first { return .launchArgument(argument) }
-        if conditions.demoDataApplied { return .demoStore }
+        if conditions.demoDataApplied || conditions.demoHealthApplied { return .demoStore }
         if !conditions.accessRequested { return .neverRequested }
         if !conditions.savingOn { return .savingOff }
         return nil
@@ -101,6 +103,8 @@ nonisolated enum AppleHealthSyncGate {
             isAvailable: isAvailable,
             accessRequested: HealthPreferences.appleHealthRequestedAt != nil,
             demoDataApplied: AppStore.defaults.bool(forKey: "demoDataApplied"),
+            // The literal key DemoHealthData writes; that type is DEBUG-only, so it can't be named here.
+            demoHealthApplied: AppStore.defaults.bool(forKey: "demoHealthApplied"),
             launchArguments: blockingLaunchArguments.filter { UserDefaults.standard.bool(forKey: $0) },
             underTests: isUnderTests,
             savingOn: HealthPreferences.savesToAppleHealth)

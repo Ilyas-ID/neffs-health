@@ -79,8 +79,7 @@ struct AppleHealthConnectView: View {
                 item("heart", "Resting heart rate and heart rate variability")
                 item("lungs", "Cardio fitness")
                 item("heart.text.square", "Blood pressure from monitors and other apps")
-                if glucoseOn { item("drop.circle", "Blood glucose from your meter or sensor app") }
-                if insulinOn { item("syringe", "Insulin doses from other apps") }
+                if glucoseOn { item("chart.dots.scatter", "Blood glucose from your meter or sensor app") }
             }
         }
         .card()
@@ -95,7 +94,7 @@ struct AppleHealthConnectView: View {
                 item("drop", "Water")
                 item("heart.text.square", "Blood pressure")
                 item("ruler", "Waist")
-                if glucoseOn { item("drop.circle", "Blood glucose") }
+                if glucoseOn { item("chart.dots.scatter", "Blood glucose") }
                 if insulinOn { item("syringe", "Insulin doses") }
             }
             Text("Only what you type in. Edits and deletions from the last 30 days reach Apple Health too. Workouts aren’t saved, so a session your Apple Watch recorded is never counted twice.")

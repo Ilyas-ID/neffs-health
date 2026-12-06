@@ -41,12 +41,19 @@ nonisolated struct AppleHealthLedger: Codable, Equatable, Sendable {
 /// because only the app syncs; the widgets have no use for it.
 @MainActor
 final class AppleHealthLedgerFile {
+    /// Set when a clear couldn't remove or empty the file. Not a "health." key, so deleting the user's
+    /// data (which removes those) never drops it while a stale file may still be on disk.
+    static let clearPendingKey = "appleHealthLedgerClearPending"
+
     private let url: URL
+    private let defaults: UserDefaults
     private(set) var ledger = AppleHealthLedger()
     private var isLoaded = false
 
-    init(url: URL = URL.applicationSupportDirectory.appending(path: "AppleHealthLedger.json")) {
+    init(url: URL = URL.applicationSupportDirectory.appending(path: "AppleHealthLedger.json"),
+         defaults: UserDefaults = AppStore.defaults) {
         self.url = url
+        self.defaults = defaults
     }
 
     /// Reads the file once. A missing file is an empty ledger. A file that can't be read throws, so the
@@ -54,6 +61,13 @@ final class AppleHealthLedgerFile {
     /// empty ledger: that can only cause a harmless rewrite (sync identifiers replace), never a delete.
     func loadIfNeeded() throws {
         guard !isLoaded else { return }
+        if defaults.bool(forKey: Self.clearPendingKey) {
+            // A clear didn't finish. Finish it before reading anything, and never read the stale file.
+            if removeFile() { defaults.removeObject(forKey: Self.clearPendingKey) }
+            ledger = AppleHealthLedger()
+            isLoaded = true
+            return
+        }
         if FileManager.default.fileExists(atPath: url.path(percentEncoded: false)) {
             let data = try Data(contentsOf: url)
             ledger = (try? JSONDecoder().decode(AppleHealthLedger.self, from: data)) ?? AppleHealthLedger()
@@ -66,22 +80,46 @@ final class AppleHealthLedgerFile {
         save()
     }
 
-    /// Forgets everything, on disk too.
+    /// Forgets everything, on disk too. The file is deleted; if that fails, an empty ledger is written over
+    /// it; if that fails too, a flag makes the next load retry the removal and ignore the old file, so a
+    /// stale ledger can never lead a later sync to delete what the user chose to keep in Apple Health.
     func clear() {
         ledger = AppleHealthLedger()
         isLoaded = true
-        save()
+        if removeFile() {
+            defaults.removeObject(forKey: Self.clearPendingKey)
+        } else if !save() {
+            defaults.set(true, forKey: Self.clearPendingKey)
+        }
     }
 
-    private func save() {
+    /// Deletes the file. A file that isn't there counts as success.
+    private func removeFile() -> Bool {
+        do {
+            try FileManager.default.removeItem(at: url)
+            return true
+        } catch let error as CocoaError where error.code == .fileNoSuchFile || error.code == .fileReadNoSuchFile {
+            return true
+        } catch {
+            print("Apple Health ledger not removed: \(error)")
+            return false
+        }
+    }
+
+    @discardableResult
+    private func save() -> Bool {
         do {
             try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
             let data = try JSONEncoder().encode(ledger)
             try data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+            // The file now holds the current ledger, so a stale one is no longer a worry.
+            defaults.removeObject(forKey: Self.clearPendingKey)
+            return true
         } catch {
             // The in-memory ledger stays right for this run. After a relaunch the worst case is a rewrite
             // of the same samples, which their sync identifiers turn into replacements.
             print("Apple Health ledger not saved: \(error)")
+            return false
         }
     }
 }

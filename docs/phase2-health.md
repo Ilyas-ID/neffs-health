@@ -92,7 +92,7 @@ HealthKit code lives only in `App/Sources/Services/AppleHealth/`. Nothing in `Sh
 
 - Never call it "HealthKit" in the UI; say "Apple Health".
 - "Connect Apple Health" (Settings > Health, the Health view's empty state) requests read access to steps, active energy, resting heart rate, HRV (SDNN), sleep, VO2 max, systolic and diastolic blood pressure, and share access to body mass, dietary energy, protein, carbohydrate, fat, fibre, sugar, water, systolic and diastolic blood pressure, and waist circumference.
-- Glucose and insulin read and share access are requested only when the glucose section is switched on (or on connect, if it is already on).
+- Glucose read and share access, and insulin share access (save only; insulin is never read), are requested only when the glucose section is switched on (insulin also needs the insulin switch), or on connect if they are already on.
 - Request member types, never the blood pressure or food correlation types.
 - Read permission is never revealed. Never show "Connected" or "Denied". Show "Apple Health access requested on 5 Dec" and how to change it (Settings > Privacy & Security > Health > Neffs Health, or the Health app). An empty card says "No resting heart rate from Apple Health yet."
 - Anything from Apple Health shows its time ("Today 07:10", "3 h ago"). Glucose from Apple Health is never called current and never gets a trend arrow (sensor apps share it with a delay).

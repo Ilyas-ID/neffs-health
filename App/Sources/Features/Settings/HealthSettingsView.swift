@@ -14,6 +14,7 @@ struct HealthSettingsView: View {
     @State private var highText = ""
     @State private var savedRange = HealthPreferences.glucoseRange
     @State private var rangeMessage: String?
+    @State private var settledTexts = (low: "", high: "")
     @FocusState private var focus: RangeField?
 
     @State private var confirmingAppleHealthDelete = false
@@ -62,6 +63,16 @@ struct HealthSettingsView: View {
             guard isOn, appleHealth.hasRequestedAccess else { return }
             Task { await appleHealth.requestAccess() }
         }
+        .onChange(of: insulinOn) { _, isOn in
+            // Insulin is saved only once the insulin switch is on, so switching it on after connecting
+            // asks Apple Health for that one extra type.
+            guard isOn, glucoseOn, appleHealth.hasRequestedAccess else { return }
+            Task { await appleHealth.requestAccess() }
+        }
+        // Any edit after a save or clear makes the message stale. The texts the save or clear itself set
+        // are remembered in `settledTexts`, so they don't wipe the message they came with.
+        .onChange(of: lowText) { if lowText != settledTexts.low { rangeMessage = nil } }
+        .onChange(of: highText) { if highText != settledTexts.high { rangeMessage = nil } }
         .alert(appleHealthResult?.title ?? "", isPresented: Binding(
             get: { appleHealthResult != nil }, set: { if !$0 { appleHealthResult = nil } })) {
             Button("OK") {}
@@ -77,7 +88,7 @@ struct HealthSettingsView: View {
             NavigationLink {
                 AppleHealthConnectView()
             } label: {
-                LabeledContent("Apple Health", value: appleHealthStatus)
+                LabeledContent("Connection", value: appleHealthStatus)
             }
             if appleHealth.hasRequestedAccess {
                 Toggle("Save to Apple Health", isOn: Binding(get: { !savingOff }, set: { savingOff = !$0 }))
@@ -114,7 +125,7 @@ struct HealthSettingsView: View {
         } header: {
             Text("Apple Health")
         } footer: {
-            Text("Read steps, sleep and heart measures, and save what you log here. Turning saving back on saves the last 30 days again. Apple does not tell apps what you allowed, so Neffs Health only shows when it asked.")
+            Text("Read steps, sleep and heart measures, and save what you log here. Turning saving back on saves the last 30 days again. Apple doesn\u{2019}t tell apps what you allowed, so this only shows when access was asked for.")
         }
         .listRowBackground(Color.surface)
     }
@@ -226,11 +237,13 @@ struct HealthSettingsView: View {
         guard lowText.isEmpty, highText.isEmpty, let range = savedRange else { return }
         lowText = HealthRangeInput.text(range.low)
         highText = HealthRangeInput.text(range.high)
+        settledTexts = (lowText, highText)
     }
 
     private func saveRange() {
         focus = nil
         guard let range = HealthRangeInput.range(low: lowText, high: highText) else {
+            settledTexts = (lowText, highText)
             rangeMessage = HealthRangeInput.problem
             return
         }
@@ -238,6 +251,7 @@ struct HealthSettingsView: View {
         savedRange = range
         lowText = HealthRangeInput.text(range.low)
         highText = HealthRangeInput.text(range.high)
+        settledTexts = (lowText, highText)
         rangeMessage = "Saved."
     }
 
@@ -247,6 +261,7 @@ struct HealthSettingsView: View {
         savedRange = nil
         lowText = ""
         highText = ""
+        settledTexts = (lowText, highText)
         rangeMessage = "Cleared. Readings are shown without a range."
     }
 
@@ -261,7 +276,7 @@ struct HealthSettingsView: View {
 /// Turns the two typed range fields into a `GlucoseRange`, or says why not. Kept apart from the view so
 /// it is testable.
 nonisolated enum HealthRangeInput {
-    static let problem = "Enter two numbers between 1.0 and 35.0 mmol/L, with the low end below the high end."
+    static let problem = "Enter two numbers between 1.0 and 35.0\u{00A0}mmol/L, with the low end below the high end."
 
     static func range(low: String, high: String) -> GlucoseRange? {
         guard let low = number(low), let high = number(high) else { return nil }

@@ -289,6 +289,11 @@ private func glucose(_ value: Double, at takenAt: Date, id: UUID = UUID(), conte
         conditions.demoDataApplied = true
         #expect(AppleHealthSyncGate.block(conditions) == .demoStore)
 
+        // Seeded by -demoHealth: the next plain launch must still be a demo store.
+        conditions = open
+        conditions.demoHealthApplied = true
+        #expect(AppleHealthSyncGate.block(conditions) == .demoStore)
+
         for argument in ["demoData", "demoHealth", "uiTesting"] {
             conditions = open
             conditions.launchArguments = [argument]
