@@ -12,13 +12,15 @@ struct BloodPressureCard: View {
     let today: Date
     /// Typed-in and Apple Health readings from the last 90 days, oldest first.
     let points: [BloodPressurePoint]
+    /// The newest reading ever, which can be older than the 90 days in `points`.
+    let latest: BloodPressurePoint?
     let average: BloodPressureAverage?
 
     var body: some View {
         let start = today.addingDays(-29)
         VStack(alignment: .leading, spacing: Space.m) {
             SectionHeader("Blood pressure")
-            if let latest = points.last {
+            if let latest {
                 BloodPressureHeadline(point: latest, today: today)
             }
             BloodPressureAverageView(average: average)
@@ -55,6 +57,7 @@ struct BloodPressureHeadline: View {
     @ViewBuilder private var value: some View {
         Text("\(point.systolic)/\(point.diastolic)")
             .font(.metricLarge).foregroundStyle(.ink)
+            .contentTransition(.numericText())
         Text("mmHg")
             .font(.subheadline).foregroundStyle(.inkSecondary)
     }
@@ -82,7 +85,8 @@ struct BloodPressureAverageView: View {
                         Link(isHigh ? "About high blood pressure (NHS)" : "About low blood pressure (NHS)",
                              destination: isHigh ? nhsHighBloodPressureURL : nhsLowBloodPressureURL)
                             .font(.subheadline.weight(.medium))
-                            .frame(minHeight: 44)
+                            .multilineTextAlignment(.leading)
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                             .buttonStyle(.borderless)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -134,17 +138,25 @@ struct BloodPressureChartView: View {
         let limit = Double(days) * 86_400 / 15
         let selected = points.nearest(to: selection, limit: limit, by: \.date)
         return Chart {
+            // The dashed NHS lines are named under the chart; VoiceOver should not call them targets.
             ProgressTarget(value: Double(HealthReference.homeHighSystolic))
+                .accessibilityHidden(true)
             ProgressTarget(value: Double(HealthReference.homeHighDiastolic))
+                .accessibilityHidden(true)
             ForEach(points) { point in
                 RuleMark(x: .value("Date", point.date),
                          yStart: .value("Diastolic", point.diastolic), yEnd: .value("Systolic", point.systolic))
                     .foregroundStyle(Color.inkTertiary)
                     .lineStyle(StrokeStyle(lineWidth: 1))
+                    .accessibilityHidden(true)
+                // One VoiceOver stop per reading: the top mark says both numbers, the bottom mark is silent.
                 PointMark(x: .value("Date", point.date), y: .value("Systolic", point.systolic))
                     .symbol { BloodPressureSymbol(filled: true, square: point.fromAppleHealth) }
+                    .accessibilityLabel("\(Format.shortDate(point.date)) at \(point.date.healthTime)")
+                    .accessibilityValue("\(point.systolic) over \(point.diastolic) millimetres of mercury")
                 PointMark(x: .value("Date", point.date), y: .value("Diastolic", point.diastolic))
                     .symbol { BloodPressureSymbol(filled: false, square: point.fromAppleHealth) }
+                    .accessibilityHidden(true)
             }
             if let selected {
                 RuleMark(x: .value("Selected", selected.date))
@@ -231,8 +243,7 @@ struct BloodPressureDetailRows: View {
                                                     appleHealth: appleHealth.bloodPressure.map(\.point),
                                                     from: .distantPast, through: today)
         let start = today.addingDays(-(days - 1))
-        let average = HealthMetrics.bloodPressureAverage(readings.map { ($0.takenAt, $0.systolic, $0.diastolic) },
-                                                         endingAt: today)
+        let average = HealthMetrics.bloodPressureAverage(all.map { ($0.date, $0.systolic, $0.diastolic) }, endingAt: today)
         let byID = Dictionary(readings.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let rows = Array(all.reversed())
 

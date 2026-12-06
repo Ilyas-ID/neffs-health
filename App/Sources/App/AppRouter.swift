@@ -85,6 +85,8 @@ final class AppRouter {
     var pendingTheme: AppTheme?
     var pendingTypeface: AppTypeface?
     private(set) var appearanceRevision = 0
+    /// Bumped to send the Progress tab back to its root, popping any exercise or Health detail on it.
+    private(set) var progressResetRevision = 0
 
     func applyAppearanceIfNeeded() {
         guard pendingTheme != nil || pendingTypeface != nil else { return }
@@ -117,6 +119,7 @@ final class AppRouter {
     /// Opens Progress on its Health section.
     func showHealth() {
         UserDefaults.standard.set(ProgressSection.health.rawValue, forKey: ProgressSection.storageKey)
+        progressResetRevision += 1
         tab = .progress
     }
 

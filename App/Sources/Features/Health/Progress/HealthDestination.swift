@@ -12,7 +12,7 @@ enum HealthDestination: Hashable {
         case .bloodPressure: "Blood pressure"
         case .waist: "Waist"
         case .labResults: "Lab results"
-        case .energy: "Energy and sleep"
+        case .energy: "Energy and sleep over time"
         case .metric(let metric): metric.title
         }
     }
@@ -40,7 +40,8 @@ enum HealthDestination: Hashable {
 struct HealthDestinationView: View {
     let destination: HealthDestination
     @Environment(AppleHealthModel.self) private var appleHealth
-    @State private var today = Date.now.dayStart
+    /// Passed in by the Progress screen, which keeps it current across midnight.
+    let today: Date
 
     var body: some View {
         List {

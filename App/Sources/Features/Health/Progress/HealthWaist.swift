@@ -38,6 +38,7 @@ private struct WaistHeadline: View {
             HStack(alignment: .firstTextBaseline, spacing: Space.xxs) {
                 Text(measurement.value.formatted(.number.precision(.fractionLength(0...1))))
                     .font(.metricLarge).foregroundStyle(.ink)
+                    .contentTransition(.numericText())
                 Text("cm").font(.subheadline).foregroundStyle(.inkSecondary)
             }
             Text(HealthSummary.dayTitle(measurement.takenAt, today: today))
@@ -102,7 +103,8 @@ private struct WaistChart: View {
         let start = min(measurements.first?.day ?? today, today.addingDays(-29))
         let end = today.addingDays(1)
         let values = measurements.map(\.value)
-        let scale = ProgressAxes.niceScale(minimum: values.min() ?? 0, maximum: values.max() ?? 1)
+        let axis = HealthSummary.waistAxisRange(values)
+        let scale = ProgressAxes.niceScale(minimum: axis.low, maximum: axis.high)
         let selected = measurements.nearest(to: selection, limit: end.timeIntervalSince(start) / 10, by: \.takenAt)
         let sentence = HealthSummary.waistSentence(measurements.map { ($0.takenAt, $0.value) })
         VStack(alignment: .leading, spacing: Space.s) {
@@ -202,7 +204,7 @@ struct WaistDetailRows: View {
 
         VStack(alignment: .leading, spacing: Space.s) {
             SectionHeader("About waist-to-height")
-            Text("Your waist divided by your height, both in centimetres. NICE uses three bands for adults with a BMI under 35:")
+            Text("Your waist divided by your height, both in centimetres. NICE uses three bands for adults with a BMI under 35, and links increased and high central adiposity with increased health risks:")
                 .font(.subheadline).foregroundStyle(.ink)
                 .fixedSize(horizontal: false, vertical: true)
             VStack(alignment: .leading, spacing: Space.s) {

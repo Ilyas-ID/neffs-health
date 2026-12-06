@@ -102,8 +102,8 @@ nonisolated struct TimeInRangeRow: Equatable, Sendable, Identifiable {
 
 nonisolated enum HealthSummary {
     static let emptyTakeaway = "Connect Apple Health or add a reading to see your health here."
-    static let disclaimer = "General information, not medical advice. If you're worried about a reading, talk to your GP or diabetes team."
-    static let glucoseSignpost = "If you're worried about your readings, talk to your GP or diabetes team."
+    static let disclaimer = "General information, not medical advice. If you\u{2019}re worried about a reading, talk to your GP or diabetes team."
+    static let glucoseSignpost = "If you\u{2019}re worried about your readings, talk to your GP or diabetes team."
 
     // MARK: Takeaway
 
@@ -122,7 +122,7 @@ nonisolated enum HealthSummary {
                 let counted = HealthMetrics.readingsInRange(facts.glucoseToday, range: range)
                 sentences.append("\(counted.inRange) of \(counted.total) glucose \(count == 1 ? "reading" : "readings") today \(counted.total == 1 ? "was" : "were") in your range.")
             } else {
-                sentences.append("You've logged \(count) glucose \(count == 1 ? "reading" : "readings") today.")
+                sentences.append("You\u{2019}ve logged \(count) glucose \(count == 1 ? "reading" : "readings") today.")
             }
         }
         if let sleep = facts.sleepLastNightHours, sleep > 0 {
@@ -171,8 +171,8 @@ nonisolated enum HealthSummary {
     static func appleHealthTime(_ date: Date, now: Date, calendar: Calendar = .current) -> String {
         let seconds = max(0, now.timeIntervalSince(date))
         if seconds < 60 { return "Just now" }
-        if seconds < 3_600 { return "\(Int(seconds / 60)) min ago" }
-        if seconds < 6 * 3_600 { return "\(Int(seconds / 3_600)) h ago" }
+        if seconds < 3_600 { return "\(Int(seconds / 60))\(Format.unitSpace)min ago" }
+        if seconds < 6 * 3_600 { return "\(Int(seconds / 3_600))\(Format.unitSpace)h ago" }
         let time = date.formatted(date: .omitted, time: .shortened)
         if calendar.isDate(date, inSameDayAs: now) { return "Today \(time)" }
         if let yesterday = calendar.date(byAdding: .day, value: -1, to: now), calendar.isDate(date, inSameDayAs: yesterday) {
@@ -328,18 +328,18 @@ nonisolated enum HealthSummary {
             return "The NHS uses 135/85 or higher on home readings as high blood pressure. Talk to your GP or pharmacist about your readings."
         }
         if HealthMetrics.isBelowLow(systolic: average.systolic, diastolic: average.diastolic) {
-            return "The NHS describes blood pressure below 90/60 as low. If you're worried about your readings, talk to your GP or pharmacist."
+            return "The NHS describes blood pressure below 90/60 as low. If you\u{2019}re worried about your readings, talk to your GP or pharmacist."
         }
         return nil
     }
 
-    /// The sentence above the blood pressure chart.
+    /// The sentence above the blood pressure chart. With a 7-day average the card already states it in its
+    /// own block, so the sentence describes the chart instead of repeating the average.
     static func bloodPressureSentence(_ points: [BloodPressurePoint], average: BloodPressureAverage?, days: Int) -> String {
-        if let average {
-            return "Your 7-day average is \(Format.bloodPressure(systolic: average.systolic, diastolic: average.diastolic)), from \(average.readings) \(average.readings == 1 ? "reading" : "readings") on \(average.days) days."
-        }
         guard !points.isEmpty else { return "No readings in the last \(days) days." }
-        return "\(points.count) \(points.count == 1 ? "reading" : "readings") in the last \(days) days. A 7-day average needs readings on \(HealthReference.averageMinimumDays) of the last 7 days."
+        let count = "\(points.count) \(points.count == 1 ? "reading" : "readings") in the last \(days) days."
+        if average != nil { return count }
+        return "\(count) A 7-day average needs readings on \(HealthReference.averageMinimumDays) of the last 7 days."
     }
 
     // MARK: Apple Health measures
@@ -389,6 +389,29 @@ nonisolated enum HealthSummary {
         case .sleep: (Format.sleep(hours: value), "")
         case .cardioFitness: (value.formatted(.number.precision(.fractionLength(1))), "ml/kg/min")
         }
+    }
+
+    /// The value as number and unit parts, for a concatenated Text. Sleep has two: ("7", "h"), ("10", "min").
+    static func metricParts(_ metric: AppleHealthMetric, _ value: Double) -> [(number: String, unit: String)] {
+        guard metric == .sleep else { let parts = metricValue(metric, value); return [(parts.number, parts.unit)] }
+        let minutes = Int((value * 60).rounded())
+        let h = minutes / 60, m = minutes % 60
+        return m == 0 ? [("\(h)", "h")] : [("\(h)", "h"), ("\(m)", "min")]
+    }
+
+    /// The comparison line on a card. Totals show today so far as the big number but compare the last 7
+    /// days, so the line says which: "Last 7 days: within your usual range".
+    static func comparisonLine(_ metric: AppleHealthMetric, _ comparison: UsualComparison) -> String {
+        guard isCumulative(metric) else { return comparison.phrase }
+        return "Last 7 days: \(comparison.phrase.prefix(1).lowercased())\(comparison.phrase.dropFirst())"
+    }
+
+    /// The axis for the waist chart: at least 4 cm tall and centred on the data, so a 1 cm change does not
+    /// run corner to corner and points never sit on the edge.
+    static func waistAxisRange(_ values: [Double]) -> (low: Double, high: Double) {
+        let low = values.min() ?? 0, high = values.max() ?? 1
+        let padding = max(1, (4 - (high - low)) / 2)
+        return (low - padding, high + padding)
     }
 
     /// The value in one string: "8,412 steps", "7 h 10 min", "58 bpm".
@@ -445,10 +468,10 @@ nonisolated enum HealthSummary {
              "Paluch and others, The Lancet Public Health, 2022")
         case .activeEnergy:
             ("An estimate of the energy you use moving about and exercising, on top of what your body uses at rest. The UK Chief Medical Officers recommend 150 minutes of moderate activity a week and strength work on 2 days.",
-             "UK Chief Medical Officers' Physical Activity Guidelines, 2019")
+             "UK Chief Medical Officers\u{2019} Physical Activity Guidelines, 2019")
         case .sleep:
             ("Time asleep, as recorded by your Apple Watch or another sleep app. The NHS says most adults need 7 to 9 hours a night.",
-             "NHS, How to get to sleep")
+             "NHS Every Mind Matters, Sleep")
         case .restingHeartRate:
             ("Your heart rate while you are still, measured by your Apple Watch through the day. The British Heart Foundation gives 60 to 100 beats a minute as the usual resting range for adults, and it is often lower in people who exercise a lot.",
              "British Heart Foundation")
@@ -456,7 +479,7 @@ nonisolated enum HealthSummary {
             ("The variation in time between heartbeats, measured by Apple Watch in milliseconds (SDNN). It differs widely between people, so it means most when compared with your own usual range.",
              "Shaffer and Ginsberg, Frontiers in Public Health, 2017")
         case .cardioFitness:
-            ("Apple Watch's estimate of your VO2 max, the most oxygen your body can use during hard exercise, from outdoor walks, runs and hikes.",
+            ("Apple Watch\u{2019}s estimate of your VO2 max, the most oxygen your body can use during hard exercise, from outdoor walks, runs and hikes.",
              "Apple, Cardio Fitness on Apple Watch")
         }
     }
@@ -471,11 +494,11 @@ nonisolated enum HealthSummary {
         let formula = "\(Format.centimetres(waistCm)) ÷ \(Format.centimetres(heightCm)) = \(Format.ratio(ratio))"
         if let bmi, bmi >= HealthReference.waistToHeightValidBelowBMI {
             return WaistToHeightInfo(ratio: ratio, band: nil, bandLimits: nil, formula: formula,
-                                     note: "NICE's waist-to-height bands are not meant for a BMI of 35 or more, so no band is shown.")
+                                     note: "NICE\u{2019}s waist-to-height bands are not meant for a BMI of 35 or more, so no band is shown.")
         }
         if (ratio * 100).rounded() / 100 < 0.40 {
             return WaistToHeightInfo(ratio: ratio, band: nil, bandLimits: nil, formula: formula,
-                                     note: "NICE's bands start at 0.40.")
+                                     note: "NICE\u{2019}s bands start at 0.40.")
         }
         guard let band = HealthMetrics.waistToHeightBand(ratio: ratio, bmi: bmi) else {
             return WaistToHeightInfo(ratio: ratio, band: nil, bandLimits: nil, formula: formula, note: nil)
@@ -505,12 +528,12 @@ nonisolated enum HealthSummary {
     static func hba1cNote(_ mmolPerMol: Double) -> String {
         let value = mmolPerMol.rounded()
         if value >= HealthReference.hba1cDiabetesFrom {
-            return "The NHS uses 48 mmol/mol or more as the diabetes range. Your GP or diabetes team can explain what a result means for you."
+            return "The NHS uses \(Format.hba1c(HealthReference.hba1cDiabetesFrom)) or more as the diabetes range. Your GP or diabetes team can explain what a result means for you."
         }
         if value >= HealthReference.hba1cRaisedFrom {
-            return "The NHS calls 42 to 47 mmol/mol prediabetes, a higher risk of type 2 diabetes. Your GP can explain what a result means for you."
+            return "The NHS calls 42 to \(Format.hba1c(HealthReference.hba1cDiabetesFrom - 1)) prediabetes, a higher risk of type 2 diabetes. Your GP can explain what a result means for you."
         }
-        return "The NHS prediabetes range starts at 42 mmol/mol, so this result is below it."
+        return "The NHS prediabetes range starts at \(Format.hba1c(HealthReference.hba1cRaisedFrom)), so this result is below it."
     }
 
     // MARK: Energy and sleep
